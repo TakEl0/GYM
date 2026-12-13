@@ -11,30 +11,18 @@ import android.content.Context
 import com.gym.app.data.remote.ClienteSupabase
 import com.gym.app.data.repository.RepositorioAutenticacionFake
 import com.gym.app.data.repository.RepositorioAutenticacionSupabase
-import com.gym.app.data.repository.RepositorioComidaFake
 import com.gym.app.data.repository.RepositorioComidaSupabase
-import com.gym.app.data.repository.RepositorioEjercicioFake
 import com.gym.app.data.repository.RepositorioEjercicioRoom
-import com.gym.app.data.repository.RepositorioEntrenamientoFake
 import com.gym.app.data.repository.RepositorioEntrenamientoSupabase
-import com.gym.app.data.repository.RepositorioGimnasioFake
 import com.gym.app.data.repository.RepositorioGimnasioRoom
-import com.gym.app.data.repository.RepositorioIngestaFake
 import com.gym.app.data.repository.RepositorioIngestaRoom
-import com.gym.app.data.repository.RepositorioListaCompraFake
 import com.gym.app.data.repository.RepositorioListaCompraRoom
 import com.gym.app.data.repository.RepositorioMapeoAprendidoRoom
-import com.gym.app.data.repository.RepositorioPerfilFake
 import com.gym.app.data.repository.RepositorioPerfilRoom
-import com.gym.app.data.repository.RepositorioPesoFake
 import com.gym.app.data.repository.RepositorioPesoSupabase
-import com.gym.app.data.repository.RepositorioPlanComidaFake
 import com.gym.app.data.repository.RepositorioPlanComidaRoom
-import com.gym.app.data.repository.RepositorioRutinaFake
 import com.gym.app.data.repository.RepositorioRutinaRoom
-import com.gym.app.data.repository.RepositorioSerieRealizadaFake
 import com.gym.app.data.repository.RepositorioSerieRealizadaRoom
-import com.gym.app.data.repository.RepositorioSesionEntrenamientoFake
 import com.gym.app.data.repository.RepositorioSesionEntrenamientoRoom
 import com.gym.app.domain.repository.RepositorioAutenticacion
 import com.gym.app.domain.repository.RepositorioComida
@@ -103,9 +91,11 @@ import com.gym.app.domain.usecase.peso.RegistrarPesoCasoUso
  * @brief Construye y expone todas las dependencias de la aplicación mediante
  * inyección manual, siguiendo los principios de Clean Architecture.
  *
- * Si [ClienteSupabase.estaConfigurado] es verdadero se utilizan los repositorios
- * reales (Room + Supabase); en caso contrario se emplean los Fakes de memoria
- * para permitir el desarrollo y la previsualización sin backend.
+ * Los datos viven siempre en local (Room): la app funciona sin cuenta y sin
+ * conexión. Supabase, cuando está configurado, solo añade autenticación y
+ * sincronización; sin configurar, la sesión es local y nada se pierde al
+ * cerrar la app. Antes, sin Supabase se usaban repositorios Fake en memoria
+ * y todos los datos desaparecían al cerrar.
  *
  * @param context Contexto de aplicación usado por los repositorios reales.
  */
@@ -133,11 +123,7 @@ class ContenedorDependencias(private val context: Context) {
      * secundario cuando se dispone del contenedor.
      */
     val repositorioPeso: RepositorioPeso by lazy {
-        if (ClienteSupabase.estaConfigurado) {
-            RepositorioPesoSupabase(context)
-        } else {
-            RepositorioPesoFake()
-        }
+        RepositorioPesoSupabase(context)
     }
 
     /**
@@ -146,100 +132,56 @@ class ContenedorDependencias(private val context: Context) {
      * secundario (p. ej. DashboardViewModel) cuando se dispone del contenedor.
      */
     val repositorioEntrenamiento: RepositorioEntrenamiento by lazy {
-        if (ClienteSupabase.estaConfigurado) {
-            RepositorioEntrenamientoSupabase(context)
-        } else {
-            RepositorioEntrenamientoFake()
-        }
+        RepositorioEntrenamientoSupabase(context)
     }
 
     private val repositorioComida: RepositorioComida by lazy {
-        if (ClienteSupabase.estaConfigurado) {
-            RepositorioComidaSupabase(context)
-        } else {
-            RepositorioComidaFake()
-        }
+        RepositorioComidaSupabase(context)
     }
 
     /** Repositorio del perfil y objetivos nutricionales del usuario. */
     val repositorioPerfil: RepositorioPerfil by lazy {
-        if (ClienteSupabase.estaConfigurado) {
-            RepositorioPerfilRoom(context)
-        } else {
-            RepositorioPerfilFake()
-        }
+        RepositorioPerfilRoom(context)
     }
 
     /** Repositorio de planes de comidas diarios. */
     val repositorioPlanComida: RepositorioPlanComida by lazy {
-        if (ClienteSupabase.estaConfigurado) {
-            RepositorioPlanComidaRoom(context)
-        } else {
-            RepositorioPlanComidaFake()
-        }
+        RepositorioPlanComidaRoom(context)
     }
 
     /** Repositorio de ingestas reales consumidas. */
     val repositorioIngesta: RepositorioIngesta by lazy {
-        if (ClienteSupabase.estaConfigurado) {
-            RepositorioIngestaRoom(context)
-        } else {
-            RepositorioIngestaFake()
-        }
+        RepositorioIngestaRoom(context)
     }
 
     /** Repositorio de listas de la compra semanales. */
     val repositorioListaCompra: RepositorioListaCompra by lazy {
-        if (ClienteSupabase.estaConfigurado) {
-            RepositorioListaCompraRoom(context)
-        } else {
-            RepositorioListaCompraFake()
-        }
+        RepositorioListaCompraRoom(context)
     }
 
     /** Repositorio del gimnasio y su maquinaria. */
     val repositorioGimnasio: RepositorioGimnasio by lazy {
-        if (ClienteSupabase.estaConfigurado) {
-            RepositorioGimnasioRoom(context)
-        } else {
-            RepositorioGimnasioFake()
-        }
+        RepositorioGimnasioRoom(context)
     }
 
     /** Repositorio del catálogo de ejercicios. */
     val repositorioEjercicio: RepositorioEjercicio by lazy {
-        if (ClienteSupabase.estaConfigurado) {
-            RepositorioEjercicioRoom(context)
-        } else {
-            RepositorioEjercicioFake()
-        }
+        RepositorioEjercicioRoom(context)
     }
 
     /** Repositorio de rutinas de entrenamiento. */
     val repositorioRutina: RepositorioRutina by lazy {
-        if (ClienteSupabase.estaConfigurado) {
-            RepositorioRutinaRoom(context)
-        } else {
-            RepositorioRutinaFake()
-        }
+        RepositorioRutinaRoom(context)
     }
 
     /** Repositorio de sesiones de entrenamiento realizadas. */
     val repositorioSesionEntrenamiento: RepositorioSesionEntrenamiento by lazy {
-        if (ClienteSupabase.estaConfigurado) {
-            RepositorioSesionEntrenamientoRoom(context)
-        } else {
-            RepositorioSesionEntrenamientoFake()
-        }
+        RepositorioSesionEntrenamientoRoom(context)
     }
 
     /** Repositorio de series realizadas durante los entrenamientos en vivo. */
     val repositorioSerieRealizada: RepositorioSerieRealizada by lazy {
-        if (ClienteSupabase.estaConfigurado) {
-            RepositorioSerieRealizadaRoom(context)
-        } else {
-            RepositorioSerieRealizadaFake()
-        }
+        RepositorioSerieRealizadaRoom(context)
     }
 
     /**
