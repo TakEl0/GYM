@@ -17,9 +17,9 @@ jobs:
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
       - name: Tests unitarios
-        run: ./gradlew testDebugUnitTest --stacktrace
+        run: sh gradlew testDebugUnitTest --stacktrace
       - name: Compilar APK debug
-        run: ./gradlew assembleDebug --stacktrace
+        run: sh gradlew assembleDebug --stacktrace
       - name: Subir APK
         uses: actions/upload-artifact@v4
         with:
