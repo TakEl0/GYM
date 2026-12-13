@@ -10,8 +10,6 @@ package com.gym.app.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.gym.app.data.repository.RepositorioIngestaFake
-import com.gym.app.data.repository.RepositorioPlanComidaFake
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.AjusteToma
 import com.gym.app.domain.model.IngestaRegistrada
@@ -71,8 +69,8 @@ data class EstadoNutricion(
  * [ContenedorDependencias].
  */
 class NutricionViewModel(
-    private val repositorioPlanComida: RepositorioPlanComida = RepositorioPlanComidaFake(),
-    private val repositorioIngesta: RepositorioIngesta = RepositorioIngestaFake(),
+    private val repositorioPlanComida: RepositorioPlanComida,
+    private val repositorioIngesta: RepositorioIngesta,
     private val rebalancearComidasPendientesCasoUso: RebalancearComidasPendientesCasoUso =
         RebalancearComidasPendientesCasoUso(),
     private val calcularResumenNutricionalAvanzadoCasoUso: CalcularResumenNutricionalAvanzadoCasoUso =

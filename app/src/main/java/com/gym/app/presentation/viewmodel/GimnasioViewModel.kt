@@ -9,8 +9,6 @@ package com.gym.app.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.gym.app.data.repository.RepositorioEjercicioFake
-import com.gym.app.data.repository.RepositorioGimnasioFake
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.CatalogoMaquinaria
 import com.gym.app.domain.model.Ejercicio
@@ -65,8 +63,8 @@ data class EstadoGimnasio(
  * inyectable para permitir pruebas deterministas con TestDispatcher.
  */
 class GimnasioViewModel(
-    private val repositorioGimnasio: RepositorioGimnasio = RepositorioGimnasioFake(),
-    private val repositorioEjercicio: RepositorioEjercicio = RepositorioEjercicioFake(),
+    private val repositorioGimnasio: RepositorioGimnasio,
+    private val repositorioEjercicio: RepositorioEjercicio,
     private val dispatcherOperaciones: CoroutineDispatcher = Dispatchers.IO
 ) : ViewModel() {
 

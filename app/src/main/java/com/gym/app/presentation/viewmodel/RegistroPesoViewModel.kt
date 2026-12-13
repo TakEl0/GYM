@@ -8,7 +8,6 @@ package com.gym.app.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.gym.app.data.repository.RepositorioPesoFake
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.RegistroPeso
 import com.gym.app.domain.repository.RepositorioPeso
@@ -51,7 +50,7 @@ data class EstadoRegistroPeso(
  * de la capa de datos para facilitar el desarrollo.
  */
 class RegistroPesoViewModel(
-    private val repositorioPeso: RepositorioPeso = RepositorioPesoFake()
+    private val repositorioPeso: RepositorioPeso
 ) : ViewModel() {
 
     /**

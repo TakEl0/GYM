@@ -9,8 +9,6 @@ package com.gym.app.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.gym.app.data.repository.RepositorioListaCompraFake
-import com.gym.app.data.repository.RepositorioPlanComidaFake
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.ListaCompra
 import com.gym.app.domain.repository.RepositorioListaCompra
@@ -66,8 +64,8 @@ data class EstadoListaCompra(
  * [ContenedorDependencias].
  */
 class ListaCompraViewModel(
-    private val repositorioListaCompra: RepositorioListaCompra = RepositorioListaCompraFake(),
-    private val repositorioPlanComida: RepositorioPlanComida = RepositorioPlanComidaFake(),
+    private val repositorioListaCompra: RepositorioListaCompra,
+    private val repositorioPlanComida: RepositorioPlanComida,
     private val generarListaCompraSemanalCasoUso: GenerarListaCompraSemanalCasoUso =
         GenerarListaCompraSemanalCasoUso(),
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO

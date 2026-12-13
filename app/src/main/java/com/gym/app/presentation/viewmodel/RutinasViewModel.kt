@@ -9,9 +9,6 @@ package com.gym.app.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.gym.app.data.repository.RepositorioEjercicioFake
-import com.gym.app.data.repository.RepositorioGimnasioFake
-import com.gym.app.data.repository.RepositorioRutinaFake
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.CalculoUnRM
 import com.gym.app.domain.model.Ejercicio
@@ -66,11 +63,11 @@ data class EstadoRutinas(
  * [ContenedorDependencias].
  */
 class RutinasViewModel(
-    private val repositorioRutina: RepositorioRutina = RepositorioRutinaFake(),
-    private val repositorioGimnasio: RepositorioGimnasio = RepositorioGimnasioFake(),
-    private val repositorioEjercicio: RepositorioEjercicio = RepositorioEjercicioFake(),
+    private val repositorioRutina: RepositorioRutina,
+    private val repositorioGimnasio: RepositorioGimnasio,
+    private val repositorioEjercicio: RepositorioEjercicio,
     private val construirRutinaCasoUso: ConstruirRutinaCasoUso = ConstruirRutinaCasoUso(
-        AlternativasMaquinaCasoUso(RepositorioGimnasioFake())
+        AlternativasMaquinaCasoUso(repositorioGimnasio)
     ),
     private val calcularUnRMCasoUso: CalcularUnRMCasoUso = CalcularUnRMCasoUso()
 ) : ViewModel() {

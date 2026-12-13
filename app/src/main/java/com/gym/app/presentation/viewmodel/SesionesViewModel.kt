@@ -9,7 +9,6 @@ package com.gym.app.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.gym.app.data.repository.RepositorioSesionEntrenamientoFake
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.SesionEntrenamiento
 import com.gym.app.domain.repository.RepositorioSesionEntrenamiento
@@ -71,8 +70,7 @@ data class EstadoSesiones(
  * para asociar las sesiones al perfil correcto.
  */
 class SesionesViewModel(
-    private val repositorioSesionEntrenamiento: RepositorioSesionEntrenamiento =
-        RepositorioSesionEntrenamientoFake(),
+    private val repositorioSesionEntrenamiento: RepositorioSesionEntrenamiento,
     private val userId: String? = null,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : ViewModel() {

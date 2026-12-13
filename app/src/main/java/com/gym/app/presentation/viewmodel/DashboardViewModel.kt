@@ -8,7 +8,6 @@ package com.gym.app.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.gym.app.data.repository.RepositorioEntrenamientoFake
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.Entrenamiento
 import com.gym.app.domain.repository.RepositorioEntrenamiento
@@ -44,7 +43,7 @@ data class EstadoDashboard(
  * de la capa de datos para facilitar el desarrollo.
  */
 class DashboardViewModel(
-    private val repositorioEntrenamiento: RepositorioEntrenamiento = RepositorioEntrenamientoFake()
+    private val repositorioEntrenamiento: RepositorioEntrenamiento
 ) : ViewModel() {
 
     /**
