@@ -74,3 +74,51 @@ justifique y sin pagar infraestructura por adelantado.
 Fase 0 → 1 → 2 → 3 → 4. Dentro de cada fase, lo que Manu pruebe y falle
 manda sobre el papel: se corrige antes de seguir. Las decisiones de
 producto que no estén claras se hablan antes de programarlas.
+
+## Entrenador IA y análisis de técnica (añadido 2026-12-13)
+
+Petición de Manu: app ultra fiable, práctica y funcional; entrenador IA que
+asesore y guíe siempre; análisis de técnica por vídeo (en directo o grabado);
+y que Muse pueda registrar comidas en la app igual que desde la propia app.
+
+### Cómo lo hacen los proyectos que ya existen
+
+- Patrón dominante: MediaPipe Pose (33 puntos del cuerpo) en el dispositivo,
+  ángulos articulares por geometría y reglas por ejercicio con umbrales
+  (profundidad de sentadilla, alineación de rodillas, espalda neutra,
+  trayectoria de la barra). No es «la IA mirando el vídeo»: es medición.
+- Ejemplo documentado como skill: «Squat Check» (Hugging Face): subes vídeo
+  lateral de sentadilla, MediaPipe en CPU, motor de reglas gratuito con el
+  estándar de técnica en un archivo de datos (`criteria.json` + `SKILL.md`)
+  citando la página del documento de coaching. Coste cero, privacidad con
+  borrado a las 24 h.
+- En Android/Kotlin hay referencias con MediaPipe Tasks Vision y CameraX
+  (conteo de repeticiones y cues de técnica en el móvil, sin servidor).
+- Skills de entrenador/nutrición para agentes ya publicadas en GitHub
+  (personal-trainer-skill, nutrition-coach): sirven como referencia de
+  estructura de conocimiento, no como dependencia.
+
+### Cómo lo implementamos nosotros
+
+1. **Técnica por vídeo (en el móvil, gratis y privado):** CameraX +
+   MediaPipe Pose Landmarker; primero vídeo grabado y después en directo.
+   Ejercicios iniciales: sentadilla, peso muerto, press banca y dominadas/
+   remo. Reglas por ejercicio en archivos de datos versionados (umbrales y
+   explicación), conteo de repeticiones, avisos por voz/texto y resumen por
+   serie guardado con la sesión. El vídeo no sale del móvil salvo que el
+   usuario lo comparta.
+2. **Entrenador IA:** capa de asesoramiento sobre los datos reales (rutina,
+   sesiones, técnica, dieta, peso): qué ajustar, cuándo subir carga,
+   avisos de estancamiento o de mala técnica repetida. Primero reglas
+   explicables; el modelo de lenguaje, cuando se use, resume y conversa
+   sobre datos ya calculados, no inventa cifras.
+3. **Muse conectado:** la app expone los datos vía Supabase con permisos por
+   usuario; Muse registra comidas/entrenos por esa vía y la app los ve al
+   sincronizar, igual que si se registraran en la app. Sin Supabase, la app
+   sigue funcionando en local.
+4. **Fiabilidad:** tests de reglas de técnica con vídeos de referencia,
+   CI en cada cambio, datos locales primero, copias de seguridad y
+   exportación, y degradación elegante sin conexión.
+
+Orden: se suma a la Fase 1 (técnica grabada de 2 ejercicios) y crece en las
+Fases 3-4 (directo, entrenador conversacional, premium).
