@@ -122,3 +122,42 @@ y que Muse pueda registrar comidas en la app igual que desde la propia app.
 
 Orden: se suma a la Fase 1 (técnica grabada de 2 ejercicios) y crece en las
 Fases 3-4 (directo, entrenador conversacional, premium).
+
+## Rutina en PDF, maquinaria y evolución (añadido 2026-12-13)
+
+### Importación de documentos
+
+- PDF de dieta y PDF de rutina, de cualquier profesional: se extrae el
+  contenido, se presenta una revisión editable y solo se guarda al
+  confirmar. La rutina importada queda como plantilla reutilizable.
+
+### Gimnasio y maquinaria
+
+- Configuración del gimnasio: elegir proveedor o proveedores de maquinaria
+  (p. ej. la marca de las máquinas del centro) y marcar qué máquinas y
+  material hay disponibles.
+- Guías de ejercicios por maquinaria: descarga de la guía oficial o de la
+  ficha del ejercicio con esa máquina (ajustes, técnica, músculos), guardada
+  en local para consultarla sin conexión.
+- Rutina presentada con la maquinaria disponible en ese gimnasio: cada
+  ejercicio se mapea a la máquina real; si está ocupada o no existe, un toque
+  ofrece la misma máquina de otra marca o ejercicios similares con el mismo
+  patrón y músculo, sin perder el historial ni el tiempo de descanso.
+- El mapeo aprendido se recuerda por gimnasio: la próxima vez ya sale tu
+  máquina.
+
+### Evolución, tests y controles
+
+- Controles periódicos: peso, medidas, fotos de evolución (frente, perfil,
+  espalda) con comparador antes/después y misma postura guiada.
+- Tests de rendimiento: 1RM estimado y real, repeticiones máximas, tiempos;
+  gráficas de evolución por ejercicio y por grupo muscular.
+- Cambios físicos y estructurales por imagen: comparación visual guiada y,
+  cuando la técnica por vídeo esté madura, ángulos/postura entre controles.
+  Sin diagnósticos médicos: la app muestra cambios, no dictamina salud.
+- Revisión con el entrenador IA: qué ha cambiado, qué se ha estancado y qué
+  ajustar en rutina o dieta, siempre sobre los datos registrados.
+
+Orden: importación de rutina y mapeo de maquinaria entran en la Fase 1;
+guías descargables y sustituciones rápidas, Fase 1-2; evolución con fotos y
+tests, Fase 1-2; comparación estructural por imagen, Fase 3.
