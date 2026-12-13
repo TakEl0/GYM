@@ -161,3 +161,37 @@ Fases 3-4 (directo, entrenador conversacional, premium).
 Orden: importación de rutina y mapeo de maquinaria entran en la Fase 1;
 guías descargables y sustituciones rápidas, Fase 1-2; evolución con fotos y
 tests, Fase 1-2; comparación estructural por imagen, Fase 3.
+
+## Sistemas de salud y relojes (añadido 2026-12-13)
+
+Objetivo: leer sueño, pasos, frecuencia cardíaca, entrenamientos y peso de
+los sistemas que el usuario ya usa, y escribir los entrenamientos de GYM
+para que aparezcan en su sistema de salud.
+
+### Vía principal: Health Connect (Google)
+
+Health Connect es el estándar de Android: Samsung Health, Fitbit, Garmin,
+Polar, Withings y muchas apps ya escriben ahí. GYM leerá y escribirá en
+Health Connect con permisos granulares por tipo de dato. Con eso queda
+cubierta la mayoría de relojes sin integrar marca a marca.
+
+### Huawei (reloj de Manu)
+
+Huawei Health no sincroniza con Health Connect de forma oficial. Vías:
+1. Puente de terceros (Health Sync): Huawei Health -> Health Sync ->
+   Health Connect -> GYM. Funciona hoy; es app de pago tras prueba, decisión
+   del usuario, no de la app.
+2. Huawei Health Service Kit oficial: SDK/API con pasos, sueño, actividad y
+   entrenamientos, pero exige registro de desarrollador, revisión manual de
+   Huawei y límites iniciales de usuarios. Se valora en la Fase 3-4 si hay
+   usuarios Huawei que lo justifiquen.
+3. Importación manual/exportación de datos como último recurso.
+
+### Otras marcas
+
+Garmin, Polar, Suunto, Coros, Strava y Withings tienen APIs oficiales con
+OAuth; se añaden solo si Health Connect no cubre el dato que falta.
+
+Orden: Health Connect en la Fase 1-2 (lectura de sueño/pasos/entrenos y
+escritura de sesiones); puente Huawei documentado para Manu desde el
+principio; Health Service Kit y APIs por marca, Fase 3-4 según demanda.
