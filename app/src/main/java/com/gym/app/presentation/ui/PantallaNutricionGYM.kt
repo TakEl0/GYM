@@ -95,6 +95,13 @@ fun PantallaNutricionGYM(
             CabeceraNutricion()
             Spacer(modifier = Modifier.height(20.dp))
 
+            TarjetaAgua(
+                aguaHoyMl = estado.aguaHoyMl,
+                objetivoMl = estado.objetivoAguaMl,
+                onAnadir = viewModel::registrarAgua
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+
             val plan = estado.planHoy
             if (plan == null) {
                 if (!estado.cargando) {
@@ -697,4 +704,36 @@ private fun formatearFechaNutricion(fecha: LocalDate): String {
     val formateador = DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", Locale("es", "ES"))
     val texto = fecha.format(formateador)
     return texto.replaceFirstChar { if (it.isLowerCase()) it.uppercase() else it.toString() }
+}
+
+@Composable
+private fun TarjetaAgua(aguaHoyMl: Int, objetivoMl: Int, onAnadir: (Int) -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "Agua de hoy",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "$aguaHoyMl / $objetivoMl ml",
+                style = MaterialTheme.typography.bodyLarge
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            LinearProgressIndicator(
+                progress = { (aguaHoyMl.toFloat() / objetivoMl).coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { onAnadir(250) }) { Text("+250 ml") }
+                Button(onClick = { onAnadir(500) }) { Text("+500 ml") }
+            }
+        }
+    }
 }

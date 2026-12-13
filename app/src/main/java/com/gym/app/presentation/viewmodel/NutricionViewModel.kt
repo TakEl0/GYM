@@ -15,6 +15,7 @@ import com.gym.app.domain.model.AjusteToma
 import com.gym.app.domain.model.IngestaRegistrada
 import com.gym.app.domain.model.PlanComida
 import com.gym.app.domain.model.ResumenNutricional
+import com.gym.app.domain.repository.RepositorioAgua
 import com.gym.app.domain.repository.RepositorioIngesta
 import com.gym.app.domain.repository.RepositorioPlanComida
 import com.gym.app.domain.usecase.nutricion.CalcularResumenNutricionalAvanzadoCasoUso
@@ -45,6 +46,8 @@ data class EstadoNutricion(
     val resumen: ResumenNutricional? = null,
     val ajustesRebalanceo: List<AjusteToma> = emptyList(),
     val rebalanceando: Boolean = false,
+    val aguaHoyMl: Int = 0,
+    val objetivoAguaMl: Int = 2500,
     val cargando: Boolean = true,
     val error: String? = null
 )
@@ -71,6 +74,7 @@ data class EstadoNutricion(
 class NutricionViewModel(
     private val repositorioPlanComida: RepositorioPlanComida,
     private val repositorioIngesta: RepositorioIngesta,
+    private val repositorioAgua: RepositorioAgua? = null,
     private val rebalancearComidasPendientesCasoUso: RebalancearComidasPendientesCasoUso =
         RebalancearComidasPendientesCasoUso(),
     private val calcularResumenNutricionalAvanzadoCasoUso: CalcularResumenNutricionalAvanzadoCasoUso =
@@ -85,6 +89,7 @@ class NutricionViewModel(
     constructor(contenedor: ContenedorDependencias) : this(
         repositorioPlanComida = contenedor.repositorioPlanComida,
         repositorioIngesta = contenedor.repositorioIngesta,
+        repositorioAgua = contenedor.repositorioAgua,
         rebalancearComidasPendientesCasoUso = contenedor.rebalancearComidasPendientesCasoUso,
         calcularResumenNutricionalAvanzadoCasoUso = contenedor.calcularResumenNutricionalAvanzadoCasoUso
     )
@@ -105,6 +110,13 @@ class NutricionViewModel(
      * recalcula el resumen nutricional y se actualiza el estado.
      */
     fun iniciarObservacion() {
+        repositorioAgua?.let { repo ->
+            viewModelScope.launch {
+                repo.observarTotalHoy().collect { total ->
+                    _estado.update { it.copy(aguaHoyMl = total, objetivoAguaMl = repo.objetivoDiarioMl) }
+                }
+            }
+        }
         viewModelScope.launch {
             repositorioPlanComida.observarPlanDeHoy(fechaHoy)
                 .combine(repositorioIngesta.observarIngestasDelDia(fechaHoy)) { plan, ingestas ->
@@ -154,6 +166,12 @@ class NutricionViewModel(
      * @brief Descarta los ajustes de rebalanceo mostrados actualmente en pantalla.
      * Se invoca cuando el usuario cierra el panel de resultados del rebalanceo.
      */
+    /** Suma un vaso de agua (250 ml por defecto) al registro de hoy. */
+    fun registrarAgua(mililitros: Int = 250) {
+        val repo = repositorioAgua ?: return
+        viewModelScope.launch { runCatching { repo.registrar(mililitros) } }
+    }
+
     fun descartarAjustes() {
         _estado.update { it.copy(ajustesRebalanceo = emptyList()) }
     }
