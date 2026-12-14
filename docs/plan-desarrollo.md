@@ -36,7 +36,10 @@ peso/comida/entreno, cierra y reabre, y todo sigue ahí.
   sin dieta importada, con tomas fijas— y resumen semanal de adherencia
   (lunes a domingo, conteos y porcentaje cumple/(cumple+no cumple), con la
   libre aparte sin penalizar) en la pantalla de Nutrición, guardado en local.
-  Falta: comida libre semanal.)
+  Preparado en local, pendiente de subida y de verificación en CI: indicador
+  de comida libre semanal en la tarjeta de resumen (0/1 disponible, 1/1 usada
+  con día y toma, aviso si hay más de una), derivado de las marcas libre
+  existentes, sin tabla nueva, con tests unitarios de la lógica.)
 - Peso y medidas con gráfica y tendencia.
 - Lista de la compra desde la pauta.
 

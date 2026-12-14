@@ -48,7 +48,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.AjusteToma
+import com.gym.app.domain.model.ComidaLibreSemanal
 import com.gym.app.domain.model.EstadoAdherencia
+import com.gym.app.domain.model.EstadoComidaLibreSemanal
 import com.gym.app.domain.model.TIPOS_TOMA_FIJOS_ADHERENCIA
 import com.gym.app.domain.model.IngredienteToma
 import com.gym.app.domain.model.PlanComida
@@ -873,8 +875,10 @@ private fun formatearFechaNutricion(fecha: LocalDate): String {
  *
  * Muestra los conteos Cumple / Libre / No cumple y el porcentaje de
  * cumplimiento, calculado como cumple / (cumple + no cumple): la comida libre
- * se muestra aparte y no penaliza. Si aún no hay marcas que cuenten para el
- * porcentaje, se muestra un estado vacío claro en lugar de un porcentaje.
+ * se muestra aparte y no penaliza. Incluye el indicador de comida libre
+ * semanal (disponible, usada o excedida). Si aún no hay marcas que cuenten
+ * para el porcentaje, se muestra un estado vacío claro en lugar de un
+ * porcentaje.
  *
  * @param resumen Conteos y porcentaje ya calculados por el ViewModel.
  */
@@ -948,9 +952,84 @@ private fun TarjetaResumenSemanalAdherencia(resumen: ResumenSemanalAdherencia) {
                     modifier = Modifier.weight(1f)
                 )
             }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            IndicadorComidaLibreSemanal(comidaLibre = resumen.comidaLibre)
         }
     }
 }
+
+/**
+ * @brief Indicador de la comida libre prevista de la semana dentro del resumen.
+ *
+ * Muestra cuántas comidas libres se han marcado frente a las previstas
+ * (p. ej. 0/1 disponible, 1/1 usada indicando día y toma, o 2/1 con aviso de
+ * una extra). La libre sigue sin penalizar el porcentaje de cumplimiento: el
+ * exceso solo se avisa, no se castiga en el cálculo.
+ *
+ * @param comidaLibre Situación ya calculada por el dominio desde las marcas.
+ */
+@Composable
+private fun IndicadorComidaLibreSemanal(comidaLibre: ComidaLibreSemanal) {
+    val titulo = "Comida libre de la semana: " +
+        "${comidaLibre.usadas}/${comidaLibre.previstas}"
+    val detalle = when (comidaLibre.estado) {
+        EstadoComidaLibreSemanal.DISPONIBLE -> if (comidaLibre.usadas == 0) {
+            "Disponible: aún no has marcado ninguna comida libre esta semana."
+        } else {
+            "Disponible: te quedan ${comidaLibre.previstas - comidaLibre.usadas} " +
+                "comidas libres esta semana."
+        }
+        EstadoComidaLibreSemanal.USADA -> {
+            val marca = comidaLibre.primeraMarca
+            if (marca == null) {
+                "Usada: ya has marcado la comida libre prevista de esta semana."
+            } else {
+                "Usada el ${diaSemanaLegible(marca.fechaDia)} · " +
+                    "${tipoIngestaLegible(marca.tipoIngesta)}."
+            }
+        }
+        EstadoComidaLibreSemanal.EXCEDIDA ->
+            "Has marcado ${comidaLibre.usadas} comidas libres esta semana: " +
+                "${comidaLibre.extras} extra sobre la prevista. " +
+                "No penaliza el porcentaje, pero queda registrada."
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(SuperficieElevada, RoundedCornerShape(12.dp))
+            .padding(12.dp)
+    ) {
+        Text(
+            text = titulo,
+            style = MaterialTheme.typography.titleSmall,
+            color = if (comidaLibre.estado == EstadoComidaLibreSemanal.EXCEDIDA) {
+                MaterialTheme.colorScheme.error
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
+            fontWeight = FontWeight.SemiBold
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = detalle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/**
+ * @brief Día de la semana en castellano a partir de una fecha ISO.
+ * @param fechaDia Día en formato ISO `yyyy-MM-dd`.
+ * @return Nombre del día (p. ej. "sábado"), o la fecha tal cual si no se
+ * puede interpretar.
+ */
+private fun diaSemanaLegible(fechaDia: String): String =
+    runCatching {
+        LocalDate.parse(fechaDia)
+            .format(DateTimeFormatter.ofPattern("EEEE", Locale("es", "ES")))
+    }.getOrDefault(fechaDia)
 
 /**
  * @brief Conteo de un estado de adherencia dentro del resumen semanal.
