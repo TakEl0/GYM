@@ -53,6 +53,7 @@ import com.gym.app.domain.model.TIPOS_TOMA_FIJOS_ADHERENCIA
 import com.gym.app.domain.model.IngredienteToma
 import com.gym.app.domain.model.PlanComida
 import com.gym.app.domain.model.ResumenNutricional
+import com.gym.app.domain.model.ResumenSemanalAdherencia
 import com.gym.app.domain.model.Toma
 import com.gym.app.presentation.ui.theme.AzulPrimario
 import com.gym.app.presentation.ui.theme.AzulSecundario
@@ -103,6 +104,9 @@ fun PantallaNutricionGYM(
                 objetivoMl = estado.objetivoAguaMl,
                 onAnadir = viewModel::registrarAgua
             )
+            Spacer(modifier = Modifier.height(16.dp))
+
+            TarjetaResumenSemanalAdherencia(resumen = estado.resumenSemanalAdherencia)
             Spacer(modifier = Modifier.height(16.dp))
 
             val plan = estado.planHoy
@@ -862,6 +866,118 @@ private fun formatearFechaNutricion(fecha: LocalDate): String {
     val formateador = DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", Locale("es", "ES"))
     val texto = fecha.format(formateador)
     return texto.replaceFirstChar { if (it.isLowerCase()) it.uppercase() else it.toString() }
+}
+
+/**
+ * @brief Tarjeta con el resumen de adherencia de la semana (lunes a domingo).
+ *
+ * Muestra los conteos Cumple / Libre / No cumple y el porcentaje de
+ * cumplimiento, calculado como cumple / (cumple + no cumple): la comida libre
+ * se muestra aparte y no penaliza. Si aún no hay marcas que cuenten para el
+ * porcentaje, se muestra un estado vacío claro en lugar de un porcentaje.
+ *
+ * @param resumen Conteos y porcentaje ya calculados por el ViewModel.
+ */
+@Composable
+private fun TarjetaResumenSemanalAdherencia(resumen: ResumenSemanalAdherencia) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "Adherencia de la semana",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "De lunes a domingo · la comida libre no penaliza",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+
+            val porcentaje = resumen.porcentajeCumplimiento
+            if (porcentaje == null) {
+                Text(
+                    text = if (resumen.totalMarcas == 0) {
+                        "Aún no has marcado ninguna comida esta semana."
+                    } else {
+                        "Solo hay comidas libres marcadas esta semana; " +
+                            "todavía no hay porcentaje de cumplimiento."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                Text(
+                    text = "$porcentaje % de cumplimiento",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                LinearProgressIndicator(
+                    progress = { (porcentaje / 100f).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = CianAcento
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ConteoAdherencia(
+                    etiqueta = "Cumple",
+                    cantidad = resumen.cumple,
+                    modifier = Modifier.weight(1f)
+                )
+                ConteoAdherencia(
+                    etiqueta = "Libre",
+                    cantidad = resumen.libre,
+                    modifier = Modifier.weight(1f)
+                )
+                ConteoAdherencia(
+                    etiqueta = "No cumple",
+                    cantidad = resumen.noCumple,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * @brief Conteo de un estado de adherencia dentro del resumen semanal.
+ * @param etiqueta Nombre visible del estado (Cumple, Libre o No cumple).
+ * @param cantidad Número de tomas marcadas con ese estado en la semana.
+ * @param modifier Modificador de disposición (peso dentro de la fila).
+ */
+@Composable
+private fun ConteoAdherencia(etiqueta: String, cantidad: Int, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .background(SuperficieElevada, RoundedCornerShape(12.dp))
+            .padding(vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = cantidad.toString(),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.SemiBold
+        )
+        Text(
+            text = etiqueta,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
 }
 
 @Composable

@@ -304,6 +304,33 @@ class NutricionViewModelTest {
         assertNull(viewModel.estado.value.error)
     }
 
+    @Test
+    fun `el resumen semanal cuenta las marcas de la semana sin penalizar la libre`() {
+        val viewModel = NutricionViewModel(
+            RepositorioPlanComidaFake(),
+            RepositorioIngestaFake(),
+            repositorioAdherencia = RepositorioAdherenciaFake()
+        )
+
+        // Sin marcas, no hay porcentaje engañoso.
+        assertEquals(0, viewModel.estado.value.resumenSemanalAdherencia.totalMarcas)
+        assertNull(viewModel.estado.value.resumenSemanalAdherencia.porcentajeCumplimiento)
+
+        // Hoy siempre cae dentro de la semana actual (lunes a domingo).
+        viewModel.marcarAdherencia(Toma.TIPO_DESAYUNO, EstadoAdherencia.CUMPLE)
+        viewModel.marcarAdherencia(Toma.TIPO_COMIDA, EstadoAdherencia.CUMPLE)
+        viewModel.marcarAdherencia(Toma.TIPO_MERIENDA, EstadoAdherencia.LIBRE)
+        viewModel.marcarAdherencia(Toma.TIPO_CENA, EstadoAdherencia.NO_CUMPLE)
+
+        val resumen = viewModel.estado.value.resumenSemanalAdherencia
+        assertEquals(2, resumen.cumple)
+        assertEquals(1, resumen.libre)
+        assertEquals(1, resumen.noCumple)
+        // 2 / (2 + 1) = 67 %; la libre no entra en el denominador.
+        assertEquals(67, resumen.porcentajeCumplimiento)
+        assertNull(viewModel.estado.value.error)
+    }
+
     /** Repositorio de adherencia en memoria solo para estos tests. */
     private class RepositorioAdherenciaFake : RepositorioAdherencia {
         private val marcas = MutableStateFlow<List<AdherenciaComida>>(emptyList())

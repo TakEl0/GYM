@@ -16,6 +16,9 @@ import com.gym.app.domain.model.EstadoAdherencia
 import com.gym.app.domain.model.IngestaRegistrada
 import com.gym.app.domain.model.PlanComida
 import com.gym.app.domain.model.ResumenNutricional
+import com.gym.app.domain.model.ResumenSemanalAdherencia
+import com.gym.app.domain.model.calcularResumenSemanalAdherencia
+import com.gym.app.domain.model.rangoSemanaLunesDomingo
 import com.gym.app.domain.repository.RepositorioAdherencia
 import com.gym.app.domain.repository.RepositorioAgua
 import com.gym.app.domain.repository.RepositorioIngesta
@@ -52,6 +55,11 @@ data class EstadoNutricion(
     val objetivoAguaMl: Int = 2500,
     /** Adherencia de hoy por tipo de ingesta (solo tomas ya marcadas). */
     val adherenciaHoy: Map<String, EstadoAdherencia> = emptyMap(),
+    /**
+     * Resumen de adherencia de la semana actual (lunes a domingo): conteos
+     * cumple/libre/no cumple y porcentaje de cumplimiento sin penalizar la libre.
+     */
+    val resumenSemanalAdherencia: ResumenSemanalAdherencia = ResumenSemanalAdherencia(),
     val cargando: Boolean = true,
     val error: String? = null
 )
@@ -129,6 +137,18 @@ class NutricionViewModel(
                     _estado.update { estado ->
                         estado.copy(
                             adherenciaHoy = marcas.associate { it.tipoIngesta to it.estado }
+                        )
+                    }
+                }
+            }
+            // Resumen semanal: marcas de lunes a domingo de la semana actual.
+            val (lunes, domingo) = rangoSemanaLunesDomingo(fechaHoy)
+            viewModelScope.launch {
+                repo.observarRango(lunes, domingo).collect { marcas ->
+                    _estado.update { estado ->
+                        estado.copy(
+                            resumenSemanalAdherencia =
+                                calcularResumenSemanalAdherencia(marcas)
                         )
                     }
                 }

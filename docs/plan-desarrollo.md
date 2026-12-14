@@ -32,9 +32,11 @@ peso/comida/entreno, cierra y reabre, y todo sigue ahí.
   nutricionista (no solo Naturvitia), con revisión antes de guardar.
 - Nutrición: pauta por comidas, registro con cumple / libre / no cumple,
   comida libre semanal, adherencia semanal, agua diaria.
-  (Hecho: agua diaria y botones cumple / libre / no cumple por toma en la
-  pantalla de Nutrición, guardados en local. Falta: comida libre semanal y
-  resumen de adherencia semanal.)
+  (Hecho: agua diaria, botones cumple / libre / no cumple por toma —también
+  sin dieta importada, con tomas fijas— y resumen semanal de adherencia
+  (lunes a domingo, conteos y porcentaje cumple/(cumple+no cumple), con la
+  libre aparte sin penalizar) en la pantalla de Nutrición, guardado en local.
+  Falta: comida libre semanal.)
 - Peso y medidas con gráfica y tendencia.
 - Lista de la compra desde la pauta.
 
