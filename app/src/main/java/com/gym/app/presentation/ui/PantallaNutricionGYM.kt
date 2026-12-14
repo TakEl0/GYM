@@ -34,6 +34,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,6 +48,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.AjusteToma
+import com.gym.app.domain.model.EstadoAdherencia
 import com.gym.app.domain.model.IngredienteToma
 import com.gym.app.domain.model.PlanComida
 import com.gym.app.domain.model.ResumenNutricional
@@ -127,7 +129,11 @@ fun PantallaNutricionGYM(
                 plan.tomas.sortedBy { it.orden }.forEach { toma ->
                     TarjetaToma(
                         toma = toma,
-                        consumida = estado.ingestasHoy.any { it.tipoIngesta == toma.tipoIngesta }
+                        consumida = estado.ingestasHoy.any { it.tipoIngesta == toma.tipoIngesta },
+                        adherencia = estado.adherenciaHoy[toma.tipoIngesta],
+                        onMarcarAdherencia = { estadoAdherencia ->
+                            viewModel.marcarAdherencia(toma.tipoIngesta, estadoAdherencia)
+                        }
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                 }
@@ -338,11 +344,20 @@ private fun DatoObjetivo(
 
 /**
  * @brief Tarjeta individual de una toma del plan con sus ingredientes.
+ * Incluye los botones de adherencia (cumple / libre / no cumple); pulsar el
+ * estado ya marcado lo desmarca.
  * @param toma Toma a representar.
  * @param consumida Indica si ya existe una ingesta registrada de este tipo.
+ * @param adherencia Estado de adherencia marcado hoy, o null si aún no hay marca.
+ * @param onMarcarAdherencia Acción al pulsar un estado de adherencia.
  */
 @Composable
-private fun TarjetaToma(toma: Toma, consumida: Boolean) {
+private fun TarjetaToma(
+    toma: Toma,
+    consumida: Boolean,
+    adherencia: EstadoAdherencia?,
+    onMarcarAdherencia: (EstadoAdherencia) -> Unit
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -388,6 +403,61 @@ private fun TarjetaToma(toma: Toma, consumida: Boolean) {
             toma.ingredientes.forEach { ingrediente ->
                 FilaIngrediente(ingrediente = ingrediente)
             }
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = "¿Cómo ha ido?",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                BotonAdherencia(
+                    etiqueta = "Cumple",
+                    seleccionado = adherencia == EstadoAdherencia.CUMPLE,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onMarcarAdherencia(EstadoAdherencia.CUMPLE) }
+                )
+                BotonAdherencia(
+                    etiqueta = "Libre",
+                    seleccionado = adherencia == EstadoAdherencia.LIBRE,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onMarcarAdherencia(EstadoAdherencia.LIBRE) }
+                )
+                BotonAdherencia(
+                    etiqueta = "No cumple",
+                    seleccionado = adherencia == EstadoAdherencia.NO_CUMPLE,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onMarcarAdherencia(EstadoAdherencia.NO_CUMPLE) }
+                )
+            }
+        }
+    }
+}
+
+/**
+ * @brief Botón de un estado de adherencia: relleno si está marcado, con borde si no.
+ * @param etiqueta Texto visible (Cumple, Libre o No cumple).
+ * @param seleccionado Si este estado es el marcado para la toma.
+ * @param modifier Modificador de layout (peso dentro de la fila).
+ * @param onClick Acción al pulsarlo.
+ */
+@Composable
+private fun BotonAdherencia(
+    etiqueta: String,
+    seleccionado: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    if (seleccionado) {
+        Button(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(12.dp)) {
+            Text(text = etiqueta, maxLines = 1)
+        }
+    } else {
+        OutlinedButton(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(12.dp)) {
+            Text(text = etiqueta, maxLines = 1)
         }
     }
 }

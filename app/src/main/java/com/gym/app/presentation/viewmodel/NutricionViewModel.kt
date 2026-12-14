@@ -12,9 +12,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.AjusteToma
+import com.gym.app.domain.model.EstadoAdherencia
 import com.gym.app.domain.model.IngestaRegistrada
 import com.gym.app.domain.model.PlanComida
 import com.gym.app.domain.model.ResumenNutricional
+import com.gym.app.domain.repository.RepositorioAdherencia
 import com.gym.app.domain.repository.RepositorioAgua
 import com.gym.app.domain.repository.RepositorioIngesta
 import com.gym.app.domain.repository.RepositorioPlanComida
@@ -48,6 +50,8 @@ data class EstadoNutricion(
     val rebalanceando: Boolean = false,
     val aguaHoyMl: Int = 0,
     val objetivoAguaMl: Int = 2500,
+    /** Adherencia de hoy por tipo de ingesta (solo tomas ya marcadas). */
+    val adherenciaHoy: Map<String, EstadoAdherencia> = emptyMap(),
     val cargando: Boolean = true,
     val error: String? = null
 )
@@ -75,6 +79,7 @@ class NutricionViewModel(
     private val repositorioPlanComida: RepositorioPlanComida,
     private val repositorioIngesta: RepositorioIngesta,
     private val repositorioAgua: RepositorioAgua? = null,
+    private val repositorioAdherencia: RepositorioAdherencia? = null,
     private val rebalancearComidasPendientesCasoUso: RebalancearComidasPendientesCasoUso =
         RebalancearComidasPendientesCasoUso(),
     private val calcularResumenNutricionalAvanzadoCasoUso: CalcularResumenNutricionalAvanzadoCasoUso =
@@ -90,6 +95,7 @@ class NutricionViewModel(
         repositorioPlanComida = contenedor.repositorioPlanComida,
         repositorioIngesta = contenedor.repositorioIngesta,
         repositorioAgua = contenedor.repositorioAgua,
+        repositorioAdherencia = contenedor.repositorioAdherencia,
         rebalancearComidasPendientesCasoUso = contenedor.rebalancearComidasPendientesCasoUso,
         calcularResumenNutricionalAvanzadoCasoUso = contenedor.calcularResumenNutricionalAvanzadoCasoUso
     )
@@ -114,6 +120,17 @@ class NutricionViewModel(
             viewModelScope.launch {
                 repo.observarTotalHoy().collect { total ->
                     _estado.update { it.copy(aguaHoyMl = total, objetivoAguaMl = repo.objetivoDiarioMl) }
+                }
+            }
+        }
+        repositorioAdherencia?.let { repo ->
+            viewModelScope.launch {
+                repo.observarDia(fechaHoy).collect { marcas ->
+                    _estado.update { estado ->
+                        estado.copy(
+                            adherenciaHoy = marcas.associate { it.tipoIngesta to it.estado }
+                        )
+                    }
                 }
             }
         }
@@ -162,16 +179,44 @@ class NutricionViewModel(
         }
     }
 
-    /**
-     * @brief Descarta los ajustes de rebalanceo mostrados actualmente en pantalla.
-     * Se invoca cuando el usuario cierra el panel de resultados del rebalanceo.
-     */
     /** Suma un vaso de agua (250 ml por defecto) al registro de hoy. */
     fun registrarAgua(mililitros: Int = 250) {
         val repo = repositorioAgua ?: return
         viewModelScope.launch { runCatching { repo.registrar(mililitros) } }
     }
 
+    /**
+     * @brief Marca cómo ha ido una toma de hoy: cumple, libre o no cumple.
+     * Pulsar de nuevo el estado ya marcado quita la marca (toggle), para poder
+     * corregir un toque sin dejar un estado falso guardado.
+     * @param tipoIngesta Tipo de toma (DESAYUNO, COMIDA, CENA...).
+     * @param estadoAdherencia Estado elegido por el usuario.
+     */
+    fun marcarAdherencia(tipoIngesta: String, estadoAdherencia: EstadoAdherencia) {
+        val repo = repositorioAdherencia ?: return
+        val yaMarcado = _estado.value.adherenciaHoy[tipoIngesta] == estadoAdherencia
+        viewModelScope.launch {
+            runCatching {
+                if (yaMarcado) {
+                    repo.desmarcar(fechaHoy, tipoIngesta)
+                } else {
+                    repo.marcar(fechaHoy, tipoIngesta, estadoAdherencia)
+                }
+            }.onFailure { excepcion ->
+                _estado.update {
+                    it.copy(
+                        error = excepcion.message
+                            ?: "No se pudo guardar cómo ha ido la comida."
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * @brief Descarta los ajustes de rebalanceo mostrados actualmente en pantalla.
+     * Se invoca cuando el usuario cierra el panel de resultados del rebalanceo.
+     */
     fun descartarAjustes() {
         _estado.update { it.copy(ajustesRebalanceo = emptyList()) }
     }

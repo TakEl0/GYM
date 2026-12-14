@@ -6,14 +6,20 @@ package com.gym.app.presentation.viewmodel
 
 import com.gym.app.data.repository.RepositorioIngestaFake
 import com.gym.app.data.repository.RepositorioPlanComidaFake
+import com.gym.app.domain.model.AdherenciaComida
 import com.gym.app.domain.model.Alimento
+import com.gym.app.domain.model.EstadoAdherencia
 import com.gym.app.domain.model.IngestaRegistrada
 import com.gym.app.domain.model.IngredienteToma
 import com.gym.app.domain.model.PlanComida
 import com.gym.app.domain.model.Toma
+import com.gym.app.domain.repository.RepositorioAdherencia
 import com.gym.app.test.MainDispatcherRule
 import java.time.LocalDate
 import java.util.UUID
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -231,5 +237,66 @@ class NutricionViewModelTest {
         assertNotNull(viewModel.estado.value.resumen)
         assertEquals(550.0, viewModel.estado.value.resumen?.kcalConsumidas ?: 0.0, 0.001)
         assertEquals(1, viewModel.estado.value.ingestasHoy.size)
+    }
+
+    @Test
+    fun `marcar adherencia se refleja en el estado y repetir el estado lo desmarca`() {
+        val repositorioAdherencia = RepositorioAdherenciaFake()
+        val viewModel = NutricionViewModel(
+            RepositorioPlanComidaFake(),
+            RepositorioIngestaFake(),
+            repositorioAdherencia = repositorioAdherencia
+        )
+
+        viewModel.marcarAdherencia(Toma.TIPO_DESAYUNO, EstadoAdherencia.CUMPLE)
+        assertEquals(
+            EstadoAdherencia.CUMPLE,
+            viewModel.estado.value.adherenciaHoy[Toma.TIPO_DESAYUNO]
+        )
+
+        // Cambiar a otro estado sustituye la marca, no la duplica.
+        viewModel.marcarAdherencia(Toma.TIPO_DESAYUNO, EstadoAdherencia.LIBRE)
+        assertEquals(
+            EstadoAdherencia.LIBRE,
+            viewModel.estado.value.adherenciaHoy[Toma.TIPO_DESAYUNO]
+        )
+        assertEquals(1, viewModel.estado.value.adherenciaHoy.size)
+
+        // Pulsar el mismo estado quita la marca.
+        viewModel.marcarAdherencia(Toma.TIPO_DESAYUNO, EstadoAdherencia.LIBRE)
+        assertTrue(viewModel.estado.value.adherenciaHoy.isEmpty())
+        assertNull(viewModel.estado.value.error)
+    }
+
+    /** Repositorio de adherencia en memoria solo para estos tests. */
+    private class RepositorioAdherenciaFake : RepositorioAdherencia {
+        private val marcas = MutableStateFlow<List<AdherenciaComida>>(emptyList())
+
+        override suspend fun marcar(
+            fechaDia: LocalDate,
+            tipoIngesta: String,
+            estado: EstadoAdherencia,
+            nota: String?
+        ) {
+            marcas.value = marcas.value.filterNot {
+                it.fechaDia == fechaDia.toString() && it.tipoIngesta == tipoIngesta
+            } + AdherenciaComida(fechaDia.toString(), tipoIngesta, estado, nota)
+        }
+
+        override suspend fun desmarcar(fechaDia: LocalDate, tipoIngesta: String) {
+            marcas.value = marcas.value.filterNot {
+                it.fechaDia == fechaDia.toString() && it.tipoIngesta == tipoIngesta
+            }
+        }
+
+        override fun observarDia(fechaDia: LocalDate): Flow<List<AdherenciaComida>> =
+            marcas.map { lista -> lista.filter { it.fechaDia == fechaDia.toString() } }
+
+        override fun observarRango(
+            desde: LocalDate,
+            hasta: LocalDate
+        ): Flow<List<AdherenciaComida>> = marcas.map { lista ->
+            lista.filter { it.fechaDia >= desde.toString() && it.fechaDia <= hasta.toString() }
+        }
     }
 }
