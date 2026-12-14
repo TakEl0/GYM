@@ -30,3 +30,17 @@ data class AdherenciaComida(
     val estado: EstadoAdherencia,
     val nota: String? = null
 )
+
+/**
+ * Tomas fijas que se muestran para marcar adherencia aunque no haya dieta o
+ * plan importado. Usan los mismos tipos de ingesta que el plan (el almuerzo es
+ * [Toma.TIPO_MEDIA_MAÑANA]), así las marcas guardadas valen igual si luego se
+ * importa una dieta.
+ */
+val TIPOS_TOMA_FIJOS_ADHERENCIA: List<String> = listOf(
+    Toma.TIPO_DESAYUNO,
+    Toma.TIPO_MEDIA_MAÑANA,
+    Toma.TIPO_COMIDA,
+    Toma.TIPO_MERIENDA,
+    Toma.TIPO_CENA
+)

@@ -49,6 +49,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.AjusteToma
 import com.gym.app.domain.model.EstadoAdherencia
+import com.gym.app.domain.model.TIPOS_TOMA_FIJOS_ADHERENCIA
 import com.gym.app.domain.model.IngredienteToma
 import com.gym.app.domain.model.PlanComida
 import com.gym.app.domain.model.ResumenNutricional
@@ -108,6 +109,32 @@ fun PantallaNutricionGYM(
             if (plan == null) {
                 if (!estado.cargando) {
                     EstadoVacioPlan(onImportarDieta = { alNavegar(RutasSegundoNivelGYM.IMPORTAR) })
+                    Spacer(modifier = Modifier.height(16.dp))
+                    // Sin dieta importada también se puede marcar cómo ha ido
+                    // cada toma fija del día; se guarda igual que con plan.
+                    Text(
+                        text = "Tomas del día",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Marca cómo ha ido cada comida, aunque no tengas dieta importada.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    TIPOS_TOMA_FIJOS_ADHERENCIA.forEach { tipoIngesta ->
+                        TarjetaTomaFija(
+                            tipoIngesta = tipoIngesta,
+                            adherencia = estado.adherenciaHoy[tipoIngesta],
+                            onMarcarAdherencia = { estadoAdherencia ->
+                                viewModel.marcarAdherencia(tipoIngesta, estadoAdherencia)
+                            }
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
                 }
             } else {
                 CabeceraObjetivosDia(plan = plan, resumen = estado.resumen)
@@ -410,30 +437,91 @@ private fun TarjetaToma(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                BotonAdherencia(
-                    etiqueta = "Cumple",
-                    seleccionado = adherencia == EstadoAdherencia.CUMPLE,
-                    modifier = Modifier.weight(1f),
-                    onClick = { onMarcarAdherencia(EstadoAdherencia.CUMPLE) }
-                )
-                BotonAdherencia(
-                    etiqueta = "Libre",
-                    seleccionado = adherencia == EstadoAdherencia.LIBRE,
-                    modifier = Modifier.weight(1f),
-                    onClick = { onMarcarAdherencia(EstadoAdherencia.LIBRE) }
-                )
-                BotonAdherencia(
-                    etiqueta = "No cumple",
-                    seleccionado = adherencia == EstadoAdherencia.NO_CUMPLE,
-                    modifier = Modifier.weight(1f),
-                    onClick = { onMarcarAdherencia(EstadoAdherencia.NO_CUMPLE) }
-                )
-            }
+            FilaBotonesAdherencia(
+                adherencia = adherencia,
+                onMarcarAdherencia = onMarcarAdherencia
+            )
         }
+    }
+}
+
+/**
+ * @brief Tarjeta de una toma fija (sin plan importado) con sus botones de
+ * adherencia. El almuerzo se muestra con ese nombre aunque su tipo interno es
+ * MEDIA_MAÑANA, para que las marcas coincidan con las del plan.
+ * @param tipoIngesta Tipo de toma fija.
+ * @param adherencia Estado marcado hoy para esta toma, o null si no hay marca.
+ * @param onMarcarAdherencia Acción al pulsar Cumple, Libre o No cumple.
+ */
+@Composable
+private fun TarjetaTomaFija(
+    tipoIngesta: String,
+    adherencia: EstadoAdherencia?,
+    onMarcarAdherencia: (EstadoAdherencia) -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = if (tipoIngesta == Toma.TIPO_MEDIA_MAÑANA) {
+                    "Almuerzo"
+                } else {
+                    tipoIngestaLegible(tipoIngesta)
+                },
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "¿Cómo ha ido?",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            FilaBotonesAdherencia(
+                adherencia = adherencia,
+                onMarcarAdherencia = onMarcarAdherencia
+            )
+        }
+    }
+}
+
+/**
+ * @brief Fila con los tres botones de adherencia: Cumple, Libre y No cumple.
+ * @param adherencia Estado marcado para la toma, o null si no hay marca.
+ * @param onMarcarAdherencia Acción al pulsar un estado.
+ */
+@Composable
+private fun FilaBotonesAdherencia(
+    adherencia: EstadoAdherencia?,
+    onMarcarAdherencia: (EstadoAdherencia) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        BotonAdherencia(
+            etiqueta = "Cumple",
+            seleccionado = adherencia == EstadoAdherencia.CUMPLE,
+            modifier = Modifier.weight(1f),
+            onClick = { onMarcarAdherencia(EstadoAdherencia.CUMPLE) }
+        )
+        BotonAdherencia(
+            etiqueta = "Libre",
+            seleccionado = adherencia == EstadoAdherencia.LIBRE,
+            modifier = Modifier.weight(1f),
+            onClick = { onMarcarAdherencia(EstadoAdherencia.LIBRE) }
+        )
+        BotonAdherencia(
+            etiqueta = "No cumple",
+            seleccionado = adherencia == EstadoAdherencia.NO_CUMPLE,
+            modifier = Modifier.weight(1f),
+            onClick = { onMarcarAdherencia(EstadoAdherencia.NO_CUMPLE) }
+        )
     }
 }
 

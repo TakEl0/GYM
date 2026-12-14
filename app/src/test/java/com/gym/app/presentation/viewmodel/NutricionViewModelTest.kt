@@ -12,6 +12,7 @@ import com.gym.app.domain.model.EstadoAdherencia
 import com.gym.app.domain.model.IngestaRegistrada
 import com.gym.app.domain.model.IngredienteToma
 import com.gym.app.domain.model.PlanComida
+import com.gym.app.domain.model.TIPOS_TOMA_FIJOS_ADHERENCIA
 import com.gym.app.domain.model.Toma
 import com.gym.app.domain.repository.RepositorioAdherencia
 import com.gym.app.test.MainDispatcherRule
@@ -265,6 +266,41 @@ class NutricionViewModelTest {
         // Pulsar el mismo estado quita la marca.
         viewModel.marcarAdherencia(Toma.TIPO_DESAYUNO, EstadoAdherencia.LIBRE)
         assertTrue(viewModel.estado.value.adherenciaHoy.isEmpty())
+        assertNull(viewModel.estado.value.error)
+    }
+
+    @Test
+    fun `sin plan importado se puede marcar adherencia en las tomas fijas`() {
+        val viewModel = NutricionViewModel(
+            RepositorioPlanComidaFake(),
+            RepositorioIngestaFake(),
+            repositorioAdherencia = RepositorioAdherenciaFake()
+        )
+
+        // Sin dieta importada no hay plan, pero las tomas fijas están disponibles.
+        assertNull(viewModel.estado.value.planHoy)
+        assertEquals(
+            listOf(
+                Toma.TIPO_DESAYUNO,
+                Toma.TIPO_MEDIA_MAÑANA,
+                Toma.TIPO_COMIDA,
+                Toma.TIPO_MERIENDA,
+                Toma.TIPO_CENA
+            ),
+            TIPOS_TOMA_FIJOS_ADHERENCIA
+        )
+
+        // Marcar el almuerzo y la cena se guarda igual que con plan.
+        viewModel.marcarAdherencia(Toma.TIPO_MEDIA_MAÑANA, EstadoAdherencia.CUMPLE)
+        viewModel.marcarAdherencia(Toma.TIPO_CENA, EstadoAdherencia.NO_CUMPLE)
+        assertEquals(
+            EstadoAdherencia.CUMPLE,
+            viewModel.estado.value.adherenciaHoy[Toma.TIPO_MEDIA_MAÑANA]
+        )
+        assertEquals(
+            EstadoAdherencia.NO_CUMPLE,
+            viewModel.estado.value.adherenciaHoy[Toma.TIPO_CENA]
+        )
         assertNull(viewModel.estado.value.error)
     }
 
