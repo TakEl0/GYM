@@ -186,7 +186,7 @@ class RegistroPesoViewModel(
      * @return Cadena de texto formateada.
      */
     fun formatearFecha(fecha: LocalDate): String = fecha.format(formatoFecha)
-}
+
     /** Actualiza un campo de medida corporal escrito por el usuario. */
     fun actualizarMedida(campo: String, valor: String) {
         _estado.update { estado ->
