@@ -17,7 +17,8 @@ Qué falta / se desarrolla:
 - [ ] Eliminar repositorios Fake sin uso en producción.
 - [ ] Resolver duplicidades: perfil (`EntidadPerfilUsuario` /
   `EntidadUsuarioPerfil`) y mappers (`Mappers` / `MappersNuevos`).
-- [ ] Migraciones de Supabase versionadas en `supabase/`.
+- [x] Migraciones de Supabase versionadas en `supabase/` (esquema inicial
+  con RLS, sin aplicar al proyecto real hasta introspectar su baseline).
 - [ ] Actualizar stack (Compose, Room, Supabase, SDK) y quitar el APK
   versionado de `apks/`.
 
