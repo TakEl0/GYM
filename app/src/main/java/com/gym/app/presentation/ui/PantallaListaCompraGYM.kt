@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddShoppingCart
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -34,6 +35,7 @@ import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -42,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -55,6 +58,7 @@ import com.gym.app.presentation.ui.theme.AzulSecundario
 import com.gym.app.presentation.ui.theme.CianAcento
 import com.gym.app.presentation.ui.theme.SuperficieElevada
 import com.gym.app.presentation.ui.theme.SuperficieOscura
+import com.gym.app.domain.usecase.compra.FormatearListaCompraTexto
 import com.gym.app.presentation.viewmodel.ListaCompraViewModel
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -257,12 +261,31 @@ private fun CabeceraSemana(lista: ListaCompra) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Text(
-                text = "${lista.items.size - lista.totalItemsPendientes}/${lista.items.size}",
-                style = MaterialTheme.typography.titleLarge,
-                color = CianAcento,
-                fontWeight = FontWeight.Bold
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "${lista.items.size - lista.totalItemsPendientes}/${lista.items.size}",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = CianAcento,
+                    fontWeight = FontWeight.Bold
+                )
+                val contexto = LocalContext.current
+                IconButton(onClick = {
+                    val texto = FormatearListaCompraTexto().ejecutar(lista)
+                    val envio = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(android.content.Intent.EXTRA_TEXT, texto)
+                    }
+                    contexto.startActivity(
+                        android.content.Intent.createChooser(envio, "Compartir lista de la compra")
+                    )
+                }) {
+                    Icon(
+                        imageVector = Icons.Filled.Share,
+                        contentDescription = "Compartir lista de la compra",
+                        tint = CianAcento
+                    )
+                }
+            }
         }
     }
 }

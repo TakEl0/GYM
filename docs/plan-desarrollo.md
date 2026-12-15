@@ -58,6 +58,9 @@ peso/comida/entreno, cierra y reabre, y todo sigue ahí.
   brazo, muslo y cadera en cm, guardadas en local por día (Room v8 con
   migración sin pérdida), último control, cambio de cintura y tests.)
 - Lista de la compra desde la pauta.
+  (Hecho: generación semanal consolidada desde los planes importados,
+  agrupada por supermercado con paquetes comerciales, marcar comprado en
+  local y compartir la lista como texto por WhatsApp u otra app, con tests.)
 
 Cómo: primero modelo de datos y casos de uso con tests, después pantalla.
 Cada módulo se prueba en el gimnasio real antes de pasar al siguiente.
