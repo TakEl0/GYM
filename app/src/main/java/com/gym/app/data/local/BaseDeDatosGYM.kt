@@ -78,7 +78,7 @@ import com.gym.app.data.local.entidad.EntidadToma
         EntidadRegistroAdherencia::class,
         EntidadRegistroMedidas::class
     ],
-    version = 9,
+    version = 10,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -174,6 +174,25 @@ abstract class BaseDeDatosGYM : RoomDatabase() {
             }
         }
 
+        /**
+         * Migración 9→10: columna `orden` en los bloques de rutina para
+         * conservar el orden elegido en el editor. Sin pérdida de datos:
+         * los bloques existentes se numeran por su orden de inserción.
+         */
+        val MIGRACION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `bloque_rutina` ADD COLUMN `orden` INTEGER NOT NULL DEFAULT 0"
+                )
+                db.execSQL(
+                    "UPDATE `bloque_rutina` SET `orden` = (" +
+                        "SELECT COUNT(*) FROM `bloque_rutina` AS anterior " +
+                        "WHERE anterior.`rutinaId` = `bloque_rutina`.`rutinaId` " +
+                        "AND anterior.rowid < `bloque_rutina`.rowid)"
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: BaseDeDatosGYM? = null
 
@@ -189,7 +208,10 @@ abstract class BaseDeDatosGYM : RoomDatabase() {
                     BaseDeDatosGYM::class.java,
                     "gym_database"
                 )
-                    .addMigrations(MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9)
+                    .addMigrations(
+                        MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8,
+                        MIGRACION_8_9, MIGRACION_9_10
+                    )
                     .fallbackToDestructiveMigration()
                     .build()
                 INSTANCE = instance

@@ -45,8 +45,8 @@ class RepositorioRutinaRoom(private val context: Context) : RepositorioRutina {
         val userId = obtenerUserIdActual()
         db.daoRutina().eliminarBloquesDeRutina(rutina.id)
         db.daoRutina().insertarRutina(rutina.aEntidad(userId))
-        for (bloque in rutina.bloques) {
-            db.daoRutina().insertarBloque(bloque.aEntidad(rutina.id))
+        rutina.bloques.forEachIndexed { indice, bloque ->
+            db.daoRutina().insertarBloque(bloque.aEntidad(rutina.id, orden = indice))
         }
     }
 

@@ -34,6 +34,6 @@ interface DaoRutina {
     @Query("DELETE FROM bloque_rutina WHERE rutinaId = :rutinaId")
     suspend fun eliminarBloquesDeRutina(rutinaId: String)
 
-    @Query("SELECT * FROM bloque_rutina WHERE rutinaId = :rutinaId ORDER BY serie ASC")
+    @Query("SELECT * FROM bloque_rutina WHERE rutinaId = :rutinaId ORDER BY orden ASC")
     suspend fun obtenerBloquesDeRutina(rutinaId: String): List<EntidadBloqueRutina>
 }

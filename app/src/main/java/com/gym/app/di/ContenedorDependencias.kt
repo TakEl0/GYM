@@ -56,9 +56,12 @@ import com.gym.app.domain.usecase.entrenamiento.CalcularCargaSugeridaCasoUso
 import com.gym.app.domain.usecase.entrenamiento.CalcularResumenSesionCasoUso
 import com.gym.app.domain.usecase.entrenamiento.CalcularUnRMCasoUso
 import com.gym.app.domain.usecase.entrenamiento.ConstruirRutinaCasoUso
+import com.gym.app.domain.usecase.entrenamiento.DuplicarRutinaCasoUso
 import com.gym.app.domain.usecase.entrenamiento.EditarSerieCasoUso
+import com.gym.app.domain.usecase.entrenamiento.EliminarRutinaCasoUso
 import com.gym.app.domain.usecase.entrenamiento.EliminarSerieCasoUso
 import com.gym.app.domain.usecase.entrenamiento.FinalizarSesionActivaCasoUso
+import com.gym.app.domain.usecase.entrenamiento.GuardarRutinaCasoUso
 import com.gym.app.domain.usecase.entrenamiento.ObservarEntrenamientosCalendarioCasoUso
 import com.gym.app.domain.usecase.entrenamiento.ObservarEntrenamientosCasoUso
 import com.gym.app.domain.usecase.entrenamiento.ObservarSesionesEntrenamientoCasoUso
@@ -312,6 +315,21 @@ class ContenedorDependencias(private val context: Context) {
 
     val calcularUnRMCasoUso: CalcularUnRMCasoUso by lazy {
         CalcularUnRMCasoUso()
+    }
+
+    /** Crea o edita una rutina a mano, con validación previa. */
+    val guardarRutinaCasoUso: GuardarRutinaCasoUso by lazy {
+        GuardarRutinaCasoUso(repositorioRutina)
+    }
+
+    /** Elimina una rutina y sus bloques del almacenamiento local. */
+    val eliminarRutinaCasoUso: EliminarRutinaCasoUso by lazy {
+        EliminarRutinaCasoUso(repositorioRutina)
+    }
+
+    /** Duplica una rutina como copia independiente editable. */
+    val duplicarRutinaCasoUso: DuplicarRutinaCasoUso by lazy {
+        DuplicarRutinaCasoUso(repositorioRutina)
     }
 
     // ---------------------------------------------------------------------

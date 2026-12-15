@@ -1,9 +1,11 @@
 /**
  * @file RutinasViewModel.kt
  * @brief ViewModel de la pantalla de Rutinas de la aplicación GYM.
- * Observa las rutinas configuradas, permite construir automáticamente una rutina
- * PPL para el día elegido mediante [ConstruirRutinaCasoUso] y calcula la
- * estimación del 1RM con [CalcularUnRMCasoUso] (fórmulas de Epley y Brzycki).
+ * Observa las rutinas configuradas, permite crearlas y editarlas a mano
+ * ([GuardarRutinaCasoUso]), duplicarlas y eliminarlas, construir
+ * automáticamente una rutina PPL para el día elegido mediante
+ * [ConstruirRutinaCasoUso] y calcula la estimación del 1RM con
+ * [CalcularUnRMCasoUso] (fórmulas de Epley y Brzycki).
  */
 package com.gym.app.presentation.viewmodel
 
@@ -18,6 +20,10 @@ import com.gym.app.domain.repository.RepositorioEjercicio
 import com.gym.app.domain.repository.RepositorioGimnasio
 import com.gym.app.domain.repository.RepositorioRutina
 import com.gym.app.domain.usecase.entrenamiento.CalcularUnRMCasoUso
+import com.gym.app.domain.usecase.entrenamiento.DuplicarRutinaCasoUso
+import com.gym.app.domain.usecase.entrenamiento.EliminarRutinaCasoUso
+import com.gym.app.domain.usecase.entrenamiento.GuardarRutinaCasoUso
+import java.util.UUID
 import com.gym.app.domain.usecase.entrenamiento.ConstruirRutinaCasoUso
 import com.gym.app.domain.usecase.gimnasio.AlternativasMaquinaCasoUso
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,7 +41,9 @@ import kotlinx.coroutines.launch
  * @property ejercicios Catálogo de ejercicios (para resolver nombres de bloques).
  * @property calculoUnRM Estimación del 1RM calculada (null si aún no se calculó).
  * @property construyendo Indica si la construcción de una rutina está en curso.
+ * @property guardando Indica si se está guardando, duplicando o eliminando una rutina.
  * @property cargando Indica si los datos están en proceso de carga.
+ * @property mensaje Confirmación de la última operación (null si no hay).
  * @property error Mensaje de error si alguna operación falló (null en caso normal).
  */
 data class EstadoRutinas(
@@ -44,7 +52,9 @@ data class EstadoRutinas(
     val ejercicios: List<Ejercicio> = emptyList(),
     val calculoUnRM: Double? = null,
     val construyendo: Boolean = false,
+    val guardando: Boolean = false,
     val cargando: Boolean = true,
+    val mensaje: String? = null,
     val error: String? = null
 )
 
@@ -69,7 +79,13 @@ class RutinasViewModel(
     private val construirRutinaCasoUso: ConstruirRutinaCasoUso = ConstruirRutinaCasoUso(
         AlternativasMaquinaCasoUso(repositorioGimnasio)
     ),
-    private val calcularUnRMCasoUso: CalcularUnRMCasoUso = CalcularUnRMCasoUso()
+    private val calcularUnRMCasoUso: CalcularUnRMCasoUso = CalcularUnRMCasoUso(),
+    private val guardarRutinaCasoUso: GuardarRutinaCasoUso =
+        GuardarRutinaCasoUso(repositorioRutina),
+    private val eliminarRutinaCasoUso: EliminarRutinaCasoUso =
+        EliminarRutinaCasoUso(repositorioRutina),
+    private val duplicarRutinaCasoUso: DuplicarRutinaCasoUso =
+        DuplicarRutinaCasoUso(repositorioRutina)
 ) : ViewModel() {
 
     /**
@@ -82,7 +98,10 @@ class RutinasViewModel(
         repositorioGimnasio = contenedor.repositorioGimnasio,
         repositorioEjercicio = contenedor.repositorioEjercicio,
         construirRutinaCasoUso = contenedor.construirRutinaCasoUso,
-        calcularUnRMCasoUso = contenedor.calcularUnRMCasoUso
+        calcularUnRMCasoUso = contenedor.calcularUnRMCasoUso,
+        guardarRutinaCasoUso = contenedor.guardarRutinaCasoUso,
+        eliminarRutinaCasoUso = contenedor.eliminarRutinaCasoUso,
+        duplicarRutinaCasoUso = contenedor.duplicarRutinaCasoUso
     )
 
     private val _estado = MutableStateFlow(EstadoRutinas())
@@ -187,6 +206,146 @@ class RutinasViewModel(
                     }
                 }
         }
+    }
+
+    /**
+     * @brief Guarda una rutina creada o editada a mano en el editor.
+     * La validación la hace [GuardarRutinaCasoUso]; si falla, el motivo se
+     * muestra en el estado y el editor puede corregirlo sin perder datos.
+     * @param rutina Rutina del editor (id vacío si es nueva).
+     * @param alTerminar Se invoca con `true` si se guardó, para cerrar el editor.
+     */
+    fun guardarRutina(rutina: Rutina, alTerminar: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            _estado.update { it.copy(guardando = true, error = null, mensaje = null) }
+            guardarRutinaCasoUso.ejecutar(rutina)
+                .onSuccess { guardada ->
+                    _estado.update {
+                        it.copy(
+                            guardando = false,
+                            mensaje = "Rutina «${guardada.nombre}» guardada."
+                        )
+                    }
+                    alTerminar(true)
+                }
+                .onFailure { excepcion ->
+                    _estado.update {
+                        it.copy(
+                            guardando = false,
+                            error = excepcion.message ?: "No se pudo guardar la rutina."
+                        )
+                    }
+                    alTerminar(false)
+                }
+        }
+    }
+
+    /**
+     * @brief Elimina una rutina (la interfaz pide confirmación antes).
+     * Las sesiones ya entrenadas con ella se conservan.
+     * @param rutina Rutina a eliminar.
+     */
+    fun eliminarRutina(rutina: Rutina) {
+        viewModelScope.launch {
+            _estado.update { it.copy(guardando = true, error = null, mensaje = null) }
+            eliminarRutinaCasoUso.ejecutar(rutina.id)
+                .onSuccess {
+                    _estado.update {
+                        it.copy(
+                            guardando = false,
+                            mensaje = "Rutina «${rutina.nombre}» eliminada."
+                        )
+                    }
+                }
+                .onFailure { excepcion ->
+                    _estado.update {
+                        it.copy(
+                            guardando = false,
+                            error = excepcion.message ?: "No se pudo eliminar la rutina."
+                        )
+                    }
+                }
+        }
+    }
+
+    /**
+     * @brief Duplica una rutina como copia independiente editable.
+     * @param rutina Rutina original a duplicar.
+     */
+    fun duplicarRutina(rutina: Rutina) {
+        viewModelScope.launch {
+            _estado.update { it.copy(guardando = true, error = null, mensaje = null) }
+            duplicarRutinaCasoUso.ejecutar(rutina)
+                .onSuccess { copia ->
+                    _estado.update {
+                        it.copy(
+                            guardando = false,
+                            mensaje = "Rutina duplicada como «${copia.nombre}»."
+                        )
+                    }
+                }
+                .onFailure { excepcion ->
+                    _estado.update {
+                        it.copy(
+                            guardando = false,
+                            error = excepcion.message ?: "No se pudo duplicar la rutina."
+                        )
+                    }
+                }
+        }
+    }
+
+    /**
+     * @brief Crea un ejercicio nuevo en el catálogo desde el editor de rutinas,
+     * para poder montar una rutina aunque el catálogo esté vacío. Si ya existe
+     * un ejercicio con ese nombre (sin distinguir mayúsculas), se reutiliza.
+     * @param nombre Nombre del ejercicio.
+     * @param grupoMuscular Grupo muscular principal (texto libre).
+     * @param alTerminar Se invoca con el ejercicio creado o reutilizado,
+     * o con `null` si el nombre estaba vacío o la creación falló.
+     */
+    fun crearEjercicio(
+        nombre: String,
+        grupoMuscular: String,
+        alTerminar: (Ejercicio?) -> Unit
+    ) {
+        val nombreLimpio = nombre.trim()
+        if (nombreLimpio.isEmpty()) {
+            alTerminar(null)
+            return
+        }
+        val existente = _estado.value.ejercicios.firstOrNull {
+            it.nombre.equals(nombreLimpio, ignoreCase = true)
+        }
+        if (existente != null) {
+            alTerminar(existente)
+            return
+        }
+        val ejercicio = Ejercicio(
+            id = UUID.randomUUID().toString(),
+            nombre = nombreLimpio,
+            grupoMuscularPrincipal = grupoMuscular.trim().ifEmpty { "General" }
+        )
+        viewModelScope.launch {
+            runCatching { repositorioEjercicio.guardarEjercicio(ejercicio) }
+                .onSuccess { alTerminar(ejercicio) }
+                .onFailure { excepcion ->
+                    _estado.update {
+                        it.copy(
+                            error = excepcion.message
+                                ?: "No se pudo crear el ejercicio."
+                        )
+                    }
+                    alTerminar(null)
+                }
+        }
+    }
+
+    /**
+     * @brief Descarta el mensaje de confirmación mostrado en la pantalla.
+     */
+    fun limpiarMensaje() {
+        _estado.update { it.copy(mensaje = null) }
     }
 
     /**

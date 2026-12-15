@@ -2,8 +2,10 @@
  * @file PantallaRutinasGYM.kt
  * @brief Pantalla de Rutinas de la aplicación GYM en Jetpack Compose.
  * Muestra las rutinas configuradas con sus bloques de series y los días de la
- * semana en los que se ejecutan, permite construir automáticamente una rutina
- * PPL para el día elegido y ofrece una calculadora de 1RM (Epley/Brzycki).
+ * semana en los que se ejecutan, permite crearlas y editarlas a mano
+ * ([DialogoEditorRutina]), duplicarlas y eliminarlas, construir
+ * automáticamente una rutina PPL para el día elegido y ofrece una
+ * calculadora de 1RM (Epley/Brzycki).
  */
 package com.gym.app.presentation.ui
 
@@ -25,6 +27,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -35,6 +40,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -95,16 +101,21 @@ fun PantallaRutinasGYM(
     val estado by viewModel.estado.collectAsStateWithLifecycle()
 
     var mostrarDialogoConstruccion by remember { mutableStateOf(false) }
+    var mostrarMenuNuevaRutina by remember { mutableStateOf(false) }
+    // Rutina en edición; el booleano distingue «editor cerrado» de «rutina nueva».
+    var editorAbierto by remember { mutableStateOf(false) }
+    var rutinaEnEdicion by remember { mutableStateOf<Rutina?>(null) }
+    var rutinaAEliminar by remember { mutableStateOf<Rutina?>(null) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
             FloatingActionButton(
-                onClick = { mostrarDialogoConstruccion = true },
+                onClick = { mostrarMenuNuevaRutina = true },
                 containerColor = AzulPrimario,
                 contentColor = Color.White
             ) {
-                if (estado.construyendo) {
+                if (estado.construyendo || estado.guardando) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(24.dp),
                         color = Color.White,
@@ -150,13 +161,46 @@ fun PantallaRutinasGYM(
                         ejercicios = estado.ejercicios,
                         onEntrenar = { id ->
                             alNavegar("${RutasSegundoNivelGYM.SESION_ACTIVA}/$id")
-                        }
+                        },
+                        onEditar = {
+                            viewModel.limpiarError()
+                            rutinaEnEdicion = rutina
+                            editorAbierto = true
+                        },
+                        onDuplicar = { viewModel.duplicarRutina(rutina) },
+                        onEliminar = { rutinaAEliminar = rutina }
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                 }
             }
 
-            if (!estado.error.isNullOrBlank()) {
+            if (!estado.mensaje.isNullOrBlank()) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = SuperficieElevada)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = estado.mensaje!!,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        TextButton(onClick = viewModel::limpiarMensaje) {
+                            Text("Vale", color = AzulSecundario)
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
+            if (!estado.error.isNullOrBlank() && !editorAbierto) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
@@ -177,6 +221,56 @@ fun PantallaRutinasGYM(
         }
     }
 
+    if (mostrarMenuNuevaRutina) {
+        AlertDialog(
+            onDismissRequest = { mostrarMenuNuevaRutina = false },
+            title = { Text("Nueva rutina") },
+            text = {
+                Column {
+                    Text(
+                        text = "Créala a mano ejercicio a ejercicio o deja que la " +
+                            "app construya la rutina PPL del día con tu maquinaria.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Button(
+                        onClick = {
+                            mostrarMenuNuevaRutina = false
+                            viewModel.limpiarError()
+                            rutinaEnEdicion = null
+                            editorAbierto = true
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AzulPrimario
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                    ) {
+                        Text("Crear a mano", color = Color.White)
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    TextButton(
+                        onClick = {
+                            mostrarMenuNuevaRutina = false
+                            mostrarDialogoConstruccion = true
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Construir PPL automática", color = AzulSecundario)
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { mostrarMenuNuevaRutina = false }) {
+                    Text("Cancelar", color = AzulSecundario)
+                }
+            }
+        )
+    }
+
     if (mostrarDialogoConstruccion) {
         DialogoConstruirRutina(
             onConfirmar = { dia ->
@@ -184,6 +278,56 @@ fun PantallaRutinasGYM(
                 mostrarDialogoConstruccion = false
             },
             onCancelar = { mostrarDialogoConstruccion = false }
+        )
+    }
+
+    if (editorAbierto) {
+        DialogoEditorRutina(
+            rutinaInicial = rutinaEnEdicion,
+            ejercicios = estado.ejercicios,
+            guardando = estado.guardando,
+            error = estado.error,
+            onCrearEjercicio = viewModel::crearEjercicio,
+            onGuardar = { rutina ->
+                viewModel.guardarRutina(rutina) { guardada ->
+                    if (guardada) editorAbierto = false
+                }
+            },
+            onCancelar = { editorAbierto = false }
+        )
+    }
+
+    rutinaAEliminar?.let { rutina ->
+        AlertDialog(
+            onDismissRequest = { rutinaAEliminar = null },
+            title = { Text("Eliminar rutina") },
+            text = {
+                Text(
+                    text = "Se eliminará «${rutina.nombre}» y sus ejercicios. " +
+                        "Las sesiones que ya entrenaste con ella se conservan " +
+                        "en el historial.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.eliminarRutina(rutina)
+                        rutinaAEliminar = null
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text("Eliminar", color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { rutinaAEliminar = null }) {
+                    Text("Cancelar", color = AzulSecundario)
+                }
+            }
         )
     }
 }
@@ -347,7 +491,8 @@ private fun EstadoVacioRutinas() {
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Pulsa el botón + y elige el día para construir tu rutina PPL.",
+                text = "Pulsa el botón + para crear tu primera rutina a mano o " +
+                        "construir la PPL automática del día.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -360,12 +505,18 @@ private fun EstadoVacioRutinas() {
  * @param rutina Rutina a representar.
  * @param ejercicios Catálogo de ejercicios para resolver los nombres de los bloques.
  * @param onEntrenar Acción al pulsar "Entrenar" con el id de la rutina.
+ * @param onEditar Acción al pulsar el botón de editar la rutina.
+ * @param onDuplicar Acción al pulsar el botón de duplicar la rutina.
+ * @param onEliminar Acción al pulsar el botón de eliminar la rutina.
  */
 @Composable
 private fun TarjetaRutina(
     rutina: Rutina,
     ejercicios: List<Ejercicio>,
-    onEntrenar: (String) -> Unit
+    onEntrenar: (String) -> Unit,
+    onEditar: () -> Unit,
+    onDuplicar: () -> Unit,
+    onEliminar: () -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -413,26 +564,52 @@ private fun TarjetaRutina(
                 )
             }
             Spacer(modifier = Modifier.height(10.dp))
-            Button(
-                onClick = { onEntrenar(rutina.id) },
-                colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(40.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Filled.FitnessCenter,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.size(8.dp))
-                Text(
-                    text = "Entrenar",
-                    color = Color.White,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Button(
+                    onClick = { onEntrenar(rutina.id) },
+                    colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(40.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.FitnessCenter,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.size(8.dp))
+                    Text(
+                        text = "Entrenar",
+                        color = Color.White,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                IconButton(onClick = onEditar) {
+                    Icon(
+                        Icons.Filled.Edit,
+                        contentDescription = "Editar rutina",
+                        tint = AzulSecundario
+                    )
+                }
+                IconButton(onClick = onDuplicar) {
+                    Icon(
+                        Icons.Filled.ContentCopy,
+                        contentDescription = "Duplicar rutina",
+                        tint = AzulSecundario
+                    )
+                }
+                IconButton(onClick = onEliminar) {
+                    Icon(
+                        Icons.Filled.Delete,
+                        contentDescription = "Eliminar rutina",
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
             }
         }
     }
@@ -520,7 +697,7 @@ private fun FilaBloqueEjercicio(
  * @return Cadena con series × repeticiones, peso y descanso.
  */
 private fun resumenBloque(bloques: List<BloqueRutina>, bloque: BloqueRutina): String {
-    val series = bloques.size
+    val series = bloques.sumOf { it.serie }
     val textoSeries = "$series series × ${bloque.repeticiones} reps"
     val textoPeso = bloque.pesoKg?.let { " · ${it} kg" } ?: ""
     val textoDescanso = " · ${bloque.descansoSegundos}s descanso"

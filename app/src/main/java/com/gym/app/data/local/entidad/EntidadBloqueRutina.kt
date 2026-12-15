@@ -4,6 +4,7 @@
  */
 package com.gym.app.data.local.entidad
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -25,5 +26,8 @@ data class EntidadBloqueRutina(
     val serie: Int,
     val repeticiones: Int,
     val pesoKg: Double? = null,
-    val descansoSegundos: Int
+    val descansoSegundos: Int,
+    /** Posición del bloque dentro de la rutina (0 = primero). */
+    @ColumnInfo(defaultValue = "0")
+    val orden: Int = 0
 )

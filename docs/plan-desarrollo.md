@@ -14,9 +14,10 @@ vía CI; nada se da por hecho sin su sí en lo que afecte a producto.
 Qué falta / se desarrolla:
 - [x] CI en GitHub Actions: tests + APK en cada cambio.
 - [x] Datos siempre en Room; fuera el modo simulado en memoria.
-- [ ] Eliminar repositorios Fake sin uso en producción.
-- [ ] Resolver duplicidades: perfil (`EntidadPerfilUsuario` /
-  `EntidadUsuarioPerfil`) y mappers (`Mappers` / `MappersNuevos`).
+- [x] Eliminar repositorios Fake sin uso en producción (quedan solo los que
+  usan las pruebas o el modo sin sesión).
+- [x] Resolver duplicidades: perfil único (`EntidadPerfilUsuario`, migración
+  8→9 que fusiona datos) y mappers fusionados en `Mappers`.
 - [x] Migraciones de Supabase versionadas en `supabase/` (esquema inicial
   con RLS, sin aplicar al proyecto real hasta introspectar su baseline).
 - [ ] Actualizar stack (Compose, Room, Supabase, SDK) y quitar el APK
@@ -31,6 +32,12 @@ peso/comida/entreno, cierra y reabre, y todo sigue ahí.
 - Entrenamiento en vivo pulido: series, descansos, 1RM, historial.
 - Rutinas: crear/editar propias e importar PDF de cualquier entrenador o
   nutricionista (no solo Naturvitia), con revisión antes de guardar.
+  (Hecho: editor manual de rutinas —crear, editar, duplicar y eliminar con
+  confirmación; nombre, descripción, días, bloques reordenables con series,
+  reps, peso y descanso; alta de ejercicio nuevo si el catálogo no lo tiene;
+  validación en el caso de uso con tests; orden de bloques persistido con
+  migración Room 9→10 sin pérdida—. La importación PDF genérica sigue
+  pendiente; la de Naturvitia ya existe.)
 - Nutrición: pauta por comidas, registro con cumple / libre / no cumple,
   comida libre semanal, adherencia semanal, agua diaria.
   (Hecho: agua diaria, botones cumple / libre / no cumple por toma —también

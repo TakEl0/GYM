@@ -483,7 +483,7 @@ fun EntidadRutina.aDominio(bloques: List<EntidadBloqueRutina>): Rutina = Rutina(
     nombre = nombre,
     descripcion = descripcion,
     diasSemana = diasSemana.aLista().map { it.toIntOrNull() ?: 0 },
-    bloques = bloques.sortedBy { it.serie }.map { it.aDominio() }
+    bloques = bloques.sortedBy { it.orden }.map { it.aDominio() }
 )
 
 /** Convierte [EntidadBloqueRutina] a [BloqueRutina] de dominio. */
@@ -506,15 +506,17 @@ fun Rutina.aEntidad(userId: String): EntidadRutina = EntidadRutina(
 )
 
 /** Convierte [BloqueRutina] de dominio a [EntidadBloqueRutina]. */
-fun BloqueRutina.aEntidad(rutinaId: String): EntidadBloqueRutina = EntidadBloqueRutina(
-    id = id,
-    rutinaId = rutinaId,
-    ejercicioId = ejercicioId,
-    serie = serie,
-    repeticiones = repeticiones,
-    pesoKg = pesoKg,
-    descansoSegundos = descansoSegundos
-)
+fun BloqueRutina.aEntidad(rutinaId: String, orden: Int = 0): EntidadBloqueRutina =
+    EntidadBloqueRutina(
+        id = id,
+        rutinaId = rutinaId,
+        ejercicioId = ejercicioId,
+        serie = serie,
+        repeticiones = repeticiones,
+        pesoKg = pesoKg,
+        descansoSegundos = descansoSegundos,
+        orden = orden
+    )
 
 // ─── SesionEntrenamiento ──────────────────────────────────────────────────────
 
