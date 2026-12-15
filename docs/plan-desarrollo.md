@@ -36,11 +36,15 @@ peso/comida/entreno, cierra y reabre, y todo sigue ahí.
   sin dieta importada, con tomas fijas— y resumen semanal de adherencia
   (lunes a domingo, conteos y porcentaje cumple/(cumple+no cumple), con la
   libre aparte sin penalizar) en la pantalla de Nutrición, guardado en local.
-  Preparado en local, pendiente de subida y de verificación en CI: indicador
-  de comida libre semanal en la tarjeta de resumen (0/1 disponible, 1/1 usada
-  con día y toma, aviso si hay más de una), derivado de las marcas libre
-  existentes, sin tabla nueva, con tests unitarios de la lógica.)
+  Indicador de comida libre semanal en la tarjeta de resumen (0/1 disponible,
+  1/1 usada con día y toma, aviso si hay más de una), derivado de las marcas
+  libre existentes, sin tabla nueva, con tests unitarios de la lógica.)
 - Peso y medidas con gráfica y tendencia.
+  (Hecho: tarjeta de tendencia en la pantalla de peso con gráfica de línea
+  del historial local (eje por fechas), cambio total, cambio de los últimos
+  30 días, media de los últimos 7 días, mínimo/máximo y dirección
+  (subiendo/bajando/estable con umbral de 0,2 kg), con tests unitarios.
+  Faltan las medidas corporales.)
 - Lista de la compra desde la pauta.
 
 Cómo: primero modelo de datos y casos de uso con tests, después pantalla.

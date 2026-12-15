@@ -6,6 +6,7 @@
  */
 package com.gym.app.presentation.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,14 +42,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gym.app.di.ContenedorDependencias
+import com.gym.app.domain.model.DireccionTendenciaPeso
 import com.gym.app.domain.model.RegistroPeso
+import com.gym.app.domain.model.TendenciaPeso
 import com.gym.app.presentation.ui.theme.AzulPrimario
 import com.gym.app.presentation.ui.theme.AzulSecundario
 import com.gym.app.presentation.ui.theme.BlancoAzulado
@@ -98,6 +103,8 @@ fun PantallaRegistroPesoGYM(contenedor: ContenedorDependencias) {
             )
             Spacer(modifier = Modifier.height(20.dp))
             TarjetaPesoActual(estado.ultimoRegistro)
+            Spacer(modifier = Modifier.height(20.dp))
+            TarjetaTendenciaPeso(tendencia = estado.tendencia)
             Spacer(modifier = Modifier.height(20.dp))
             TarjetaNuevoRegistro(
                 pesoActual = estado.pesoActual,
@@ -363,3 +370,203 @@ private fun FilaHistorial(
         }
     }
 }
+/**
+ * @brief Tarjeta con la gráfica y la tendencia del peso corporal.
+ *
+ * Dibuja la evolución completa guardada en local (línea con un punto por
+ * registro, eje horizontal proporcional a las fechas) y resume el cambio
+ * total, el de los últimos 30 días y la media de los últimos 7 días, que
+ * suaviza las variaciones diarias de agua y comida. Con menos de dos
+ * registros muestra un estado vacío claro en lugar de una gráfica falsa.
+ *
+ * @param tendencia Resumen ya calculado por el ViewModel desde el historial.
+ */
+@Composable
+private fun TarjetaTendenciaPeso(tendencia: TendenciaPeso) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "Tendencia",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+
+            if (!tendencia.hayGrafica) {
+                Text(
+                    text = "Registra tu peso al menos dos días para ver la gráfica " +
+                        "y la tendencia.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                return@Column
+            }
+
+            val textoDireccion = when (tendencia.direccion) {
+                DireccionTendenciaPeso.SUBE -> "Subiendo"
+                DireccionTendenciaPeso.BAJA -> "Bajando"
+                DireccionTendenciaPeso.ESTABLE -> "Estable"
+                DireccionTendenciaPeso.SIN_DATOS -> "Sin datos suficientes"
+            }
+            Text(
+                text = "$textoDireccion · entre ${formatearKg(tendencia.pesoMinimoKg)} " +
+                    "y ${formatearKg(tendencia.pesoMaximoKg)}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            GraficaPeso(tendencia = tendencia)
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                DatoTendencia(
+                    etiqueta = "Cambio total",
+                    valor = formatearCambioKg(tendencia.cambioTotalKg),
+                    modifier = Modifier.weight(1f)
+                )
+                DatoTendencia(
+                    etiqueta = "Últimos 30 días",
+                    valor = formatearCambioKg(tendencia.cambioUltimos30DiasKg),
+                    modifier = Modifier.weight(1f)
+                )
+                DatoTendencia(
+                    etiqueta = "Media 7 días",
+                    valor = formatearKg(tendencia.mediaUltimos7DiasKg),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * @brief Gráfica de línea del historial de peso dibujada con Canvas.
+ *
+ * El eje horizontal es proporcional a las fechas (no al número de
+ * registros) y el vertical deja un margen sobre el mínimo y el máximo para
+ * que la línea no toque los bordes. El último registro se marca con un
+ * punto mayor.
+ *
+ * @param tendencia Tendencia con los registros ordenados por fecha.
+ */
+@Composable
+private fun GraficaPeso(tendencia: TendenciaPeso) {
+    val registros = tendencia.registros
+    val colorLinea = CianAcento
+    val colorRejilla = SuperficieElevada
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(140.dp)
+    ) {
+        val minimo = tendencia.pesoMinimoKg ?: return@Canvas
+        val maximo = tendencia.pesoMaximoKg ?: return@Canvas
+        val margen = maxOf((maximo - minimo) * 0.15, 0.5)
+        val suelo = minimo - margen
+        val techo = maximo + margen
+        val rangoPeso = (techo - suelo).coerceAtLeast(0.1)
+
+        val primeraFecha = registros.first().fecha
+        val diasTotales = java.time.temporal.ChronoUnit.DAYS
+            .between(primeraFecha, registros.last().fecha)
+            .coerceAtLeast(1)
+
+        fun punto(registro: RegistroPeso): Offset {
+            val dias = java.time.temporal.ChronoUnit.DAYS
+                .between(primeraFecha, registro.fecha)
+            val x = size.width * (dias.toFloat() / diasTotales.toFloat())
+            val fraccionY = ((registro.pesoKg - suelo) / rangoPeso).toFloat()
+            val y = size.height * (1f - fraccionY)
+            return Offset(x, y)
+        }
+
+        // Rejilla horizontal en el peso mínimo y máximo del historial.
+        listOf(minimo, maximo).forEach { peso ->
+            val fraccionY = ((peso - suelo) / rangoPeso).toFloat()
+            val y = size.height * (1f - fraccionY)
+            drawLine(
+                color = colorRejilla,
+                start = Offset(0f, y),
+                end = Offset(size.width, y),
+                strokeWidth = 1f
+            )
+        }
+
+        val puntos = registros.map { punto(it) }
+        for (i in 0 until puntos.size - 1) {
+            drawLine(
+                color = colorLinea,
+                start = puntos[i],
+                end = puntos[i + 1],
+                strokeWidth = 4f,
+                cap = StrokeCap.Round
+            )
+        }
+        puntos.forEachIndexed { indice, centro ->
+            drawCircle(
+                color = colorLinea,
+                radius = if (indice == puntos.lastIndex) 7f else 4f,
+                center = centro
+            )
+        }
+    }
+}
+
+/**
+ * @brief Dato resumido de la tendencia (etiqueta y valor) en su cajita.
+ * @param etiqueta Nombre visible del dato.
+ * @param valor Valor ya formateado, o "—" si no se puede calcular.
+ * @param modifier Modificador de disposición (peso dentro de la fila).
+ */
+@Composable
+private fun DatoTendencia(etiqueta: String, valor: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .background(SuperficieElevada, RoundedCornerShape(12.dp))
+            .padding(vertical = 10.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = valor,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.SemiBold
+        )
+        Text(
+            text = etiqueta,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/**
+ * @brief Formatea un peso en kg con un decimal y coma decimal.
+ * @param pesoKg Peso a formatear, o null si no hay dato.
+ * @return Texto como "81,5 kg", o "—" si no hay dato.
+ */
+private fun formatearKg(pesoKg: Double?): String =
+    if (pesoKg == null) {
+        "—"
+    } else {
+        String.format(java.util.Locale("es", "ES"), "%.1f kg", pesoKg)
+    }
+
+/**
+ * @brief Formatea un cambio de peso con signo y un decimal.
+ * @param cambioKg Cambio en kg (positivo si sube), o null si no hay dato.
+ * @return Texto como "-1,5 kg" o "+0,8 kg", o "—" si no hay dato.
+ */
+private fun formatearCambioKg(cambioKg: Double?): String =
+    if (cambioKg == null) {
+        "—"
+    } else {
+        String.format(java.util.Locale("es", "ES"), "%+.1f kg", cambioKg)
+    }

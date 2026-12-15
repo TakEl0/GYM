@@ -32,6 +32,22 @@ class RegistroPesoViewModelTest {
     }
 
     @Test
+    fun `cargarHistorial calcula la tendencia desde el historial`() {
+        val viewModel = RegistroPesoViewModel(RepositorioPesoFake())
+
+        viewModel.cargarHistorial()
+
+        // El Fake trae 83,9 -> 83,1 -> 82,4 kg en las últimas tres semanas.
+        val tendencia = viewModel.estado.value.tendencia
+        assertEquals(true, tendencia.hayGrafica)
+        assertEquals(-1.5, tendencia.cambioTotalKg ?: 0.0, 0.001)
+        assertEquals(
+            com.gym.app.domain.model.DireccionTendenciaPeso.BAJA,
+            tendencia.direccion
+        )
+    }
+
+    @Test
     fun `guardarRegistro con peso valido guarda y limpia los campos`() {
         val viewModel = RegistroPesoViewModel(RepositorioPesoFake())
         viewModel.actualizarPeso("78,5")

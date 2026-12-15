@@ -10,6 +10,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.RegistroPeso
+import com.gym.app.domain.model.TendenciaPeso
+import com.gym.app.domain.model.calcularTendenciaPeso
 import com.gym.app.domain.repository.RepositorioPeso
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +27,8 @@ import java.util.Locale
  * @brief Estado inmutable de la pantalla de registro de peso.
  * @property historial Lista de registros de peso (del más reciente al más antiguo).
  * @property ultimoRegistro Último registro de peso disponible.
+ * @property tendencia Evolución calculada desde el historial: cambio total,
+ * cambio de 30 días, media de 7 días y registros ordenados para la gráfica.
  * @property pesoActual Peso en kilogramos actualmente escrito en el campo.
  * @property grasaActual Porcentaje de grasa actualmente escrito (puede ser null).
  * @property cargando Indica si los datos están en proceso de carga.
@@ -34,6 +38,7 @@ import java.util.Locale
 data class EstadoRegistroPeso(
     val historial: List<RegistroPeso> = emptyList(),
     val ultimoRegistro: RegistroPeso? = null,
+    val tendencia: TendenciaPeso = TendenciaPeso(),
     val pesoActual: String = "",
     val grasaActual: String = "",
     val cargando: Boolean = false,
@@ -80,6 +85,7 @@ class RegistroPesoViewModel(
                     it.copy(
                         historial = historial,
                         ultimoRegistro = ultimo,
+                        tendencia = calcularTendenciaPeso(historial),
                         cargando = false
                     )
                 }
@@ -142,6 +148,7 @@ class RegistroPesoViewModel(
                     it.copy(
                         historial = historial,
                         ultimoRegistro = ultimo,
+                        tendencia = calcularTendenciaPeso(historial),
                         pesoActual = "",
                         grasaActual = "",
                         mensajeGuardado = "Registro guardado correctamente.",
