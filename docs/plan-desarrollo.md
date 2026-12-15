@@ -20,8 +20,8 @@ Qué falta / se desarrolla:
   8→9 que fusiona datos) y mappers fusionados en `Mappers`.
 - [x] Migraciones de Supabase versionadas en `supabase/` (esquema inicial
   con RLS, sin aplicar al proyecto real hasta introspectar su baseline).
-- [ ] Actualizar stack (Compose, Room, Supabase, SDK) y quitar el APK
-  versionado de `apks/`.
+- [ ] Actualizar stack (Compose, Room, Supabase, SDK).
+  (Hecho: APK versionado retirado de `apks/`; la CI publica el artefacto.)
 
 Cómo: cambios pequeños en rama, CI en verde antes de fusionar, sin cambiar
 lo que el usuario ve. Criterio de salida: Manu instala el APK, registra
@@ -36,8 +36,10 @@ peso/comida/entreno, cierra y reabre, y todo sigue ahí.
   confirmación; nombre, descripción, días, bloques reordenables con series,
   reps, peso y descanso; alta de ejercicio nuevo si el catálogo no lo tiene;
   validación en el caso de uso con tests; orden de bloques persistido con
-  migración Room 9→10 sin pérdida—. La importación PDF genérica sigue
-  pendiente; la de Naturvitia ya existe.)
+  migración Room 9→10 sin pérdida—. Importación PDF genérica de rutina de cualquier entrenador:
+  parser de texto (días, series x reps, rangos, peso y descanso) con tests,
+  ejercicios que falten se crean en el catálogo, un solo día se revisa en
+  el editor antes de guardar y varios días se guardan con aviso.)
 - Nutrición: pauta por comidas, registro con cumple / libre / no cumple,
   comida libre semanal, adherencia semanal, agua diaria.
   (Hecho: agua diaria, botones cumple / libre / no cumple por toma —también

@@ -9,6 +9,8 @@
  */
 package com.gym.app.presentation.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,6 +53,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -106,6 +109,20 @@ fun PantallaRutinasGYM(
     var editorAbierto by remember { mutableStateOf(false) }
     var rutinaEnEdicion by remember { mutableStateOf<Rutina?>(null) }
     var rutinaAEliminar by remember { mutableStateOf<Rutina?>(null) }
+    val contexto = LocalContext.current
+    // Selector de PDF de rutina: al elegir, se parsea y se revisa en el editor.
+    val selectorPdfRutina = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.importarRutinaPdf(contexto, uri) { rutina ->
+                if (rutina != null) {
+                    rutinaEnEdicion = rutina
+                    editorAbierto = true
+                }
+            }
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -228,8 +245,9 @@ fun PantallaRutinasGYM(
             text = {
                 Column {
                     Text(
-                        text = "Créala a mano ejercicio a ejercicio o deja que la " +
-                            "app construya la rutina PPL del día con tu maquinaria.",
+                        text = "Créala a mano, importa el PDF de tu entrenador " +
+                            "para revisarlo antes de guardar, o deja que la app " +
+                            "construya la rutina PPL del día con tu maquinaria.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -251,6 +269,15 @@ fun PantallaRutinasGYM(
                         Text("Crear a mano", color = Color.White)
                     }
                     Spacer(modifier = Modifier.height(8.dp))
+                    TextButton(
+                        onClick = {
+                            mostrarMenuNuevaRutina = false
+                            selectorPdfRutina.launch(arrayOf("application/pdf"))
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Importar PDF de rutina", color = AzulSecundario)
+                    }
                     TextButton(
                         onClick = {
                             mostrarMenuNuevaRutina = false

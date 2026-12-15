@@ -9,9 +9,15 @@
  */
 package com.gym.app.presentation.viewmodel
 
+import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gym.app.data.parser.BorradorRutinaImportada
+import com.gym.app.data.parser.ParserDocumentosNaturvitia
+import com.gym.app.data.parser.ParserRutinaGenerica
 import com.gym.app.di.ContenedorDependencias
+import com.gym.app.domain.model.BloqueRutina
 import com.gym.app.domain.model.CalculoUnRM
 import com.gym.app.domain.model.Ejercicio
 import com.gym.app.domain.model.Gimnasio
@@ -26,12 +32,14 @@ import com.gym.app.domain.usecase.entrenamiento.GuardarRutinaCasoUso
 import java.util.UUID
 import com.gym.app.domain.usecase.entrenamiento.ConstruirRutinaCasoUso
 import com.gym.app.domain.usecase.gimnasio.AlternativasMaquinaCasoUso
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * @data class EstadoRutinas
@@ -339,6 +347,98 @@ class RutinasViewModel(
                     alTerminar(null)
                 }
         }
+    }
+
+
+    /**
+     * @brief Importa una rutina desde un PDF de cualquier entrenador.
+     *
+     * Extrae el texto con PDFBox, lo parsea con [ParserRutinaGenerica] y
+     * resuelve cada ejercicio contra el catálogo (creando los que falten).
+     * Si el PDF trae un solo día, NO guarda nada: entrega la rutina a
+     * [alRevisar] para abrirla en el editor y que el usuario la revise.
+     * Si trae varios días, los guarda todos y avisa con un mensaje.
+     * @param context Contexto para leer el PDF.
+     * @param uri URI del PDF elegido.
+     * @param alRevisar Recibe la rutina única para revisar, o null si se
+     * guardaron varias o hubo error.
+     */
+    fun importarRutinaPdf(context: Context, uri: Uri, alRevisar: (Rutina?) -> Unit) {
+        _estado.update { it.copy(guardando = true, error = null, mensaje = null) }
+        viewModelScope.launch {
+            try {
+                val texto = withContext(Dispatchers.IO) {
+                    ParserDocumentosNaturvitia.extraerTextoPdf(context, uri)
+                }
+                val borradores = ParserRutinaGenerica.parsear(texto)
+                if (borradores.isEmpty()) {
+                    _estado.update {
+                        it.copy(
+                            guardando = false,
+                            error = "No se han detectado ejercicios en ese PDF. " +
+                                "Revisa que traiga series y repeticiones (p. ej. 4x10)."
+                        )
+                    }
+                    alRevisar(null)
+                    return@launch
+                }
+                val rutinas = borradores.map { borrador -> convertirBorrador(borrador) }
+                if (rutinas.size == 1) {
+                    _estado.update { it.copy(guardando = false) }
+                    alRevisar(rutinas.first())
+                } else {
+                    rutinas.forEach { guardarRutinaCasoUso.ejecutar(it).getOrThrow() }
+                    _estado.update {
+                        it.copy(
+                            guardando = false,
+                            mensaje = "Rutina importada: ${rutinas.size} días guardados. " +
+                                "Revísalos y edítalos si hace falta."
+                        )
+                    }
+                    alRevisar(null)
+                }
+            } catch (excepcion: Exception) {
+                _estado.update {
+                    it.copy(
+                        guardando = false,
+                        error = excepcion.message ?: "No se pudo importar el PDF."
+                    )
+                }
+                alRevisar(null)
+            }
+        }
+    }
+
+    /** Convierte un borrador en [Rutina], creando ejercicios que falten. */
+    private suspend fun convertirBorrador(borrador: BorradorRutinaImportada): Rutina {
+        val catalogo = _estado.value.ejercicios.toMutableList()
+        val bloques = borrador.ejercicios.map { importado ->
+            val ejercicio = catalogo.firstOrNull {
+                it.nombre.equals(importado.nombre, ignoreCase = true)
+            } ?: Ejercicio(
+                id = UUID.randomUUID().toString(),
+                nombre = importado.nombre,
+                grupoMuscularPrincipal = "General"
+            ).also { nuevo ->
+                repositorioEjercicio.guardarEjercicio(nuevo)
+                catalogo += nuevo
+            }
+            BloqueRutina(
+                id = UUID.randomUUID().toString(),
+                ejercicioId = ejercicio.id,
+                serie = importado.series,
+                repeticiones = importado.repeticiones,
+                pesoKg = importado.pesoKg,
+                descansoSegundos = importado.descansoSegundos
+            )
+        }
+        return Rutina(
+            id = UUID.randomUUID().toString(),
+            nombre = borrador.nombre,
+            descripcion = "Importada desde PDF",
+            diasSemana = listOfNotNull(borrador.diaSemana),
+            bloques = bloques
+        )
     }
 
     /**
