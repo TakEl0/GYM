@@ -14,6 +14,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.gym.app.data.local.dao.DaoComida
 import com.gym.app.data.local.dao.DaoRegistroAdherencia
 import com.gym.app.data.local.dao.DaoRegistroAgua
+import com.gym.app.data.local.dao.DaoRegistroMedidas
 import com.gym.app.data.local.dao.DaoEjercicio
 import com.gym.app.data.local.dao.DaoEntrenamiento
 import com.gym.app.data.local.dao.DaoGimnasio
@@ -43,6 +44,7 @@ import com.gym.app.data.local.entidad.EntidadPerfilUsuario
 import com.gym.app.data.local.entidad.EntidadPlanComida
 import com.gym.app.data.local.entidad.EntidadRegistroAdherencia
 import com.gym.app.data.local.entidad.EntidadRegistroAgua
+import com.gym.app.data.local.entidad.EntidadRegistroMedidas
 import com.gym.app.data.local.entidad.EntidadRegistroPeso
 import com.gym.app.data.local.entidad.EntidadRutina
 import com.gym.app.data.local.entidad.EntidadSerieRealizada
@@ -76,9 +78,10 @@ import com.gym.app.data.local.entidad.EntidadUsuarioPerfil
         EntidadSerieRealizada::class,
         EntidadMapeoAprendido::class,
         EntidadRegistroAgua::class,
-        EntidadRegistroAdherencia::class
+        EntidadRegistroAdherencia::class,
+        EntidadRegistroMedidas::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -100,6 +103,7 @@ abstract class BaseDeDatosGYM : RoomDatabase() {
     abstract fun daoMapeoAprendido(): DaoMapeoAprendido
     abstract fun daoRegistroAgua(): DaoRegistroAgua
     abstract fun daoRegistroAdherencia(): DaoRegistroAdherencia
+    abstract fun daoRegistroMedidas(): DaoRegistroMedidas
 
     companion object {
 
@@ -137,6 +141,25 @@ abstract class BaseDeDatosGYM : RoomDatabase() {
             }
         }
 
+        /** Migración 7→8: tabla de medidas corporales. Sin pérdida de datos. */
+        val MIGRACION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `registros_medidas` (" +
+                        "`id` TEXT NOT NULL, `userId` TEXT NOT NULL, " +
+                        "`fechaDia` TEXT NOT NULL, `cinturaCm` REAL, " +
+                        "`pechoCm` REAL, `brazoCm` REAL, `musloCm` REAL, " +
+                        "`caderaCm` REAL, `sincronizado` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`id`))"
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS " +
+                        "`index_registros_medidas_userId_fechaDia` " +
+                        "ON `registros_medidas` (`userId`, `fechaDia`)"
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: BaseDeDatosGYM? = null
 
@@ -152,7 +175,7 @@ abstract class BaseDeDatosGYM : RoomDatabase() {
                     BaseDeDatosGYM::class.java,
                     "gym_database"
                 )
-                    .addMigrations(MIGRACION_5_6, MIGRACION_6_7)
+                    .addMigrations(MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8)
                     .fallbackToDestructiveMigration()
                     .build()
                 INSTANCE = instance

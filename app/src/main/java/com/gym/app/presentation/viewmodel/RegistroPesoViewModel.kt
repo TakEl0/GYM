@@ -12,6 +12,8 @@ import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.RegistroPeso
 import com.gym.app.domain.model.TendenciaPeso
 import com.gym.app.domain.model.calcularTendenciaPeso
+import com.gym.app.domain.model.RegistroMedidas
+import com.gym.app.domain.repository.RepositorioMedidas
 import com.gym.app.domain.repository.RepositorioPeso
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -41,6 +43,12 @@ data class EstadoRegistroPeso(
     val tendencia: TendenciaPeso = TendenciaPeso(),
     val pesoActual: String = "",
     val grasaActual: String = "",
+    val historialMedidas: List<RegistroMedidas> = emptyList(),
+    val cinturaActual: String = "",
+    val pechoActual: String = "",
+    val brazoActual: String = "",
+    val musloActual: String = "",
+    val caderaActual: String = "",
     val cargando: Boolean = false,
     val mensajeGuardado: String? = null,
     val error: String? = null
@@ -55,7 +63,8 @@ data class EstadoRegistroPeso(
  * de la capa de datos para facilitar el desarrollo.
  */
 class RegistroPesoViewModel(
-    private val repositorioPeso: RepositorioPeso
+    private val repositorioPeso: RepositorioPeso,
+    private val repositorioMedidas: RepositorioMedidas? = null
 ) : ViewModel() {
 
     /**
@@ -63,7 +72,10 @@ class RegistroPesoViewModel(
      * desde el [ContenedorDependencias] (inyección manual).
      * @param contenedor Contenedor de dependencias de la aplicación.
      */
-    constructor(contenedor: ContenedorDependencias) : this(contenedor.repositorioPeso)
+    constructor(contenedor: ContenedorDependencias) : this(
+        contenedor.repositorioPeso,
+        contenedor.repositorioMedidas
+    )
 
     private val _estado = MutableStateFlow(EstadoRegistroPeso())
     val estado: StateFlow<EstadoRegistroPeso> = _estado.asStateFlow()
@@ -76,6 +88,13 @@ class RegistroPesoViewModel(
      * Recupera el historial completo y el último registro desde el repositorio.
      */
     fun cargarHistorial() {
+        repositorioMedidas?.let { repo ->
+            viewModelScope.launch {
+                repo.observarHistorial().collect { medidas ->
+                    _estado.update { it.copy(historialMedidas = medidas) }
+                }
+            }
+        }
         viewModelScope.launch {
             _estado.update { it.copy(cargando = true, error = null) }
             try {
@@ -167,4 +186,53 @@ class RegistroPesoViewModel(
      * @return Cadena de texto formateada.
      */
     fun formatearFecha(fecha: LocalDate): String = fecha.format(formatoFecha)
+}
+    /** Actualiza un campo de medida corporal escrito por el usuario. */
+    fun actualizarMedida(campo: String, valor: String) {
+        _estado.update { estado ->
+            when (campo) {
+                "cintura" -> estado.copy(cinturaActual = valor, mensajeGuardado = null)
+                "pecho" -> estado.copy(pechoActual = valor, mensajeGuardado = null)
+                "brazo" -> estado.copy(brazoActual = valor, mensajeGuardado = null)
+                "muslo" -> estado.copy(musloActual = valor, mensajeGuardado = null)
+                "cadera" -> estado.copy(caderaActual = valor, mensajeGuardado = null)
+                else -> estado
+            }
+        }
+    }
+
+    /** Guarda el control de medidas de hoy con los campos informados. */
+    fun guardarMedidas() {
+        val repo = repositorioMedidas ?: return
+        val e = _estado.value
+        fun parse(texto: String): Double? =
+            texto.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }
+        val registro = RegistroMedidas(
+            fecha = LocalDate.now(),
+            cinturaCm = parse(e.cinturaActual),
+            pechoCm = parse(e.pechoActual),
+            brazoCm = parse(e.brazoActual),
+            musloCm = parse(e.musloActual),
+            caderaCm = parse(e.caderaActual)
+        )
+        if (!registro.tieneAlgunaMedida) {
+            _estado.update { it.copy(error = "Informa al menos una medida en centímetros.") }
+            return
+        }
+        viewModelScope.launch {
+            try {
+                repo.guardar(registro)
+                _estado.update {
+                    it.copy(
+                        cinturaActual = "", pechoActual = "", brazoActual = "",
+                        musloActual = "", caderaActual = "",
+                        mensajeGuardado = "Medidas guardadas correctamente.",
+                        error = null
+                    )
+                }
+            } catch (excepcion: Exception) {
+                _estado.update { it.copy(error = "No se pudieron guardar las medidas.") }
+            }
+        }
+    }
 }

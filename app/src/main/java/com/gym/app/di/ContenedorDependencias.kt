@@ -11,6 +11,7 @@ import android.content.Context
 import com.gym.app.data.remote.ClienteSupabase
 import com.gym.app.data.repository.RepositorioAdherenciaRoom
 import com.gym.app.data.repository.RepositorioAguaRoom
+import com.gym.app.data.repository.RepositorioMedidasRoom
 import com.gym.app.data.repository.RepositorioAutenticacionFake
 import com.gym.app.data.repository.RepositorioAutenticacionSupabase
 import com.gym.app.data.repository.RepositorioComidaSupabase
@@ -28,6 +29,7 @@ import com.gym.app.data.repository.RepositorioSerieRealizadaRoom
 import com.gym.app.data.repository.RepositorioSesionEntrenamientoRoom
 import com.gym.app.domain.repository.RepositorioAdherencia
 import com.gym.app.domain.repository.RepositorioAgua
+import com.gym.app.domain.repository.RepositorioMedidas
 import com.gym.app.domain.repository.RepositorioAutenticacion
 import com.gym.app.domain.repository.RepositorioComida
 import com.gym.app.domain.repository.RepositorioEjercicio
@@ -200,6 +202,11 @@ class ContenedorDependencias(private val context: Context) {
     /** Repositorio de agua diaria (local). */
     val repositorioAgua: RepositorioAgua by lazy {
         RepositorioAguaRoom(context)
+    }
+
+    /** Repositorio de medidas corporales (local). */
+    val repositorioMedidas: RepositorioMedidas by lazy {
+        RepositorioMedidasRoom(context)
     }
 
     /** Repositorio de adherencia nutricional por comida (local). */

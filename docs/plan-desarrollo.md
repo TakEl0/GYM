@@ -44,7 +44,9 @@ peso/comida/entreno, cierra y reabre, y todo sigue ahí.
   del historial local (eje por fechas), cambio total, cambio de los últimos
   30 días, media de los últimos 7 días, mínimo/máximo y dirección
   (subiendo/bajando/estable con umbral de 0,2 kg), con tests unitarios.
-  Faltan las medidas corporales.)
+  Medidas corporales: tarjeta en la pantalla de peso con cintura, pecho,
+  brazo, muslo y cadera en cm, guardadas en local por día (Room v8 con
+  migración sin pérdida), último control, cambio de cintura y tests.)
 - Lista de la compra desde la pauta.
 
 Cómo: primero modelo de datos y casos de uso con tests, después pantalla.

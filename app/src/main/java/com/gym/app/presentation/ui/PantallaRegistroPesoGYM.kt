@@ -52,7 +52,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.DireccionTendenciaPeso
+import com.gym.app.domain.model.RegistroMedidas
 import com.gym.app.domain.model.RegistroPeso
+import com.gym.app.domain.model.cambioMedida
 import com.gym.app.domain.model.TendenciaPeso
 import com.gym.app.presentation.ui.theme.AzulPrimario
 import com.gym.app.presentation.ui.theme.AzulSecundario
@@ -129,6 +131,17 @@ fun PantallaRegistroPesoGYM(contenedor: ContenedorDependencias) {
                     color = MaterialTheme.colorScheme.error
                 )
             }
+            Spacer(modifier = Modifier.height(20.dp))
+            TarjetaMedidas(
+                historial = estado.historialMedidas,
+                cintura = estado.cinturaActual,
+                pecho = estado.pechoActual,
+                brazo = estado.brazoActual,
+                muslo = estado.musloActual,
+                cadera = estado.caderaActual,
+                onMedidaChanged = viewModel::actualizarMedida,
+                onGuardar = viewModel::guardarMedidas
+            )
             Spacer(modifier = Modifier.height(20.dp))
             Text(
                 text = "Historial",
@@ -570,3 +583,106 @@ private fun formatearCambioKg(cambioKg: Double?): String =
     } else {
         String.format(java.util.Locale("es", "ES"), "%+.1f kg", cambioKg)
     }
+
+
+@Composable
+private fun TarjetaMedidas(
+    historial: List<RegistroMedidas>,
+    cintura: String,
+    pecho: String,
+    brazo: String,
+    muslo: String,
+    cadera: String,
+    onMedidaChanged: (String, String) -> Unit,
+    onGuardar: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "Medidas corporales (cm)",
+                style = MaterialTheme.typography.titleMedium,
+                color = BlancoAzulado,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CampoMedida("Cintura", cintura, Modifier.weight(1f)) {
+                    onMedidaChanged("cintura", it)
+                }
+                CampoMedida("Pecho", pecho, Modifier.weight(1f)) {
+                    onMedidaChanged("pecho", it)
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CampoMedida("Brazo", brazo, Modifier.weight(1f)) {
+                    onMedidaChanged("brazo", it)
+                }
+                CampoMedida("Muslo", muslo, Modifier.weight(1f)) {
+                    onMedidaChanged("muslo", it)
+                }
+                CampoMedida("Cadera", cadera, Modifier.weight(1f)) {
+                    onMedidaChanged("cadera", it)
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Button(onClick = onGuardar, modifier = Modifier.fillMaxWidth()) {
+                Text("Guardar medidas de hoy")
+            }
+            if (historial.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                val ultimo = historial.first()
+                Text(
+                    text = "Último control: " + listOfNotNull(
+                        ultimo.cinturaCm?.let { "cintura ${formatearCm(it)}" },
+                        ultimo.pechoCm?.let { "pecho ${formatearCm(it)}" },
+                        ultimo.brazoCm?.let { "brazo ${formatearCm(it)}" },
+                        ultimo.musloCm?.let { "muslo ${formatearCm(it)}" },
+                        ultimo.caderaCm?.let { "cadera ${formatearCm(it)}" }
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = GrisAzulado
+                )
+                cambioMedida(historial) { it.cinturaCm }?.let { cambio ->
+                    Text(
+                        text = "Cambio de cintura: ${formatearCambioCm(cambio)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = CianAcento
+                    )
+                }
+                Text(
+                    text = "${historial.size} controles guardados",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = GrisAzulado
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CampoMedida(
+    etiqueta: String,
+    valor: String,
+    modifier: Modifier = Modifier,
+    onChanged: (String) -> Unit
+) {
+    OutlinedTextField(
+        value = valor,
+        onValueChange = onChanged,
+        label = { Text(etiqueta) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        modifier = modifier
+    )
+}
+
+private fun formatearCm(valor: Double): String =
+    String.format(java.util.Locale.getDefault(), "%.1f cm", valor)
+
+private fun formatearCambioCm(cambio: Double): String =
+    String.format(java.util.Locale.getDefault(), "%+.1f cm", cambio)
