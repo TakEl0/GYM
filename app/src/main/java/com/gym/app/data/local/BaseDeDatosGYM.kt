@@ -27,7 +27,6 @@ import com.gym.app.data.local.dao.DaoRegistroPeso
 import com.gym.app.data.local.dao.DaoRutina
 import com.gym.app.data.local.dao.DaoSerieRealizada
 import com.gym.app.data.local.dao.DaoSesionEntrenamiento
-import com.gym.app.data.local.dao.DaoUsuarioPerfil
 import com.gym.app.data.local.entidad.Converters
 import com.gym.app.data.local.entidad.EntidadBloqueRutina
 import com.gym.app.data.local.entidad.EntidadComida
@@ -50,7 +49,6 @@ import com.gym.app.data.local.entidad.EntidadRutina
 import com.gym.app.data.local.entidad.EntidadSerieRealizada
 import com.gym.app.data.local.entidad.EntidadSesionEntrenamiento
 import com.gym.app.data.local.entidad.EntidadToma
-import com.gym.app.data.local.entidad.EntidadUsuarioPerfil
 
 /**
  * @class BaseDeDatosGYM
@@ -58,7 +56,6 @@ import com.gym.app.data.local.entidad.EntidadUsuarioPerfil
  */
 @Database(
     entities = [
-        EntidadUsuarioPerfil::class,
         EntidadRegistroPeso::class,
         EntidadEntrenamiento::class,
         EntidadComida::class,
@@ -81,13 +78,12 @@ import com.gym.app.data.local.entidad.EntidadUsuarioPerfil
         EntidadRegistroAdherencia::class,
         EntidadRegistroMedidas::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
 abstract class BaseDeDatosGYM : RoomDatabase() {
 
-    abstract fun daoUsuarioPerfil(): DaoUsuarioPerfil
     abstract fun daoRegistroPeso(): DaoRegistroPeso
     abstract fun daoEntrenamiento(): DaoEntrenamiento
     abstract fun daoComida(): DaoComida
@@ -160,6 +156,24 @@ abstract class BaseDeDatosGYM : RoomDatabase() {
             }
         }
 
+        /** Migración 8→9: fusiona `perfiles` en `perfil_usuario` y retira la tabla duplicada. */
+        val MIGRACION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "INSERT OR IGNORE INTO `perfil_usuario` " +
+                        "(`id`, `email`, `nombre`, `alias`, `pesoObjetivoKg`, `alturaCm`, `edad`, " +
+                        "`sexo`, `factorActividad`, `objetivo`, `fechaNacimiento`) " +
+                        "SELECT `id`, `email`, `nombre`, NULL, `pesoObjetivoKg`, NULL, NULL, " +
+                        "NULL, NULL, NULL, NULL FROM `perfiles`"
+                )
+                db.execSQL(
+                    "UPDATE `perfil_usuario` SET `pesoObjetivoKg` = COALESCE(`pesoObjetivoKg`, " +
+                        "(SELECT `pesoObjetivoKg` FROM `perfiles` WHERE `perfiles`.`id` = `perfil_usuario`.`id`))"
+                )
+                db.execSQL("DROP TABLE IF EXISTS `perfiles`")
+            }
+        }
+
         @Volatile
         private var INSTANCE: BaseDeDatosGYM? = null
 
@@ -175,7 +189,7 @@ abstract class BaseDeDatosGYM : RoomDatabase() {
                     BaseDeDatosGYM::class.java,
                     "gym_database"
                 )
-                    .addMigrations(MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8)
+                    .addMigrations(MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9)
                     .fallbackToDestructiveMigration()
                     .build()
                 INSTANCE = instance

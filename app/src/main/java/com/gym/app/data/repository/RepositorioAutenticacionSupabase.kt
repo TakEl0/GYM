@@ -7,7 +7,6 @@ package com.gym.app.data.repository
 import android.content.Context
 import com.gym.app.data.local.BaseDeDatosGYM
 import com.gym.app.data.local.entidad.EntidadPerfilUsuario
-import com.gym.app.data.local.entidad.EntidadUsuarioPerfil
 import com.gym.app.data.remote.ClienteSupabase
 import com.gym.app.data.remote.dto.DtoPerfilRemoto
 import com.gym.app.domain.model.EstadoSesion
@@ -40,18 +39,13 @@ class RepositorioAutenticacionSupabase(private val context: Context) : Repositor
             if (userId.isNotBlank()) {
                 val perfilDto = DtoPerfilRemoto(id = userId, email = email, nombre = nombre)
                 client.postgrest["perfiles"].insert(perfilDto)
-                db.daoUsuarioPerfil().insertarPerfil(
-                    EntidadUsuarioPerfil(id = userId, email = email, nombre = nombre, pesoObjetivoKg = null, createdAt = null, updatedAt = null)
-                )
                 // Puebla también el perfil completo (perfil_usuario) para que las
                 // pantallas muestren el nombre real del usuario en lugar de derivarlo
                 // del correo electrónico.
+                val existente = db.daoPerfilUsuario().obtenerPerfil(userId)
                 db.daoPerfilUsuario().insertar(
-                    EntidadPerfilUsuario(
-                        id = userId,
-                        email = email,
-                        nombre = nombre
-                    )
+                    (existente ?: EntidadPerfilUsuario(id = userId, email = email, nombre = nombre))
+                        .copy(email = email, nombre = nombre)
                 )
             }
             Result.success(Unit)
@@ -108,25 +102,18 @@ class RepositorioAutenticacionSupabase(private val context: Context) : Repositor
                 filter { eq("id", userId) }
             }.decodeSingle<DtoPerfilRemoto>()
 
-            db.daoUsuarioPerfil().insertarPerfil(
-                EntidadUsuarioPerfil(
-                    id = perfilRemoto.id,
-                    email = perfilRemoto.email,
-                    nombre = perfilRemoto.nombre,
-                    pesoObjetivoKg = perfilRemoto.pesoObjetivoKg,
-                    createdAt = perfilRemoto.createdAt,
-                    updatedAt = perfilRemoto.updatedAt
-                )
-            )
-
             // Puebla el perfil completo para que el nombre real esté disponible
             // de forma reactiva en las pantallas (Dashboard y Perfil).
+            val existente = db.daoPerfilUsuario().obtenerPerfil(perfilRemoto.id)
             db.daoPerfilUsuario().insertar(
-                EntidadPerfilUsuario(
+                (existente ?: EntidadPerfilUsuario(
                     id = perfilRemoto.id,
                     email = perfilRemoto.email,
+                    nombre = perfilRemoto.nombre
+                )).copy(
+                    email = perfilRemoto.email,
                     nombre = perfilRemoto.nombre,
-                    pesoObjetivoKg = perfilRemoto.pesoObjetivoKg
+                    pesoObjetivoKg = perfilRemoto.pesoObjetivoKg ?: existente?.pesoObjetivoKg
                 )
             )
             Result.success(Unit)
