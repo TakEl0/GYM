@@ -327,8 +327,24 @@ y crece en las Fases 3-4 (entrenador conversacional, premium).
   se inventa medida. Y rendimiento por grupo muscular: volumen
   efectivo, series, mejor 1RM estimado y gráfica de volumen por día
   por grupo principal (sin grupo conocido, «OTROS»). Tests unitarios
-  de ambos. Pendiente: tests de tiempos y validación con fotos reales
-  en el gimnasio el lunes 2026-12-21.)
+  de ambos.
+  Hecho el 2026-12-16 por la noche: tests de tiempos en Evolución con
+  cronómetro integrado en la app —cuenta atrás de 3 segundos para
+  colocarse, pantalla que no se apaga mientras corre, vibración al
+  arrancar y al parar, pausa y seguir— para plancha, plancha lateral,
+  sentadilla isométrica en pared, puente de glúteo isométrico,
+  dominada isométrica (barbilla sobre la barra), paseo del granjero
+  con peso opcional y test personalizado con nombre libre (historial
+  por nombre). Resultado en segundos con fecha de hoy y notas
+  opcionales, también anotable a mano si se midió fuera; historial por
+  test con mejor marca y su fecha, último resultado, cambio frente al
+  anterior y frente a la mejor marca, gráfica de evolución y eliminar
+  resultados, sin inventar comparativas con un solo registro. Guardado
+  en local con migración Room 13→14 sin pérdida e incluido en la copia
+  de seguridad completa (las copias antiguas sin estos tests se siguen
+  pudiendo restaurar). Tests unitarios de formato de tiempo, mejor
+  marca, evolución, validación y cronómetro. Pendiente: validación
+  con fotos y tests reales en el gimnasio el lunes 2026-12-21.)
 
 Orden: importación de rutina y mapeo de maquinaria entran en la Fase 1;
 guías descargables y sustituciones rápidas, Fase 1-2; evolución con fotos y

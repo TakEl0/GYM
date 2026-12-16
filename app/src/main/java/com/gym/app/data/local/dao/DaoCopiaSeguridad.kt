@@ -36,6 +36,7 @@ import com.gym.app.data.local.entidad.EntidadListaCompra
 import com.gym.app.data.local.entidad.EntidadItemListaCompra
 import com.gym.app.data.local.entidad.EntidadAnalisisTecnica
 import com.gym.app.data.local.entidad.EntidadFotoEvolucion
+import com.gym.app.data.local.entidad.EntidadResultadoTestTiempo
 
 /** DAO de copia de seguridad: lectura, vaciado e inserción en bloque por tabla. */
 @Dao
@@ -316,4 +317,16 @@ interface DaoCopiaSeguridad {
     /** Inserta en bloque las filas restauradas de «Fotos de evolución (solo metadatos)». */
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertarFotosEvolucion(filas: List<EntidadFotoEvolucion>)
+
+    /** Todas las filas de «Tests de tiempo». */
+    @Query("SELECT * FROM resultados_test_tiempo")
+    suspend fun obtenerResultadosTestTiempo(): List<EntidadResultadoTestTiempo>
+
+    /** Vacía «Tests de tiempo» (solo dentro de la transacción de restauración). */
+    @Query("DELETE FROM resultados_test_tiempo")
+    suspend fun borrarResultadosTestTiempo()
+
+    /** Inserta en bloque las filas restauradas de «Tests de tiempo». */
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertarResultadosTestTiempo(filas: List<EntidadResultadoTestTiempo>)
 }

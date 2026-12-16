@@ -31,6 +31,7 @@ import com.gym.app.domain.model.CopiaListaCompra
 import com.gym.app.domain.model.CopiaItemListaCompra
 import com.gym.app.domain.model.CopiaAnalisisTecnica
 import com.gym.app.domain.model.CopiaFotoEvolucion
+import com.gym.app.domain.model.CopiaResultadoTestTiempo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -38,11 +39,11 @@ import org.junit.Test
 /** Pruebas de codificación, validación y resumen de la copia local. */
 class FormatoCopiaSeguridadTest {
 
-    /** Copia de ejemplo con un registro en cada una de las 23 tablas. */
+    /** Copia de ejemplo con un registro en cada una de las 24 tablas. */
     private fun copiaCompleta(): CopiaSeguridad = CopiaSeguridad(
         cabecera = CabeceraCopiaSeguridad(
             fechaExportacionEpochMs = 1700000000000L,
-            versionBaseDatos = 13
+            versionBaseDatos = 14
         ),
         perfiles = listOf(CopiaPerfilUsuario(id = "id-1", email = "email-1", nombre = "nombre-1", alias = "alias-1", pesoObjetivoKg = 82.5, alturaCm = 82.5, edad = 3, sexo = "sexo-1", factorActividad = "factorActividad-1", objetivo = "objetivo-1", fechaNacimiento = 1700000000000L)),
         ejercicios = listOf(CopiaEjercicio(id = "id-1", userId = "userId-1", nombre = "nombre-1", grupoMuscularPrincipal = "grupoMuscularPrincipal-1", grupoMuscularSecundario = "grupoMuscularSecundario-1", maquinaId = "maquinaId-1", equipamiento = "equipamiento-1", instrucciones = "instrucciones-1")),
@@ -66,14 +67,15 @@ class FormatoCopiaSeguridadTest {
         listasCompra = listOf(CopiaListaCompra(id = "id-1", userId = "userId-1", semanaInicio = 1700000000000L)),
         itemsListaCompra = listOf(CopiaItemListaCompra(id = "id-1", listaId = "listaId-1", nombreAlimento = "nombreAlimento-1", cantidadGramos = 82.5, unidadComercial = "unidadComercial-1", cantidadPaquetes = 3, supermercado = "supermercado-1", tipoIngestaOrigen = "tipoIngestaOrigen-1", comprado = true)),
         analisisTecnica = listOf(CopiaAnalisisTecnica(id = "id-1", userId = "userId-1", ejercicioNombre = "ejercicioNombre-1", patron = "patron-1", fechaHoraEpochMs = 1700000000000L, totalRepeticiones = 3, totalAvisos = 3, fotogramasAnalizados = 3, versionReglas = 3, notaGeneral = "notaGeneral-1", detalleCodificado = "detalleCodificado-1", sincronizado = true)),
-        fotosEvolucion = listOf(CopiaFotoEvolucion(id = "id-1", userId = "userId-1", fechaDia = "fechaDia-1", vista = "vista-1", nombreArchivo = "nombreArchivo-1", sincronizado = true))
+        fotosEvolucion = listOf(CopiaFotoEvolucion(id = "id-1", userId = "userId-1", fechaDia = "fechaDia-1", vista = "vista-1", nombreArchivo = "nombreArchivo-1", sincronizado = true)),
+        resultadosTestTiempo = listOf(CopiaResultadoTestTiempo(id = "id-1", userId = "userId-1", tipo = "PLANCHA", nombrePersonalizado = null, segundos = 82.5, fechaDia = "2026-12-21", creadoEpochMs = 1700000000000L, pesoKg = null, notas = "notas-1", sincronizado = true))
     )
 
     /** Copia vacía válida: cabecera correcta y todas las tablas vacías. */
     private fun copiaVacia(): CopiaSeguridad = CopiaSeguridad(
         cabecera = CabeceraCopiaSeguridad(
             fechaExportacionEpochMs = 1700000000000L,
-            versionBaseDatos = 13
+            versionBaseDatos = 14
         ),
         perfiles = emptyList(),
         ejercicios = emptyList(),
@@ -97,29 +99,30 @@ class FormatoCopiaSeguridadTest {
         listasCompra = emptyList(),
         itemsListaCompra = emptyList(),
         analisisTecnica = emptyList(),
-        fotosEvolucion = emptyList()
+        fotosEvolucion = emptyList(),
+        resultadosTestTiempo = emptyList()
     )
 
     @Test
     fun `ida y vuelta JSON conserva todas las tablas`() {
         val original = copiaCompleta()
         val texto = FormatoCopiaSeguridad.codificar(original)
-        val resultado = FormatoCopiaSeguridad.decodificar(texto, 13)
+        val resultado = FormatoCopiaSeguridad.decodificar(texto, 14)
         assertTrue(resultado is ResultadoLecturaCopia.Valida)
         val valida = resultado as ResultadoLecturaCopia.Valida
         assertEquals(original, valida.copia)
         // La cabecera versionada viaja en el archivo.
         assertTrue(texto.contains("\"formato\": \"gym-copia-seguridad\""))
         assertTrue(texto.contains("\"versionFormato\": 1"))
-        assertTrue(texto.contains("\"versionBaseDatos\": 13"))
+        assertTrue(texto.contains("\"versionBaseDatos\": 14"))
     }
 
     @Test
     fun `el resumen cuenta por tipo y en total`() {
         val resumen = FormatoCopiaSeguridad.resumenDe(copiaCompleta())
-        assertEquals(23, resumen.conteos.size)
+        assertEquals(24, resumen.conteos.size)
         assertTrue(resumen.conteos.all { it.cantidad == 1 })
-        assertEquals(23, resumen.totalRegistros)
+        assertEquals(24, resumen.totalRegistros)
         assertEquals(1, resumen.fotosSoloMetadatos)
         assertEquals(1700000000000L, resumen.fechaExportacionEpochMs)
 
@@ -131,22 +134,22 @@ class FormatoCopiaSeguridadTest {
     @Test
     fun `una copia vacia valida tambien se lee`() {
         val texto = FormatoCopiaSeguridad.codificar(copiaVacia())
-        val resultado = FormatoCopiaSeguridad.decodificar(texto, 13)
+        val resultado = FormatoCopiaSeguridad.decodificar(texto, 14)
         assertTrue(resultado is ResultadoLecturaCopia.Valida)
     }
 
     @Test
     fun `archivo vacio o que no es JSON se rechaza sin tocar nada`() {
         assertTrue(
-            FormatoCopiaSeguridad.decodificar("", 13)
+            FormatoCopiaSeguridad.decodificar("", 14)
                 is ResultadoLecturaCopia.Invalida
         )
         assertTrue(
-            FormatoCopiaSeguridad.decodificar("esto no es una copia", 13)
+            FormatoCopiaSeguridad.decodificar("esto no es una copia", 14)
                 is ResultadoLecturaCopia.Invalida
         )
         assertTrue(
-            FormatoCopiaSeguridad.decodificar("{\"otra\": \"cosa\"}", 13)
+            FormatoCopiaSeguridad.decodificar("{\"otra\": \"cosa\"}", 14)
                 is ResultadoLecturaCopia.Invalida
         )
     }
@@ -156,7 +159,7 @@ class FormatoCopiaSeguridadTest {
         val texto = FormatoCopiaSeguridad.codificar(copiaCompleta())
         val truncado = texto.dropLast(80)
         assertTrue(
-            FormatoCopiaSeguridad.decodificar(truncado, 13)
+            FormatoCopiaSeguridad.decodificar(truncado, 14)
                 is ResultadoLecturaCopia.Invalida
         )
         // Quitar una tabla entera no se interpreta como tabla vacía.
@@ -165,7 +168,7 @@ class FormatoCopiaSeguridadTest {
         )
         assertTrue(sinPesos != texto)
         assertTrue(
-            FormatoCopiaSeguridad.decodificar(sinPesos, 13)
+            FormatoCopiaSeguridad.decodificar(sinPesos, 14)
                 is ResultadoLecturaCopia.Invalida
         )
     }
@@ -175,7 +178,7 @@ class FormatoCopiaSeguridadTest {
         val texto = FormatoCopiaSeguridad.codificar(copiaCompleta())
 
         val ajeno = texto.replace("gym-copia-seguridad", "otra-app")
-        val resultadoAjeno = FormatoCopiaSeguridad.decodificar(ajeno, 13)
+        val resultadoAjeno = FormatoCopiaSeguridad.decodificar(ajeno, 14)
         assertTrue(resultadoAjeno is ResultadoLecturaCopia.Invalida)
         assertTrue(
             (resultadoAjeno as ResultadoLecturaCopia.Invalida)
@@ -186,7 +189,7 @@ class FormatoCopiaSeguridadTest {
             "\"versionFormato\": 1", "\"versionFormato\": 99"
         )
         val resultadoFormato =
-            FormatoCopiaSeguridad.decodificar(formatoFuturo, 13)
+            FormatoCopiaSeguridad.decodificar(formatoFuturo, 14)
         assertTrue(resultadoFormato is ResultadoLecturaCopia.Invalida)
         assertTrue(
             (resultadoFormato as ResultadoLecturaCopia.Invalida)
@@ -194,15 +197,15 @@ class FormatoCopiaSeguridadTest {
         )
 
         val bdFutura = texto.replace(
-            "\"versionBaseDatos\": 13", "\"versionBaseDatos\": 14"
+            "\"versionBaseDatos\": 14", "\"versionBaseDatos\": 15"
         )
         assertTrue(
-            FormatoCopiaSeguridad.decodificar(bdFutura, 13)
+            FormatoCopiaSeguridad.decodificar(bdFutura, 14)
                 is ResultadoLecturaCopia.Invalida
         )
         // La misma copia sí vale en una app con esa versión de datos.
         assertTrue(
-            FormatoCopiaSeguridad.decodificar(bdFutura, 14)
+            FormatoCopiaSeguridad.decodificar(bdFutura, 15)
                 is ResultadoLecturaCopia.Valida
         )
     }
@@ -215,7 +218,7 @@ class FormatoCopiaSeguridadTest {
         )
         assertTrue(
             FormatoCopiaSeguridad.decodificar(
-                FormatoCopiaSeguridad.codificar(pesoRepetido), 13
+                FormatoCopiaSeguridad.codificar(pesoRepetido), 14
             ) is ResultadoLecturaCopia.Invalida
         )
 
@@ -226,7 +229,7 @@ class FormatoCopiaSeguridadTest {
         )
         assertTrue(
             FormatoCopiaSeguridad.decodificar(
-                FormatoCopiaSeguridad.codificar(diaRepetido), 13
+                FormatoCopiaSeguridad.codificar(diaRepetido), 14
             ) is ResultadoLecturaCopia.Invalida
         )
 
@@ -235,8 +238,24 @@ class FormatoCopiaSeguridadTest {
         )
         assertTrue(
             FormatoCopiaSeguridad.decodificar(
-                FormatoCopiaSeguridad.codificar(idVacio), 13
+                FormatoCopiaSeguridad.codificar(idVacio), 14
             ) is ResultadoLecturaCopia.Invalida
         )
+    }
+
+    @Test
+    fun `una copia antigua sin tests de tiempo se sigue pudiendo restaurar`() {
+        // Copia creada antes de que existieran los tests de tiempo:
+        // base de datos 13 y sin la clave resultadosTestTiempo.
+        val textoActual = FormatoCopiaSeguridad.codificar(copiaVacia())
+        val textoAntiguo = textoActual
+            .replace("\"versionBaseDatos\": 14", "\"versionBaseDatos\": 13")
+            .replace(Regex(",\\s*\"resultadosTestTiempo\": \\[\\]"), "")
+        assertTrue(!textoAntiguo.contains("resultadosTestTiempo"))
+        val resultado = FormatoCopiaSeguridad.decodificar(textoAntiguo, 14)
+        assertTrue(resultado is ResultadoLecturaCopia.Valida)
+        val valida = resultado as ResultadoLecturaCopia.Valida
+        assertTrue(valida.copia.resultadosTestTiempo.isEmpty())
+        assertEquals(13, valida.copia.cabecera.versionBaseDatos)
     }
 }

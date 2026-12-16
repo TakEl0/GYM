@@ -27,6 +27,7 @@ import com.gym.app.data.local.dao.DaoMapeoAprendido
 import com.gym.app.data.local.dao.DaoPerfilUsuario
 import com.gym.app.data.local.dao.DaoPlanComida
 import com.gym.app.data.local.dao.DaoRegistroPeso
+import com.gym.app.data.local.dao.DaoResultadoTestTiempo
 import com.gym.app.data.local.dao.DaoRutina
 import com.gym.app.data.local.dao.DaoSerieRealizada
 import com.gym.app.data.local.dao.DaoSesionEntrenamiento
@@ -50,6 +51,7 @@ import com.gym.app.data.local.entidad.EntidadRegistroAdherencia
 import com.gym.app.data.local.entidad.EntidadRegistroAgua
 import com.gym.app.data.local.entidad.EntidadRegistroMedidas
 import com.gym.app.data.local.entidad.EntidadRegistroPeso
+import com.gym.app.data.local.entidad.EntidadResultadoTestTiempo
 import com.gym.app.data.local.entidad.EntidadRutina
 import com.gym.app.data.local.entidad.EntidadSerieRealizada
 import com.gym.app.data.local.entidad.EntidadSesionEntrenamiento
@@ -83,9 +85,10 @@ import com.gym.app.data.local.entidad.EntidadToma
         EntidadRegistroAdherencia::class,
         EntidadRegistroMedidas::class,
         EntidadAnalisisTecnica::class,
-        EntidadFotoEvolucion::class
+        EntidadFotoEvolucion::class,
+        EntidadResultadoTestTiempo::class
     ],
-    version = 13,
+    version = 14,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -109,6 +112,7 @@ abstract class BaseDeDatosGYM : RoomDatabase() {
     abstract fun daoRegistroMedidas(): DaoRegistroMedidas
     abstract fun daoAnalisisTecnica(): DaoAnalisisTecnica
     abstract fun daoFotoEvolucion(): DaoFotoEvolucion
+    abstract fun daoResultadoTestTiempo(): DaoResultadoTestTiempo
 
     /** DAO de copia de seguridad: todas las tablas, sin migración nueva. */
     abstract fun daoCopiaSeguridad(): DaoCopiaSeguridad
@@ -120,7 +124,7 @@ abstract class BaseDeDatosGYM : RoomDatabase() {
          * `version` de la anotación @Database; la copia de seguridad la
          * lleva en su cabecera y rechaza copias de versiones futuras.
          */
-        const val VERSION_ACTUAL: Int = 13
+        const val VERSION_ACTUAL: Int = 14
 
         /** Migración 5→6: tabla de registros de agua. Sin pérdida de datos. */
         val MIGRACION_5_6 = object : Migration(5, 6) {
@@ -277,6 +281,30 @@ abstract class BaseDeDatosGYM : RoomDatabase() {
             }
         }
 
+        /**
+         * Migración 13→14: tabla de resultados de tests de tiempo
+         * (plancha, paseo del granjero, personalizados…). Sin pérdida:
+         * solo se crea la tabla nueva.
+         */
+        val MIGRACION_13_14 = object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `resultados_test_tiempo` (" +
+                        "`id` TEXT NOT NULL, `userId` TEXT NOT NULL, " +
+                        "`tipo` TEXT NOT NULL, `nombrePersonalizado` TEXT, " +
+                        "`segundos` REAL NOT NULL, `fechaDia` TEXT NOT NULL, " +
+                        "`creadoEpochMs` INTEGER NOT NULL, `pesoKg` REAL, " +
+                        "`notas` TEXT, `sincronizado` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`id`))"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS " +
+                        "`index_resultados_test_tiempo_userId_fechaDia` " +
+                        "ON `resultados_test_tiempo` (`userId`, `fechaDia`)"
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: BaseDeDatosGYM? = null
 
@@ -295,7 +323,7 @@ abstract class BaseDeDatosGYM : RoomDatabase() {
                     .addMigrations(
                         MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8,
                         MIGRACION_8_9, MIGRACION_9_10, MIGRACION_10_11,
-                        MIGRACION_11_12, MIGRACION_12_13
+                        MIGRACION_11_12, MIGRACION_12_13, MIGRACION_13_14
                     )
                     .fallbackToDestructiveMigration()
                     .build()

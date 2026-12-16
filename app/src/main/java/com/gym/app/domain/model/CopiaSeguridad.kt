@@ -7,7 +7,7 @@
  * sesiones y series, entrenamientos, comidas, planes con tomas e
  * ingredientes, ingestas, adherencia, agua, peso, medidas, gimnasios con
  * máquinas y mapeos aprendidos, lista de la compra, análisis de técnica y
- * fotos de evolución.
+ * fotos de evolución y resultados de tests de tiempo.
  *
  * Decisión sobre las fotos de evolución: van SOLO los metadatos (fecha,
  * vista y nombre de archivo), nunca la imagen. Las fotos se guardan a
@@ -55,6 +55,9 @@ data class CabeceraCopiaSeguridad(
  * Las listas no tienen valor por defecto a propósito: si a un archivo le
  * falta una tabla, la lectura falla y no se restaura nada, en vez de
  * interpretar la tabla ausente como vacía y borrar datos al restaurar.
+ * La única excepción es `resultadosTestTiempo`, tabla nacida después de
+ * las primeras copias: en una copia antigua su ausencia significa que
+ * aún no existían esos datos, no que el archivo esté dañado.
  */
 @Serializable
 data class CopiaSeguridad(
@@ -104,7 +107,14 @@ data class CopiaSeguridad(
     /** Análisis de técnica por vídeo. */
     val analisisTecnica: List<CopiaAnalisisTecnica>,
     /** Fotos de evolución (solo metadatos). */
-    val fotosEvolucion: List<CopiaFotoEvolucion>
+    val fotosEvolucion: List<CopiaFotoEvolucion>,
+    /**
+     * Resultados de tests de tiempo. Es la única lista con valor por
+     * defecto: las copias creadas antes de que existieran estos tests
+     * (base de datos 13 o anterior) no traen la clave y deben seguir
+     * pudiendo restaurarse; en ellas, simplemente no había resultados.
+     */
+    val resultadosTestTiempo: List<CopiaResultadoTestTiempo> = emptyList()
 )
 
 /** Fila de «Perfil» en la copia (tabla `perfil_usuario`). */
@@ -383,6 +393,21 @@ data class CopiaAnalisisTecnica(
     val versionReglas: Int,
     val notaGeneral: String,
     val detalleCodificado: String,
+    val sincronizado: Boolean = false
+)
+
+/** Fila de «Tests de tiempo» en la copia (tabla `resultados_test_tiempo`). */
+@Serializable
+data class CopiaResultadoTestTiempo(
+    val id: String,
+    val userId: String,
+    val tipo: String,
+    val nombrePersonalizado: String? = null,
+    val segundos: Double,
+    val fechaDia: String,
+    val creadoEpochMs: Long,
+    val pesoKg: Double? = null,
+    val notas: String? = null,
     val sincronizado: Boolean = false
 )
 

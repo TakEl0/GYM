@@ -3,7 +3,8 @@
  * @brief ViewModel de evolución: fotos de control y tests de rendimiento.
  *
  * Las fotos viven solo en el móvil. El rendimiento se calcula desde el
- * historial de series efectivas; sin historial no se inventa nada.
+ * historial de series efectivas y los tests de tiempo desde sus
+ * resultados registrados; sin historial no se inventa nada.
  */
 package com.gym.app.presentation.viewmodel
 
@@ -16,6 +17,13 @@ import com.gym.app.domain.model.RegistroMedidas
 import com.gym.app.domain.model.RegistroPeso
 import com.gym.app.domain.model.RendimientoEjercicio
 import com.gym.app.domain.model.RendimientoGrupoMuscular
+import com.gym.app.domain.model.ResultadoTestTiempo
+import com.gym.app.domain.model.ResumenTestTiempo
+import com.gym.app.domain.model.TipoTestTiempo
+import com.gym.app.domain.model.esNuevaMejorMarca
+import com.gym.app.domain.model.formatearTiempo
+import com.gym.app.domain.model.resumirTestsTiempo
+import com.gym.app.domain.model.validarResultadoTestTiempo
 import com.gym.app.domain.model.VistaFoto
 import com.gym.app.domain.model.agruparControles
 import com.gym.app.domain.model.calcularRendimiento
@@ -36,6 +44,7 @@ data class EstadoEvolucion(
     val controles: List<ControlEvolucion> = emptyList(),
     val rendimiento: List<RendimientoEjercicio> = emptyList(),
     val rendimientoPorGrupo: List<RendimientoGrupoMuscular> = emptyList(),
+    val testsTiempo: List<ResumenTestTiempo> = emptyList(),
     val comparacionEstructural: ComparacionEstructural? = null,
     val analizandoEstructural: Boolean = false,
     val vistaSeleccionada: VistaFoto = VistaFoto.FRENTE,
@@ -44,7 +53,7 @@ data class EstadoEvolucion(
     val error: String? = null
 )
 
-/** Gestiona fotos de control (solo en el móvil) y tests de rendimiento. */
+/** Gestiona fotos de control (solo en el móvil) y tests de rendimiento y de tiempo. */
 class EvolucionViewModel(
     private val contenedor: ContenedorDependencias
 ) : ViewModel() {
@@ -53,6 +62,7 @@ class EvolucionViewModel(
     val estado: StateFlow<EstadoEvolucion> = _estado.asStateFlow()
 
     private var fotos: List<FotoEvolucion> = emptyList()
+    private var resultadosTestTiempo: List<ResultadoTestTiempo> = emptyList()
     private var pesos: List<RegistroPeso> = emptyList()
     private var medidas: List<RegistroMedidas> = emptyList()
 
@@ -95,6 +105,14 @@ class EvolucionViewModel(
             contenedor.repositorioMedidas.observarHistorial().collect { lista ->
                 medidas = lista
                 recalcularControles()
+            }
+        }
+        viewModelScope.launch {
+            contenedor.repositorioTestsTiempo.observarTodos().collect { lista ->
+                resultadosTestTiempo = lista
+                _estado.update {
+                    it.copy(testsTiempo = resumirTestsTiempo(lista))
+                }
             }
         }
     }
@@ -186,6 +204,105 @@ class EvolucionViewModel(
                         analizandoEstructural = false,
                         error = "No se pudo analizar las fotos en el móvil."
                     )
+                }
+            }
+        }
+    }
+
+    /**
+     * Registra el resultado de un test de tiempo (del cronómetro de la
+     * app o anotado a mano) con la fecha de hoy. Valida antes de
+     * guardar y avisa en claro si es nueva mejor marca del test.
+     *
+     * @param tipo Tipo de test realizado.
+     * @param nombrePersonalizado Nombre libre si el test es personalizado.
+     * @param segundos Tiempo aguantado, en segundos.
+     * @param pesoKg Peso usado si el test admite carga, o null.
+     * @param notas Notas opcionales.
+     */
+    fun registrarTestTiempo(
+        tipo: TipoTestTiempo,
+        nombrePersonalizado: String?,
+        segundos: Double,
+        pesoKg: Double? = null,
+        notas: String? = null
+    ) {
+        val hoy = LocalDate.now()
+        val motivo = validarResultadoTestTiempo(
+            tipo = tipo,
+            nombrePersonalizado = nombrePersonalizado,
+            segundos = segundos,
+            fecha = hoy,
+            hoy = hoy,
+            pesoKg = pesoKg,
+            notas = notas
+        )
+        if (motivo != null) {
+            _estado.update { it.copy(error = motivo, mensaje = null) }
+            return
+        }
+        val resultado = ResultadoTestTiempo(
+            id = UUID.randomUUID().toString(),
+            tipo = tipo,
+            nombrePersonalizado = nombrePersonalizado?.trim()
+                ?.takeIf { it.isNotEmpty() },
+            segundos = segundos,
+            fecha = hoy,
+            creadoEpochMs = System.currentTimeMillis(),
+            pesoKg = pesoKg,
+            notas = notas?.trim()?.takeIf { it.isNotEmpty() }
+        )
+        val esMejor = esNuevaMejorMarca(resultado, resultadosTestTiempo)
+        val habiaHistorial = resultadosTestTiempo.any {
+            it.claveHistorial == resultado.claveHistorial
+        }
+        viewModelScope.launch {
+            try {
+                contenedor.repositorioTestsTiempo.guardar(resultado)
+                _estado.update {
+                    it.copy(
+                        mensaje = when {
+                            esMejor && habiaHistorial ->
+                                "¡Nueva mejor marca en " +
+                                    "${resultado.nombreVisible.lowercase()}: " +
+                                    "${formatearTiempo(segundos)}! " +
+                                    "Guardado en tu móvil."
+                            esMejor ->
+                                "Primera marca de " +
+                                    "${resultado.nombreVisible.lowercase()}: " +
+                                    "${formatearTiempo(segundos)}. " +
+                                    "Guardado en tu móvil."
+                            else ->
+                                "Resultado de " +
+                                    "${resultado.nombreVisible.lowercase()} " +
+                                    "guardado: ${formatearTiempo(segundos)}."
+                        },
+                        error = null
+                    )
+                }
+            } catch (_: Exception) {
+                _estado.update {
+                    it.copy(error = "No se pudo guardar el resultado del test.")
+                }
+            }
+        }
+    }
+
+    /** Elimina un resultado de test de tiempo del historial. */
+    fun eliminarTestTiempo(resultado: ResultadoTestTiempo) {
+        viewModelScope.launch {
+            try {
+                contenedor.repositorioTestsTiempo.eliminar(resultado)
+                _estado.update {
+                    it.copy(
+                        mensaje = "Resultado de " +
+                            "${resultado.nombreVisible.lowercase()} eliminado.",
+                        error = null
+                    )
+                }
+            } catch (_: Exception) {
+                _estado.update {
+                    it.copy(error = "No se pudo eliminar el resultado.")
                 }
             }
         }

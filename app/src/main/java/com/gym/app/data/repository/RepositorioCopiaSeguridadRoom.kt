@@ -2,7 +2,7 @@
  * @file RepositorioCopiaSeguridadRoom.kt
  * @brief Copia de seguridad local completa sobre Room.
  *
- * Exportar lee las 23 tablas de [BaseDeDatosGYM] y las mapea a la copia.
+ * Exportar lee las 24 tablas de [BaseDeDatosGYM] y las mapea a la copia.
  * Restaurar vacía e inserta todas las tablas dentro de UNA transacción de
  * Room ([withTransaction]): si cualquier inserción falla, la transacción
  * se revierte y quedan exactamente los datos que había, nunca una mezcla
@@ -42,6 +42,7 @@ import com.gym.app.data.local.entidad.EntidadListaCompra
 import com.gym.app.data.local.entidad.EntidadItemListaCompra
 import com.gym.app.data.local.entidad.EntidadAnalisisTecnica
 import com.gym.app.data.local.entidad.EntidadFotoEvolucion
+import com.gym.app.data.local.entidad.EntidadResultadoTestTiempo
 import com.gym.app.domain.model.CabeceraCopiaSeguridad
 import com.gym.app.domain.model.CopiaSeguridad
 import com.gym.app.domain.model.CopiaPerfilUsuario
@@ -67,6 +68,7 @@ import com.gym.app.domain.model.CopiaListaCompra
 import com.gym.app.domain.model.CopiaItemListaCompra
 import com.gym.app.domain.model.CopiaAnalisisTecnica
 import com.gym.app.domain.model.CopiaFotoEvolucion
+import com.gym.app.domain.model.CopiaResultadoTestTiempo
 import com.gym.app.domain.repository.RepositorioCopiaSeguridad
 
 /**
@@ -111,7 +113,8 @@ class RepositorioCopiaSeguridadRoom(context: Context) : RepositorioCopiaSegurida
                 listasCompra = dao.obtenerListasCompra().map { it.aCopia() },
                 itemsListaCompra = dao.obtenerItemsListaCompra().map { it.aCopia() },
                 analisisTecnica = dao.obtenerAnalisisTecnica().map { it.aCopia() },
-                fotosEvolucion = dao.obtenerFotosEvolucion().map { it.aCopia() }
+                fotosEvolucion = dao.obtenerFotosEvolucion().map { it.aCopia() },
+                resultadosTestTiempo = dao.obtenerResultadosTestTiempo().map { it.aCopia() }
             )
         }
     }
@@ -120,6 +123,7 @@ class RepositorioCopiaSeguridadRoom(context: Context) : RepositorioCopiaSegurida
         val dao = db.daoCopiaSeguridad()
         db.withTransaction {
             // Vaciar de hijos a padres.
+            dao.borrarResultadosTestTiempo()
             dao.borrarFotosEvolucion()
             dao.borrarAnalisisTecnica()
             dao.borrarItemsListaCompra()
@@ -168,6 +172,7 @@ class RepositorioCopiaSeguridadRoom(context: Context) : RepositorioCopiaSegurida
             dao.insertarItemsListaCompra(copia.itemsListaCompra.map { it.aEntidad() })
             dao.insertarAnalisisTecnica(copia.analisisTecnica.map { it.aEntidad() })
             dao.insertarFotosEvolucion(copia.fotosEvolucion.map { it.aEntidad() })
+            dao.insertarResultadosTestTiempo(copia.resultadosTestTiempo.map { it.aEntidad() })
         }
     }
 }
@@ -310,3 +315,9 @@ private fun EntidadFotoEvolucion.aCopia(): CopiaFotoEvolucion = CopiaFotoEvoluci
 /** Fila de «Fotos de evolución (solo metadatos)» de la copia a entidad Room. */
 private fun CopiaFotoEvolucion.aEntidad(): EntidadFotoEvolucion = EntidadFotoEvolucion(id = id, userId = userId, fechaDia = fechaDia, vista = vista, nombreArchivo = nombreArchivo, sincronizado = sincronizado)
 
+
+/** Fila de «Tests de tiempo» a su forma en la copia. */
+private fun EntidadResultadoTestTiempo.aCopia(): CopiaResultadoTestTiempo = CopiaResultadoTestTiempo(id = id, userId = userId, tipo = tipo, nombrePersonalizado = nombrePersonalizado, segundos = segundos, fechaDia = fechaDia, creadoEpochMs = creadoEpochMs, pesoKg = pesoKg, notas = notas, sincronizado = sincronizado)
+
+/** Fila de «Tests de tiempo» de la copia a entidad Room. */
+private fun CopiaResultadoTestTiempo.aEntidad(): EntidadResultadoTestTiempo = EntidadResultadoTestTiempo(id = id, userId = userId, tipo = tipo, nombrePersonalizado = nombrePersonalizado, segundos = segundos, fechaDia = fechaDia, creadoEpochMs = creadoEpochMs, pesoKg = pesoKg, notas = notas, sincronizado = sincronizado)

@@ -187,7 +187,8 @@ object FormatoCopiaSeguridad {
             "listas de la compra" to copia.listasCompra.map { it.id },
             "artículos de la compra" to copia.itemsListaCompra.map { it.id },
             "análisis de técnica" to copia.analisisTecnica.map { it.id },
-            "fotos de evolución" to copia.fotosEvolucion.map { it.id }
+            "fotos de evolución" to copia.fotosEvolucion.map { it.id },
+            "tests de tiempo" to copia.resultadosTestTiempo.map { it.id }
         )
         for ((nombre, ids) in tablas) {
             if (ids.any { it.isBlank() } || ids.size != ids.toSet().size) {
@@ -252,7 +253,8 @@ object FormatoCopiaSeguridad {
             ConteoCopiaSeguridad("Análisis de técnica por vídeo", copia.analisisTecnica.size),
             ConteoCopiaSeguridad(
                 "Fotos de evolución (solo metadatos)", copia.fotosEvolucion.size
-            )
+            ),
+            ConteoCopiaSeguridad("Tests de tiempo", copia.resultadosTestTiempo.size)
         )
         return ResumenCopiaSeguridad(
             fechaExportacionEpochMs = copia.cabecera.fechaExportacionEpochMs,
