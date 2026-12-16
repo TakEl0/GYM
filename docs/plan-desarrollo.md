@@ -226,7 +226,15 @@ Fases 3-4 (directo, entrenador conversacional, premium).
   errores típicos en lenguaje llano, con contenido específico por tipo de
   máquina generado desde el catálogo (las 47 máquinas cubiertas, con tests).
   Botón «Guía» en la pantalla de Gimnasio, en cada ejercicio de la rutina y
-  en el entrenamiento en vivo. Sin migración: el contenido vive en la app.)
+  en el entrenamiento en vivo. Sin migración: el contenido vive en la app.
+  Hecho 2026-12-16: catálogo seleccionable por cadena y marca. Presets por
+  cadena según marcas declaradas (Fitness Park con club Aljub, Basic-Fit,
+  Synergym, VivaGym, DreamFit y manual), cada máquina con ilustración por
+  tipo —no foto oficial del fabricante— y marca «la tenemos / no la
+  tenemos», material suelto con cantidad (mancuernas, discos, barras,
+  gomas, kettlebells, cuerdas, cajón, banco, rack, suspensión, balón).
+  Rutina, guías y sustituciones usan solo lo seleccionado. En cola, pedido
+  por Manu el 2026-12-16: mapa de gimnasios por cadena y cercanía.)
 
 ### Evolución, tests y controles
 

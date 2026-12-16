@@ -116,9 +116,11 @@ fun PantallaGimnasioGYM(contenedor: ContenedorDependencias) {
             } else {
                 TarjetaInfoGimnasio(gimnasio = gimnasio)
                 Spacer(modifier = Modifier.height(8.dp))
-                ListaMaquinas(
+                SeccionCatalogoGimnasio(
                     gimnasio = gimnasio,
-                    onConsultarAlternativas = viewModel::consultarAlternativas,
+                    onPreset = viewModel::aplicarPresetCadena,
+                    onAlternarMaquina = viewModel::alternarMaquinaCatalogo,
+                    onGuardarMaterial = viewModel::guardarMaterial,
                     onVerGuia = { maquina ->
                         guiaVisible = CatalogoGuiasMaquinaria.paraMaquina(maquina)
                     }

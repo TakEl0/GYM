@@ -13,6 +13,9 @@ import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.CatalogoMaquinaria
 import com.gym.app.domain.model.Ejercicio
 import com.gym.app.domain.model.Gimnasio
+import com.gym.app.domain.model.MaterialSuelto
+import com.gym.app.domain.model.PresetCadena
+import com.gym.app.domain.model.PresetsCadenaGimnasio
 import com.gym.app.domain.repository.RepositorioEjercicio
 import com.gym.app.domain.repository.RepositorioGimnasio
 import com.gym.app.domain.usecase.gimnasio.AlternativasMaquinaCasoUso
@@ -171,6 +174,58 @@ class GimnasioViewModel(
                         it.copy(error = excepcion.message ?: "No se pudieron importar las máquinas.")
                     }
                 }
+        }
+    }
+
+    /** Aplica un preset de cadena: nombre del centro y máquinas de sus marcas. */
+    fun aplicarPresetCadena(preset: PresetCadena) {
+        viewModelScope.launch {
+            val actual = _estado.value.gimnasio
+            val ids = PresetsCadenaGimnasio.idsPreseleccionados(preset)
+            val materialPrevio = actual?.maquinas.orEmpty().filter { it.id.startsWith("material-") }
+            val maquinas = CatalogoMaquinaria.maquinas.filter { it.id in ids }
+                .map { CatalogoMaquinaria.aMaquina(it) } + materialPrevio
+            val gimnasio = Gimnasio(
+                id = actual?.id ?: UUID.randomUUID().toString(),
+                nombre = preset.nombre,
+                direccion = actual?.direccion,
+                maquinas = maquinas
+            )
+            guardarGimnasioCasoUso.ejecutar(gimnasio)
+                .onFailure { e -> _estado.update { it.copy(error = e.message ?: "No se pudo aplicar el preset.") } }
+        }
+    }
+
+    /** Marca o desmarca una máquina del catálogo: «la tenemos / no la tenemos». */
+    fun alternarMaquinaCatalogo(idCatalogo: String, laTenemos: Boolean) {
+        viewModelScope.launch {
+            val actual = _estado.value.gimnasio ?: Gimnasio(
+                id = UUID.randomUUID().toString(), nombre = "Mi gimnasio", maquinas = emptyList()
+            )
+            val maquinas = if (laTenemos) {
+                val entrada = CatalogoMaquinaria.maquinas.firstOrNull { it.id == idCatalogo }
+                if (entrada == null || actual.maquinas.any { it.id == idCatalogo }) actual.maquinas
+                else actual.maquinas + CatalogoMaquinaria.aMaquina(entrada)
+            } else {
+                actual.maquinas.filterNot { it.id == idCatalogo }
+            }
+            guardarGimnasioCasoUso.ejecutar(actual.copy(maquinas = maquinas))
+                .onFailure { e -> _estado.update { it.copy(error = e.message ?: "No se pudo guardar la selección.") } }
+        }
+    }
+
+    /** Marca material suelto con cantidad; cantidad 0 lo retira del parque. */
+    fun guardarMaterial(material: MaterialSuelto, cantidad: Int) {
+        viewModelScope.launch {
+            val actual = _estado.value.gimnasio ?: Gimnasio(
+                id = UUID.randomUUID().toString(), nombre = "Mi gimnasio", maquinas = emptyList()
+            )
+            val sinMaterial = actual.maquinas.filterNot { it.id == material.id }
+            val maquinas = if (cantidad > 0) {
+                sinMaterial + PresetsCadenaGimnasio.materialAMaquina(material, cantidad)
+            } else sinMaterial
+            guardarGimnasioCasoUso.ejecutar(actual.copy(maquinas = maquinas))
+                .onFailure { e -> _estado.update { it.copy(error = e.message ?: "No se pudo guardar el material.") } }
         }
     }
 
