@@ -140,13 +140,26 @@ y que Muse pueda registrar comidas en la app igual que desde la propia app.
 
 ### Cómo lo implementamos nosotros
 
-1. **Técnica por vídeo (en el móvil, gratis y privado):** CameraX +
-   MediaPipe Pose Landmarker; primero vídeo grabado y después en directo.
-   Ejercicios iniciales: sentadilla, peso muerto, press banca y dominadas/
-   remo. Reglas por ejercicio en archivos de datos versionados (umbrales y
-   explicación), conteo de repeticiones, avisos por voz/texto y resumen por
-   serie guardado con la sesión. El vídeo no sale del móvil salvo que el
-   usuario lo comparta.
+1. **Técnica por vídeo de TODOS los ejercicios (en el móvil, gratis y
+   privado):** corrección de Manu el 2026-12-16: «Técnica por video de todos
+   los ejercicios, no solo esos, tiene que ser capaz de analizarlo todo».
+   Motor genérico por patrón de movimiento —sentadilla, bisagra/peso muerto,
+   empuje horizontal, empuje vertical, tirón horizontal, tirón vertical,
+   zancada/unilateral, aislamiento de brazo, aislamiento de pierna y core—
+   con reglas y umbrales por patrón en datos versionados; cada ejercicio del
+   catálogo se clasifica en su patrón por nombre/grupo muscular, y el que no
+   encaja usa reglas generales de postura, tempo y rango sin inventar técnica
+   específica. Conteo genérico por la articulación principal del patrón.
+   Primero vídeo grabado (MediaPipe Pose Landmarker en el móvil, fotogramas
+   de la galería) y después en directo con CameraX. Resumen por serie
+   guardado en local; el vídeo no sale del móvil ni se guarda.
+   (Hecho 2026-12-16: modelo de 33 puntos, geometría de ángulos, reglas
+   versionadas de los 10 patrones + general, clasificador de ejercicios,
+   conteo por histéresis, pantalla de técnica con historial en Room
+   —migración 11→12— y tests con poses sintéticas de varios patrones y del
+   caso genérico. Adaptador MediaPipe para vídeo grabado incluido; el modelo
+   ligero se descarga en compilación a assets. Pendiente: análisis en
+   directo con CameraX y validación con vídeos reales en el gimnasio.)
 2. **Entrenador IA:** capa de asesoramiento sobre los datos reales (rutina,
    sesiones, técnica, dieta, peso): qué ajustar, cuándo subir carga,
    avisos de estancamiento o de mala técnica repetida. Primero reglas
@@ -160,7 +173,7 @@ y que Muse pueda registrar comidas en la app igual que desde la propia app.
    CI en cada cambio, datos locales primero, copias de seguridad y
    exportación, y degradación elegante sin conexión.
 
-Orden: se suma a la Fase 1 (técnica grabada de 2 ejercicios) y crece en las
+Orden: se suma a la Fase 1 (técnica grabada de todos los ejercicios) y crece en las
 Fases 3-4 (directo, entrenador conversacional, premium).
 
 ## Rutina en PDF, maquinaria y evolución (añadido 2026-12-13)

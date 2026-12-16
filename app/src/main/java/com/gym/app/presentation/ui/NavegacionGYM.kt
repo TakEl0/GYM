@@ -82,6 +82,9 @@ object RutasSegundoNivelGYM {
 
     /** Ruta de la pantalla de entrenamiento en vivo (recibe el id de la rutina). */
     const val SESION_ACTIVA: String = "sesion_activa"
+
+    /** Ruta de la pantalla de técnica por vídeo (cualquier ejercicio). */
+    const val TECNICA: String = "tecnica"
 }
 
 /**
@@ -220,6 +223,12 @@ private fun ContenidoAutenticado(contenedor: ContenedorDependencias) {
             }
             composable(RutasSegundoNivelGYM.IMPORTAR) {
                 PantallaImportacionGYM(
+                    contenedor = contenedor,
+                    alVolver = { controlador.popBackStack() }
+                )
+            }
+            composable(RutasSegundoNivelGYM.TECNICA) {
+                PantallaTecnicaGYM(
                     contenedor = contenedor,
                     alVolver = { controlador.popBackStack() }
                 )

@@ -11,6 +11,7 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.gym.app.data.local.dao.DaoAnalisisTecnica
 import com.gym.app.data.local.dao.DaoComida
 import com.gym.app.data.local.dao.DaoRegistroAdherencia
 import com.gym.app.data.local.dao.DaoRegistroAgua
@@ -28,6 +29,7 @@ import com.gym.app.data.local.dao.DaoRutina
 import com.gym.app.data.local.dao.DaoSerieRealizada
 import com.gym.app.data.local.dao.DaoSesionEntrenamiento
 import com.gym.app.data.local.entidad.Converters
+import com.gym.app.data.local.entidad.EntidadAnalisisTecnica
 import com.gym.app.data.local.entidad.EntidadBloqueRutina
 import com.gym.app.data.local.entidad.EntidadComida
 import com.gym.app.data.local.entidad.EntidadEjercicio
@@ -76,9 +78,10 @@ import com.gym.app.data.local.entidad.EntidadToma
         EntidadMapeoAprendido::class,
         EntidadRegistroAgua::class,
         EntidadRegistroAdherencia::class,
-        EntidadRegistroMedidas::class
+        EntidadRegistroMedidas::class,
+        EntidadAnalisisTecnica::class
     ],
-    version = 11,
+    version = 12,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -100,6 +103,7 @@ abstract class BaseDeDatosGYM : RoomDatabase() {
     abstract fun daoRegistroAgua(): DaoRegistroAgua
     abstract fun daoRegistroAdherencia(): DaoRegistroAdherencia
     abstract fun daoRegistroMedidas(): DaoRegistroMedidas
+    abstract fun daoAnalisisTecnica(): DaoAnalisisTecnica
 
     companion object {
 
@@ -210,6 +214,33 @@ abstract class BaseDeDatosGYM : RoomDatabase() {
             }
         }
 
+        /**
+         * Migración 11→12: tabla de análisis de técnica por vídeo.
+         * Sin pérdida: solo se crea la tabla nueva.
+         */
+        val MIGRACION_11_12 = object : Migration(11, 12) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `analisis_tecnica` (" +
+                        "`id` TEXT NOT NULL, `userId` TEXT NOT NULL, " +
+                        "`ejercicioNombre` TEXT NOT NULL, `patron` TEXT NOT NULL, " +
+                        "`fechaHoraEpochMs` INTEGER NOT NULL, " +
+                        "`totalRepeticiones` INTEGER NOT NULL, " +
+                        "`totalAvisos` INTEGER NOT NULL, " +
+                        "`fotogramasAnalizados` INTEGER NOT NULL, " +
+                        "`versionReglas` INTEGER NOT NULL, " +
+                        "`notaGeneral` TEXT NOT NULL, " +
+                        "`detalleCodificado` TEXT NOT NULL, " +
+                        "`sincronizado` INTEGER NOT NULL, PRIMARY KEY(`id`))"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS " +
+                        "`index_analisis_tecnica_userId_fechaHoraEpochMs` " +
+                        "ON `analisis_tecnica` (`userId`, `fechaHoraEpochMs`)"
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: BaseDeDatosGYM? = null
 
@@ -227,7 +258,8 @@ abstract class BaseDeDatosGYM : RoomDatabase() {
                 )
                     .addMigrations(
                         MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8,
-                        MIGRACION_8_9, MIGRACION_9_10, MIGRACION_10_11
+                        MIGRACION_8_9, MIGRACION_9_10, MIGRACION_10_11,
+                        MIGRACION_11_12
                     )
                     .fallbackToDestructiveMigration()
                     .build()

@@ -147,6 +147,9 @@ dependencies {
     // --- Almacenamiento seguro de sesión: EncryptedSharedPreferences ---
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
 
+    // --- Técnica por vídeo: MediaPipe Pose en el móvil (sin servidor) ---
+    implementation("com.google.mediapipe:tasks-vision:0.10.14")
+
     // --- Procesamiento de PDF (Naturvitia / InBody / Rutinas) ---
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 
@@ -171,3 +174,28 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
+// -----------------------------------------------------------------------------
+// Modelo de Pose Landmarker (técnica por vídeo)
+// -----------------------------------------------------------------------------
+// El modelo oficial ligero (~5,8 MB) no se versiona en el repo: se descarga
+// en tiempo de compilación a assets si no está. Sin red en la compilación la
+// tarea falla en claro; en la app, si el modelo no estuviera, la pantalla de
+// técnica lo dice y no finge ningún análisis.
+val descargarModeloPose = tasks.register("descargarModeloPose") {
+    val destino = layout.projectDirectory.file("src/main/assets/pose_landmarker_lite.task")
+    outputs.file(destino)
+    doLast {
+        val archivo = destino.asFile
+        if (!archivo.exists() || archivo.length() == 0L) {
+            archivo.parentFile.mkdirs()
+            val url = java.net.URI(
+                "https://storage.googleapis.com/mediapipe-models/pose_landmarker/" +
+                    "pose_landmarker_lite/float16/1/pose_landmarker_lite.task"
+            ).toURL()
+            url.openStream().use { entrada ->
+                archivo.outputStream().use { salida -> entrada.copyTo(salida) }
+            }
+        }
+    }
+}
+tasks.named("preBuild").configure { dependsOn(descargarModeloPose) }
