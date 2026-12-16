@@ -16,6 +16,7 @@ import com.gym.app.domain.model.DatosEntrenador
 import com.gym.app.domain.model.RecomendacionEntrenador
 import com.gym.app.domain.model.ResumenSalud
 import com.gym.app.domain.usecase.entrenador.analizarEntrenador
+import com.gym.app.domain.usecase.salud.fusionarResumenesSalud
 import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -71,13 +72,19 @@ class EntrenadorViewModel(
             val medidas = contenedor.repositorioMedidas.observarHistorial().first()
             val tecnica = contenedor.repositorioAnalisisTecnica
                 .observarHistorial().first()
-            val salud = runCatching {
+            val saludHealthConnect = runCatching {
                 if (contenedor.clienteHealthConnect.permisosConcedidos().isEmpty()) {
                     ResumenSalud()
                 } else {
                     contenedor.clienteHealthConnect.leerResumen()
                 }
             }.getOrDefault(ResumenSalud())
+            // Huawei rellena los huecos (reloj Huawei sin puente): sueño y
+            // pasos del entrenador salen de ahí si Health Connect no los trae.
+            val saludHuawei = runCatching {
+                contenedor.clienteHuaweiSalud.leerResumen()
+            }.getOrDefault(ResumenSalud())
+            val salud = fusionarResumenesSalud(saludHealthConnect, saludHuawei)
 
             val datos = DatosEntrenador(
                 hoy = hoy,

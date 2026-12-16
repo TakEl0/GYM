@@ -7,6 +7,7 @@
  */
 package com.gym.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -16,11 +17,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.PreferenciasGYM
 import com.gym.app.presentation.ui.NavegacionGYM
 import com.gym.app.presentation.ui.theme.TemaGYM
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import kotlinx.coroutines.launch
 
 /**
  * @class MainActivity
@@ -40,6 +43,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         PDFBoxResourceLoader.init(applicationContext)
+        procesarCallbackHuawei(intent)
         setContent {
             val preferencias by contenedorDependencias.repositorioPreferencias
                 .observarPreferencias()
@@ -51,6 +55,25 @@ class MainActivity : ComponentActivity() {
                 ) {
                     NavegacionGYM(contenedor = contenedorDependencias)
                 }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        procesarCallbackHuawei(intent)
+    }
+
+    /**
+     * @brief Si el intent es el callback OAuth de Huawei (gym://huawei-oauth),
+     * intercambia el código por tokens y vincula la cuenta.
+     */
+    private fun procesarCallbackHuawei(intent: Intent?) {
+        val uri = intent?.data ?: return
+        if (uri.scheme == "gym" && uri.host == "huawei-oauth") {
+            lifecycleScope.launch {
+                contenedorDependencias.clienteHuaweiSalud.procesarCallback(uri.toString())
             }
         }
     }

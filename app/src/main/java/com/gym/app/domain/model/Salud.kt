@@ -23,6 +23,20 @@ enum class EstadoHealthConnect {
 }
 
 /**
+ * @brief Estado del conector Huawei Health Service Kit.
+ */
+enum class EstadoHuawei {
+    /** Sin App ID/secret en la compilación: falta la aprobación de Huawei. */
+    SIN_CREDENCIALES,
+
+    /** Credenciales presentes pero el usuario aún no vinculó su HUAWEI ID. */
+    SIN_CONECTAR,
+
+    /** Cuenta Huawei vinculada; se pueden leer los datos del reloj. */
+    CONECTADO
+}
+
+/**
  * @brief Resumen de salud para mostrar en inicio y en la pantalla de salud.
  *
  * @property pasosHoy Pasos de hoy, o null sin permiso o sin datos.
@@ -40,11 +54,21 @@ data class ResumenSalud(
     val frecuenciaCardiacaUltima: Long? = null,
     val pesoUltimoKg: Double? = null,
     val entrenamientosSemana: Int? = null,
-    val minutosEntrenamientoSemana: Long? = null
+    val minutosEntrenamientoSemana: Long? = null,
+    /** Calorías activas de hoy (kcal), p. ej. desde Huawei. */
+    val caloriasHoyKcal: Double? = null,
+    /** Distancia de hoy en metros, p. ej. desde Huawei. */
+    val distanciaHoyMetros: Double? = null,
+    /** Última saturación de oxígeno en sangre (%), p. ej. desde Huawei. */
+    val spo2Ultimo: Double? = null,
+    /** Último nivel de estrés (0-100), p. ej. desde Huawei. */
+    val estresUltimo: Double? = null
 ) {
     /** True si no hay ni un solo dato que mostrar. */
     val vacio: Boolean
         get() = pasosHoy == null && minutosSuenoAnoche == null &&
             frecuenciaCardiacaMediaHoy == null && frecuenciaCardiacaUltima == null &&
-            pesoUltimoKg == null && entrenamientosSemana == null
+            pesoUltimoKg == null && entrenamientosSemana == null &&
+            caloriasHoyKcal == null && distanciaHoyMetros == null &&
+            spo2Ultimo == null && estresUltimo == null
 }

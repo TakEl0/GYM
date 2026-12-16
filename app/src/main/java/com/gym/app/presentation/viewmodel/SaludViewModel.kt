@@ -11,9 +11,12 @@ package com.gym.app.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gym.app.data.salud.ClienteHealthConnect
+import com.gym.app.data.salud.ClienteHuaweiSalud
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.EstadoHealthConnect
+import com.gym.app.domain.model.EstadoHuawei
 import com.gym.app.domain.model.ResumenSalud
+import com.gym.app.domain.usecase.salud.fusionarResumenesSalud
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,10 +36,12 @@ data class EstadoSalud(
     val permisosConcedidos: Set<String> = emptySet(),
     val totalPermisos: Int = 0,
     val resumen: ResumenSalud = ResumenSalud(),
-    val cargando: Boolean = false
+    val cargando: Boolean = false,
+    val estadoHuawei: EstadoHuawei = EstadoHuawei.SIN_CREDENCIALES
 ) {
-    /** True si el usuario ya concedió algún permiso de salud. */
-    val conectado: Boolean get() = permisosConcedidos.isNotEmpty()
+    /** True si hay alguna fuente de salud conectada (Health Connect o Huawei). */
+    val conectado: Boolean
+        get() = permisosConcedidos.isNotEmpty() || estadoHuawei == EstadoHuawei.CONECTADO
 }
 
 /**
@@ -44,17 +49,30 @@ data class EstadoSalud(
  * @param cliente Cliente de Health Connect.
  */
 class SaludViewModel(
-    private val cliente: ClienteHealthConnect
+    private val cliente: ClienteHealthConnect,
+    private val clienteHuawei: ClienteHuaweiSalud? = null
 ) : ViewModel() {
 
     /** Constructor desde el contenedor de dependencias. */
-    constructor(contenedor: ContenedorDependencias) : this(contenedor.clienteHealthConnect)
+    constructor(contenedor: ContenedorDependencias) : this(
+        contenedor.clienteHealthConnect,
+        contenedor.clienteHuaweiSalud
+    )
 
     private val _estado = MutableStateFlow(EstadoSalud(totalPermisos = cliente.permisos.size))
     val estado: StateFlow<EstadoSalud> = _estado.asStateFlow()
 
     /** Permisos a pedir en la hoja del sistema. */
     val permisosAPedir: Set<String> get() = cliente.permisos
+
+    /** URL OAuth de HUAWEI ID para abrir en el navegador, o null sin credenciales. */
+    fun urlConectarHuawei(): String? = clienteHuawei?.urlParaConectar()
+
+    /** Desvincula la cuenta Huawei y refresca. */
+    fun desconectarHuawei() {
+        clienteHuawei?.desconectar()
+        refrescar()
+    }
 
     init {
         refrescar()
@@ -68,13 +86,20 @@ class SaludViewModel(
         viewModelScope.launch {
             val estadoHc = cliente.estado()
             val concedidos = cliente.permisosConcedidos()
-            val resumen = if (concedidos.isEmpty()) ResumenSalud() else cliente.leerResumen()
+            val resumenHc = if (concedidos.isEmpty()) ResumenSalud() else cliente.leerResumen()
+            val estadoHuawei = clienteHuawei?.estado() ?: EstadoHuawei.SIN_CREDENCIALES
+            val resumenHuawei = if (estadoHuawei == EstadoHuawei.CONECTADO) {
+                runCatching { clienteHuawei?.leerResumen() }.getOrNull() ?: ResumenSalud()
+            } else {
+                ResumenSalud()
+            }
             _estado.update {
                 it.copy(
                     estadoHealthConnect = estadoHc,
                     permisosConcedidos = concedidos,
-                    resumen = resumen,
-                    cargando = false
+                    resumen = fusionarResumenesSalud(resumenHc, resumenHuawei),
+                    cargando = false,
+                    estadoHuawei = estadoHuawei
                 )
             }
         }

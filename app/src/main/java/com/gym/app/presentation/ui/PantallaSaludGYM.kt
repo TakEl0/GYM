@@ -8,11 +8,10 @@
  * funcionando igual sin él.
  *
  * Huawei, en claro: Huawei Health no sincroniza con Health Connect de forma
- * oficial, así que los datos del reloj Huawei no llegan solos. La vía que
- * funciona hoy es un puente de terceros (p. ej. Health Sync:
- * Huawei Health -> Health Sync -> Health Connect -> GYM); es app de pago
- * tras prueba y la decisión es del usuario. No se promete sincronización
- * directa con Huawei.
+ * oficial, así que GYM trae su propio conector oficial Huawei Health
+ * Service Kit (OAuth HUAWEI ID, solo lectura). Sin credenciales aprobadas
+ * por Huawei la tarjeta lo dice y no finge funcionar; la alternativa de
+ * puente de terceros (Health Sync, de pago tras prueba) sigue explicada.
  */
 package com.gym.app.presentation.ui
 
@@ -47,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.EstadoHealthConnect
+import com.gym.app.domain.model.EstadoHuawei
 import com.gym.app.domain.model.ResumenSalud
 import com.gym.app.domain.usecase.salud.formatearDuracion
 import com.gym.app.domain.usecase.salud.formatearPasos
@@ -130,7 +130,7 @@ fun PantallaSaludGYM(
             }
 
             EstadoHealthConnect.DISPONIBLE -> {
-                if (!estado.conectado) {
+                if (estado.permisosConcedidos.isEmpty()) {
                     TarjetaAvisoSalud(
                         titulo = "Conecta tu salud",
                         texto = "Al conectar, Android te enseñará qué datos pide GYM " +
@@ -168,16 +168,67 @@ fun PantallaSaludGYM(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
-        TarjetaAvisoSalud(
-            titulo = "¿Reloj Huawei? Léelo en claro",
-            texto = "Huawei Health no sincroniza con Health Connect de forma " +
-                "oficial, así que el sueño y los pasos de tu reloj Huawei no " +
-                "llegan solos a GYM. La vía que funciona hoy es un puente de " +
-                "terceros, por ejemplo Health Sync: Huawei Health -> Health " +
-                "Sync -> Health Connect -> GYM. Es una app de pago tras la " +
-                "prueba; instalarla o no es decisión tuya, GYM no la necesita " +
-                "para funcionar."
-        )
+        when (estado.estadoHuawei) {
+            EstadoHuawei.SIN_CREDENCIALES -> TarjetaAvisoSalud(
+                titulo = "Reloj Huawei: conector en preparación",
+                texto = "GYM ya trae el conector oficial Huawei Health Service " +
+                    "Kit para leer pasos, calorías, distancia, pulso, SpO2, " +
+                    "estrés, peso y sueño de tu reloj sin puentes de pago. " +
+                    "Falta la aprobación de Huawei a la solicitud de la app: " +
+                    "en cuanto llegue, aquí aparecerá el botón para vincular " +
+                    "tu cuenta. Mientras tanto, la vía que funciona hoy es un " +
+                    "puente de terceros, por ejemplo Health Sync: Huawei " +
+                    "Health -> Health Sync -> Health Connect -> GYM. Es de " +
+                    "pago tras la prueba y es decisión tuya."
+            )
+
+            EstadoHuawei.SIN_CONECTAR -> {
+                TarjetaAvisoSalud(
+                    titulo = "Conecta tu reloj Huawei",
+                    texto = "Vincula tu cuenta HUAWEI ID y GYM leerá pasos, " +
+                        "calorías, distancia, pulso, SpO2, estrés, peso y " +
+                        "sueño de Huawei Health, solo lectura. En claro: " +
+                        "Huawei solo comparte los datos generados después de " +
+                        "vincular la cuenta, sin historial anterior."
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Button(
+                    onClick = {
+                        viewModel.urlConectarHuawei()?.let { url ->
+                            runCatching {
+                                contexto.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                )
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Vincular cuenta Huawei")
+                }
+            }
+
+            EstadoHuawei.CONECTADO -> {
+                TarjetaAvisoSalud(
+                    titulo = "Huawei conectado",
+                    texto = "Tu reloj Huawei alimenta la tarjeta de salud y al " +
+                        "entrenador IA. Recuerda: solo hay datos desde que " +
+                        "vinculaste la cuenta, Huawei no comparte el historial " +
+                        "anterior."
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                if (estado.permisosConcedidos.isEmpty()) {
+                    TarjetaResumenSalud(estado.resumen)
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+                OutlinedButton(
+                    onClick = { viewModel.desconectarHuawei() },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Desvincular Huawei")
+                }
+            }
+        }
         Spacer(modifier = Modifier.height(12.dp))
         OutlinedButton(onClick = alVolver, modifier = Modifier.fillMaxWidth()) {
             Text("Volver")
@@ -233,6 +284,24 @@ fun TarjetaResumenSalud(resumen: ResumenSalud) {
                 FilaDatoSalud(
                     "Peso",
                     resumen.pesoUltimoKg?.let { "%.1f kg".format(it) }
+                )
+                FilaDatoSalud(
+                    "Calorías activas hoy",
+                    resumen.caloriasHoyKcal?.let { "%.0f kcal".format(it) }
+                )
+                FilaDatoSalud(
+                    "Distancia hoy",
+                    resumen.distanciaHoyMetros?.let {
+                        if (it >= 1000) "%.2f km".format(it / 1000) else "%.0f m".format(it)
+                    }
+                )
+                FilaDatoSalud(
+                    "SpO2",
+                    resumen.spo2Ultimo?.let { "%.0f %%".format(it) }
+                )
+                FilaDatoSalud(
+                    "Estrés",
+                    resumen.estresUltimo?.let { "%.0f / 100".format(it) }
                 )
                 FilaDatoSalud(
                     "Entrenamientos (7 días)",

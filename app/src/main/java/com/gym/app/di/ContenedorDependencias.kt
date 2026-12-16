@@ -10,6 +10,7 @@ package com.gym.app.di
 import android.content.Context
 import com.gym.app.data.remote.ClienteSupabase
 import com.gym.app.data.salud.ClienteHealthConnect
+import com.gym.app.data.salud.ClienteHuaweiSalud
 import com.gym.app.data.repository.RepositorioAdherenciaRoom
 import com.gym.app.data.repository.RepositorioAguaRoom
 import com.gym.app.data.repository.RepositorioAnalisisTecnicaRoom
@@ -154,6 +155,15 @@ class ContenedorDependencias(private val context: Context) {
      */
     val clienteHealthConnect: ClienteHealthConnect by lazy {
         ClienteHealthConnect(context)
+    }
+
+    /**
+     * Conector Huawei Health Service Kit: lectura del reloj Huawei vía OAuth
+     * HUAWEI ID. Sin credenciales en local.properties declara que falta la
+     * aprobación de Huawei y no finge funcionar.
+     */
+    val clienteHuaweiSalud: ClienteHuaweiSalud by lazy {
+        ClienteHuaweiSalud(context)
     }
 
     /**

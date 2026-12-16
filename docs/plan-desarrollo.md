@@ -320,6 +320,19 @@ Huawei Health no sincroniza con Health Connect de forma oficial. Vías:
    entrenamientos, pero exige registro de desarrollador, revisión manual de
    Huawei y límites iniciales de usuarios. Se valora en la Fase 3-4 si hay
    usuarios Huawei que lo justifiquen.
+   (Adelantado el 2026-12-16 a petición de Manu: «Seguro que se puede
+   desarrollar alguna app o algun conector para conectarlo nosotros» y «Sí,
+   prepárame la solicitud a Huawei y el conector». Conector construido:
+   OAuth HUAWEI ID con scopes de solo lectura (pasos, calorías, distancia,
+   pulso, SpO2, estrés, peso, sueño), lectura REST de la nube de Huawei,
+   tokens cifrados en el móvil, datos integrados en la tarjeta de salud y
+   en el entrenador IA fusionados con Health Connect sin duplicar.
+   Credenciales solo en local.properties; sin ellas la pantalla explica que
+   falta la aprobación de Huawei y no finge funcionar. Solicitud preparada
+   paso a paso en docs/huawei-health-service-kit.md: Manu solo acepta la
+   verificación de identidad; revisión ~10 días hábiles, prueba hasta 100
+   usuarios, nivel básico para particulares. En claro: Huawei solo comparte
+   datos generados tras vincular la cuenta.)
 3. Importación manual/exportación de datos como último recurso.
 
 ### Otras marcas

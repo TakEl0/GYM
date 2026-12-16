@@ -21,6 +21,14 @@ val supabaseUrl: String = propiedadesLocales.getProperty("SUPABASE_URL") ?: ""
 // Clave pública anónima (anon key) del proyecto Supabase.
 val supabaseAnonKey: String = propiedadesLocales.getProperty("SUPABASE_ANON_KEY") ?: ""
 
+// Credenciales de Huawei Health Service Kit (App ID y App secret de la
+// consola de desarrollador de Huawei). Nunca en el repo: solo local.properties.
+// Sin ellas, la pantalla de salud explica que falta la aprobación de Huawei.
+val huaweiAppId: String = propiedadesLocales.getProperty("HUAWEI_APP_ID") ?: ""
+val huaweiAppSecret: String = propiedadesLocales.getProperty("HUAWEI_APP_SECRET") ?: ""
+val huaweiRedirectUri: String =
+    propiedadesLocales.getProperty("HUAWEI_REDIRECT_URI") ?: "gym://huawei-oauth"
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -49,6 +57,9 @@ android {
         // muestra el estado "configuración pendiente" en lugar de fallar.
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKey\"")
+        buildConfigField("String", "HUAWEI_APP_ID", "\"$huaweiAppId\"")
+        buildConfigField("String", "HUAWEI_APP_SECRET", "\"$huaweiAppSecret\"")
+        buildConfigField("String", "HUAWEI_REDIRECT_URI", "\"$huaweiRedirectUri\"")
 
         vectorDrawables {
             useSupportLibrary = true
