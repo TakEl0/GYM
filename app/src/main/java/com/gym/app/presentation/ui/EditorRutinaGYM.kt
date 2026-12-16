@@ -56,9 +56,6 @@ import androidx.compose.ui.unit.dp
 import com.gym.app.domain.model.BloqueRutina
 import com.gym.app.domain.model.Ejercicio
 import com.gym.app.domain.model.Rutina
-import com.gym.app.presentation.ui.theme.AzulPrimario
-import com.gym.app.presentation.ui.theme.AzulSecundario
-import com.gym.app.presentation.ui.theme.SuperficieElevada
 import java.util.UUID
 
 /** Días de la semana del editor (1 = lunes ... 7 = domingo) con su letra. */
@@ -298,14 +295,14 @@ fun DialogoEditorRutina(
                     )
                 },
                 enabled = !guardando,
-                colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario)
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
-                Text("Guardar rutina", color = Color.White)
+                Text("Guardar rutina", color = MaterialTheme.colorScheme.onPrimary)
             }
         },
         dismissButton = {
             TextButton(onClick = onCancelar) {
-                Text("Cancelar", color = AzulSecundario)
+                Text("Cancelar", color = MaterialTheme.colorScheme.secondary)
             }
         }
     )
@@ -337,7 +334,7 @@ private fun TarjetaBloqueEditable(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieElevada)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             if (creandoEjercicio) {
@@ -374,15 +371,15 @@ private fun TarjetaBloqueEditable(
                         },
                         enabled = nombreNuevo.isNotBlank(),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = AzulPrimario
+                            containerColor = MaterialTheme.colorScheme.primary
                         ),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Crear y elegir", color = Color.White)
+                        Text("Crear y elegir", color = MaterialTheme.colorScheme.onPrimary)
                     }
                     if (ejercicios.isNotEmpty()) {
                         TextButton(onClick = { creandoEjercicio = false }) {
-                            Text("Elegir del catálogo", color = AzulSecundario)
+                            Text("Elegir del catálogo", color = MaterialTheme.colorScheme.secondary)
                         }
                     }
                 }

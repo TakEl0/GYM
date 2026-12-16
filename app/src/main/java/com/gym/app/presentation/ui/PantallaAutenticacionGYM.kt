@@ -56,12 +56,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gym.app.di.ContenedorDependencias
-import com.gym.app.presentation.ui.theme.AzulPrimario
-import com.gym.app.presentation.ui.theme.AzulSecundario
-import com.gym.app.presentation.ui.theme.BlancoAzulado
-import com.gym.app.presentation.ui.theme.GrisAzulado
-import com.gym.app.presentation.ui.theme.SuperficieElevada
-import com.gym.app.presentation.ui.theme.SuperficieOscura
 import com.gym.app.presentation.viewmodel.AutenticacionViewModel
 import com.gym.app.presentation.viewmodel.EstadoAutenticacion
 import com.gym.app.presentation.viewmodel.ModoAutenticacion
@@ -128,13 +122,13 @@ private fun CabeceraMarca() {
     Box(
         modifier = Modifier
             .size(72.dp)
-            .background(AzulPrimario, RoundedCornerShape(20.dp)),
+            .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(20.dp)),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = Icons.Filled.FitnessCenter,
             contentDescription = "Logotipo de GYM",
-            tint = Color.White,
+            tint = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.size(36.dp)
         )
     }
@@ -164,8 +158,8 @@ private fun SelectorModo(
 ) {
     TabRow(
         selectedTabIndex = indiceDelModo(modoActual),
-        containerColor = SuperficieOscura,
-        contentColor = AzulPrimario
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.primary
     ) {
         Tab(
             selected = modoActual == ModoAutenticacion.INICIAR_SESION,
@@ -222,7 +216,7 @@ private fun FormularioAutenticacion(
             Icon(
                 imageVector = Icons.Filled.AlternateEmail,
                 contentDescription = null,
-                tint = AzulSecundario
+                tint = MaterialTheme.colorScheme.secondary
             )
         },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
@@ -245,7 +239,7 @@ private fun FormularioAutenticacion(
                 Icon(
                     imageVector = Icons.Filled.Person,
                     contentDescription = null,
-                    tint = AzulSecundario
+                    tint = MaterialTheme.colorScheme.secondary
                 )
             },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
@@ -287,7 +281,7 @@ private fun FormularioAutenticacion(
                     } else {
                         "Mostrar contraseña"
                     },
-                    tint = AzulSecundario
+                    tint = MaterialTheme.colorScheme.secondary
                 )
             }
         },
@@ -295,7 +289,7 @@ private fun FormularioAutenticacion(
             Icon(
                 imageVector = Icons.Filled.Lock,
                 contentDescription = null,
-                tint = AzulSecundario
+                tint = MaterialTheme.colorScheme.secondary
             )
         },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -318,7 +312,7 @@ private fun FormularioAutenticacion(
         Text(
             text = "Operación completada correctamente.",
             style = MaterialTheme.typography.bodyMedium,
-            color = AzulSecundario,
+            color = MaterialTheme.colorScheme.secondary,
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(modifier = Modifier.height(12.dp))
@@ -331,20 +325,20 @@ private fun FormularioAutenticacion(
         modifier = Modifier
             .fillMaxWidth()
             .height(52.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario),
+        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
         shape = RoundedCornerShape(12.dp)
     ) {
         if (estado.cargando) {
             CircularProgressIndicator(
                 modifier = Modifier.size(22.dp),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onPrimary,
                 strokeWidth = 2.5.dp
             )
         } else {
             Text(
                 text = if (esRegistro) "Registrarme" else "Iniciar sesión",
                 style = MaterialTheme.typography.titleMedium,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onPrimary,
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -360,13 +354,13 @@ private fun FormularioAutenticacion(
 @Composable
 private fun coloresCampoTexto(): androidx.compose.material3.TextFieldColors =
     OutlinedTextFieldDefaults.colors(
-        focusedTextColor = BlancoAzulado,
-        unfocusedTextColor = BlancoAzulado,
-        focusedBorderColor = AzulPrimario,
-        unfocusedBorderColor = SuperficieElevada,
-        focusedLabelColor = AzulSecundario,
-        unfocusedLabelColor = GrisAzulado,
-        cursorColor = AzulPrimario,
-        focusedContainerColor = SuperficieOscura,
-        unfocusedContainerColor = SuperficieOscura
+        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+        focusedBorderColor = MaterialTheme.colorScheme.primary,
+        unfocusedBorderColor = MaterialTheme.colorScheme.surfaceVariant,
+        focusedLabelColor = MaterialTheme.colorScheme.secondary,
+        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        cursorColor = MaterialTheme.colorScheme.primary,
+        focusedContainerColor = MaterialTheme.colorScheme.surface,
+        unfocusedContainerColor = MaterialTheme.colorScheme.surface
     )

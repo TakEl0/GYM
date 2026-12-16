@@ -21,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.gym.app.presentation.ui.theme.AzulPrimario
 
 /**
  * @brief Pantalla de carga simple de la aplicación.
@@ -39,7 +38,7 @@ fun PantallaCargandoGYM() {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             CircularProgressIndicator(
                 modifier = Modifier.size(56.dp),
-                color = AzulPrimario,
+                color = MaterialTheme.colorScheme.primary,
                 strokeWidth = 4.dp
             )
             Spacer(modifier = Modifier.height(16.dp))

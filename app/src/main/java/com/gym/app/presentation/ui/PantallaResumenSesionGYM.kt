@@ -37,10 +37,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gym.app.domain.usecase.entrenamiento.EjercicioUnRM
 import com.gym.app.domain.usecase.entrenamiento.ResumenSesion
-import com.gym.app.presentation.ui.theme.AzulPrimario
-import com.gym.app.presentation.ui.theme.AzulSecundario
-import com.gym.app.presentation.ui.theme.CianAcento
-import com.gym.app.presentation.ui.theme.SuperficieOscura
 import kotlin.math.roundToInt
 
 /**
@@ -71,7 +67,7 @@ fun PantallaResumenSesionGYM(
         Icon(
             imageVector = Icons.Filled.CheckCircle,
             contentDescription = "Sesión completada",
-            tint = CianAcento,
+            tint = MaterialTheme.colorScheme.tertiary,
             modifier = Modifier.size(56.dp)
         )
         Spacer(modifier = Modifier.height(12.dp))
@@ -85,7 +81,7 @@ fun PantallaResumenSesionGYM(
         Text(
             text = "Duración: ${formatearDuracion(duracionMinutos)}",
             style = MaterialTheme.typography.bodyMedium,
-            color = AzulSecundario
+            color = MaterialTheme.colorScheme.secondary
         )
 
         Spacer(modifier = Modifier.height(20.dp))
@@ -136,7 +132,7 @@ fun PantallaResumenSesionGYM(
         Spacer(modifier = Modifier.height(24.dp))
         Button(
             onClick = alVolver,
-            colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario),
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier
                 .fillMaxWidth()
@@ -145,11 +141,11 @@ fun PantallaResumenSesionGYM(
             Icon(
                 imageVector = Icons.Filled.FitnessCenter,
                 contentDescription = null,
-                tint = Color.White,
+                tint = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.size(8.dp))
-            Text("Volver a rutinas", color = Color.White, fontWeight = FontWeight.SemiBold)
+            Text("Volver a rutinas", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -170,7 +166,7 @@ private fun TarjetaEstadisticaResumen(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
@@ -182,7 +178,7 @@ private fun TarjetaEstadisticaResumen(
             Text(
                 text = valor,
                 style = MaterialTheme.typography.titleLarge,
-                color = CianAcento,
+                color = MaterialTheme.colorScheme.tertiary,
                 fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.height(2.dp))
@@ -205,7 +201,7 @@ private fun FilaEjercicioUnRM(ejercicio: EjercicioUnRM) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Row(
             modifier = Modifier
@@ -226,7 +222,7 @@ private fun FilaEjercicioUnRM(ejercicio: EjercicioUnRM) {
                     text = "${formatearKg(ejercicio.mejorSeriePesoKg)} kg × " +
                         "${ejercicio.mejorSerieReps} → 1RM ≈ ${formatearKg(ejercicio.estimacionUnRM)} kg",
                     style = MaterialTheme.typography.labelMedium,
-                    color = CianAcento
+                    color = MaterialTheme.colorScheme.tertiary
                 )
                 if (ejercicio.esRecordPeso) {
                     Text(
@@ -235,7 +231,7 @@ private fun FilaEjercicioUnRM(ejercicio: EjercicioUnRM) {
                                 " (antes ${formatearKg(it)} kg)"
                             } ?: ""),
                         style = MaterialTheme.typography.labelSmall,
-                        color = AzulSecundario,
+                        color = MaterialTheme.colorScheme.secondary,
                         fontWeight = FontWeight.Bold
                     )
                 }

@@ -53,11 +53,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.ItemListaCompra
 import com.gym.app.domain.model.ListaCompra
-import com.gym.app.presentation.ui.theme.AzulPrimario
-import com.gym.app.presentation.ui.theme.AzulSecundario
-import com.gym.app.presentation.ui.theme.CianAcento
-import com.gym.app.presentation.ui.theme.SuperficieElevada
-import com.gym.app.presentation.ui.theme.SuperficieOscura
 import com.gym.app.domain.usecase.compra.FormatearListaCompraTexto
 import com.gym.app.presentation.viewmodel.ListaCompraViewModel
 import java.time.format.DateTimeFormatter
@@ -98,13 +93,13 @@ fun PantallaListaCompraGYM(contenedor: ContenedorDependencias) {
         floatingActionButton = {
             FloatingActionButton(
                 onClick = viewModel::generarListaSemanal,
-                containerColor = AzulPrimario,
-                contentColor = Color.White
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
                 if (estado.generando) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(24.dp),
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         strokeWidth = 2.5.dp
                     )
                 } else {
@@ -189,7 +184,7 @@ private fun EstadoVacioLista() {
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(
             modifier = Modifier
@@ -200,13 +195,13 @@ private fun EstadoVacioLista() {
             Box(
                 modifier = Modifier
                     .size(56.dp)
-                    .background(SuperficieElevada, CircleShape),
+                    .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Filled.ShoppingCart,
                     contentDescription = null,
-                    tint = AzulPrimario,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(28.dp)
                 )
             }
@@ -239,7 +234,7 @@ private fun CabeceraSemana(lista: ListaCompra) {
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Row(
             modifier = Modifier
@@ -265,7 +260,7 @@ private fun CabeceraSemana(lista: ListaCompra) {
                 Text(
                     text = "${lista.items.size - lista.totalItemsPendientes}/${lista.items.size}",
                     style = MaterialTheme.typography.titleLarge,
-                    color = CianAcento,
+                    color = MaterialTheme.colorScheme.tertiary,
                     fontWeight = FontWeight.Bold
                 )
                 val contexto = LocalContext.current
@@ -282,7 +277,7 @@ private fun CabeceraSemana(lista: ListaCompra) {
                     Icon(
                         imageVector = Icons.Filled.Share,
                         contentDescription = "Compartir lista de la compra",
-                        tint = CianAcento
+                        tint = MaterialTheme.colorScheme.tertiary
                     )
                 }
             }
@@ -335,7 +330,7 @@ private fun EncabezadoSupermercado(nombre: String) {
         Box(
             modifier = Modifier
                 .size(6.dp)
-                .background(AzulPrimario, CircleShape)
+                .background(MaterialTheme.colorScheme.primary, CircleShape)
         )
         Spacer(modifier = Modifier.size(8.dp))
         Text(
@@ -364,7 +359,7 @@ private fun FilaItemCompra(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Row(
             modifier = Modifier
@@ -376,8 +371,8 @@ private fun FilaItemCompra(
                 checked = item.comprado,
                 onCheckedChange = { comprado -> onMarcar(listaId, item.id, comprado) },
                 colors = CheckboxDefaults.colors(
-                    checkedColor = CianAcento,
-                    uncheckedColor = AzulSecundario
+                    checkedColor = MaterialTheme.colorScheme.tertiary,
+                    uncheckedColor = MaterialTheme.colorScheme.secondary
                 )
             )
             Column(modifier = Modifier.weight(1f)) {
@@ -402,7 +397,7 @@ private fun FilaItemCompra(
                 Icon(
                     imageVector = Icons.Filled.CheckCircle,
                     contentDescription = "Comprado",
-                    tint = CianAcento,
+                    tint = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.size(20.dp)
                 )
             }

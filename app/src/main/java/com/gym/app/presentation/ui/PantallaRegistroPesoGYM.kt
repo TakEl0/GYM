@@ -56,13 +56,6 @@ import com.gym.app.domain.model.RegistroMedidas
 import com.gym.app.domain.model.RegistroPeso
 import com.gym.app.domain.model.cambioMedida
 import com.gym.app.domain.model.TendenciaPeso
-import com.gym.app.presentation.ui.theme.AzulPrimario
-import com.gym.app.presentation.ui.theme.AzulSecundario
-import com.gym.app.presentation.ui.theme.BlancoAzulado
-import com.gym.app.presentation.ui.theme.CianAcento
-import com.gym.app.presentation.ui.theme.GrisAzulado
-import com.gym.app.presentation.ui.theme.SuperficieElevada
-import com.gym.app.presentation.ui.theme.SuperficieOscura
 import com.gym.app.presentation.viewmodel.RegistroPesoViewModel
 
 /**
@@ -120,7 +113,7 @@ fun PantallaRegistroPesoGYM(contenedor: ContenedorDependencias) {
                 Text(
                     text = mensaje,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = CianAcento
+                    color = MaterialTheme.colorScheme.tertiary
                 )
             }
             estado.error?.let { error ->
@@ -168,7 +161,7 @@ private fun TarjetaPesoActual(ultimoRegistro: RegistroPeso?) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Row(
             modifier = Modifier
@@ -179,13 +172,13 @@ private fun TarjetaPesoActual(ultimoRegistro: RegistroPeso?) {
             Box(
                 modifier = Modifier
                     .size(52.dp)
-                    .background(AzulPrimario, CircleShape),
+                    .background(MaterialTheme.colorScheme.primary, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Filled.MonitorWeight,
                     contentDescription = "Peso actual",
-                    tint = Color.White,
+                    tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(26.dp)
                 )
             }
@@ -230,7 +223,7 @@ private fun TarjetaNuevoRegistro(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
@@ -267,19 +260,19 @@ private fun TarjetaNuevoRegistro(
             Button(
                 onClick = onGuardar,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Icon(
                     imageVector = Icons.Filled.Add,
                     contentDescription = null,
-                    tint = Color.White
+                    tint = MaterialTheme.colorScheme.onPrimary
                 )
                 Spacer(modifier = Modifier.size(8.dp))
                 Text(
                     text = "Guardar registro",
                     style = MaterialTheme.typography.titleMedium,
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onPrimary,
                     fontWeight = FontWeight.SemiBold
                 )
             }
@@ -295,13 +288,13 @@ private fun TarjetaNuevoRegistro(
 @Composable
 private fun coloresCampoTexto(): androidx.compose.material3.TextFieldColors =
     OutlinedTextFieldDefaults.colors(
-        focusedTextColor = BlancoAzulado,
-        unfocusedTextColor = BlancoAzulado,
-        focusedBorderColor = AzulPrimario,
-        unfocusedBorderColor = SuperficieElevada,
-        focusedLabelColor = AzulSecundario,
-        unfocusedLabelColor = GrisAzulado,
-        cursorColor = AzulPrimario
+        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+        focusedBorderColor = MaterialTheme.colorScheme.primary,
+        unfocusedBorderColor = MaterialTheme.colorScheme.surfaceVariant,
+        focusedLabelColor = MaterialTheme.colorScheme.secondary,
+        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        cursorColor = MaterialTheme.colorScheme.primary
     )
 
 /**
@@ -315,10 +308,11 @@ private fun ListaHistorial(
     formatearFecha: (java.time.LocalDate) -> String
 ) {
     if (historial.isEmpty()) {
-        Text(
-            text = "Aún no hay registros de peso.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        EstadoVacioGYM(
+            icono = Icons.Filled.MonitorWeight,
+            titulo = "Aún no hay registros de peso",
+            mensaje = "Apunta tu peso de hoy arriba y aquí verás tu evolución " +
+                "con gráfica y tendencia."
         )
         return
     }
@@ -342,7 +336,7 @@ private fun FilaHistorial(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Row(
             modifier = Modifier
@@ -369,14 +363,14 @@ private fun FilaHistorial(
                     Icon(
                         imageVector = Icons.Filled.TrendingUp,
                         contentDescription = "Grasa corporal",
-                        tint = AzulSecundario,
+                        tint = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.size(4.dp))
                     Text(
                         text = "$grasa% grasa",
                         style = MaterialTheme.typography.labelMedium,
-                        color = AzulSecundario
+                        color = MaterialTheme.colorScheme.secondary
                     )
                 }
             }
@@ -399,7 +393,7 @@ private fun TarjetaTendenciaPeso(tendencia: TendenciaPeso) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
@@ -472,8 +466,8 @@ private fun TarjetaTendenciaPeso(tendencia: TendenciaPeso) {
 @Composable
 private fun GraficaPeso(tendencia: TendenciaPeso) {
     val registros = tendencia.registros
-    val colorLinea = CianAcento
-    val colorRejilla = SuperficieElevada
+    val colorLinea = MaterialTheme.colorScheme.tertiary
+    val colorRejilla = MaterialTheme.colorScheme.surfaceVariant
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
@@ -542,7 +536,7 @@ private fun GraficaPeso(tendencia: TendenciaPeso) {
 private fun DatoTendencia(etiqueta: String, valor: String, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .background(SuperficieElevada, RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
             .padding(vertical = 10.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -599,13 +593,13 @@ private fun TarjetaMedidas(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = "Medidas corporales (cm)",
                 style = MaterialTheme.typography.titleMedium,
-                color = BlancoAzulado,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.SemiBold
             )
             Spacer(modifier = Modifier.height(12.dp))
@@ -645,19 +639,19 @@ private fun TarjetaMedidas(
                         ultimo.caderaCm?.let { "cadera ${formatearCm(it)}" }
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = GrisAzulado
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 cambioMedida(historial) { it.cinturaCm }?.let { cambio ->
                     Text(
                         text = "Cambio de cintura: ${formatearCambioCm(cambio)}",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = CianAcento
+                        color = MaterialTheme.colorScheme.tertiary
                     )
                 }
                 Text(
                     text = "${historial.size} controles guardados",
                     style = MaterialTheme.typography.bodySmall,
-                    color = GrisAzulado
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

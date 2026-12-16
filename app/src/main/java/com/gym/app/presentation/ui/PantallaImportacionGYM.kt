@@ -61,11 +61,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.usecase.importacion.ResultadoImportacionRutina
-import com.gym.app.presentation.ui.theme.AzulPrimario
-import com.gym.app.presentation.ui.theme.AzulSecundario
-import com.gym.app.presentation.ui.theme.CianAcento
-import com.gym.app.presentation.ui.theme.SuperficieElevada
-import com.gym.app.presentation.ui.theme.SuperficieOscura
 import com.gym.app.presentation.viewmodel.ImportacionViewModel
 import com.gym.app.presentation.viewmodel.TipoDocumentoNaturvitia
 
@@ -207,20 +202,20 @@ private fun TarjetaSeleccionDocumento(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .background(SuperficieElevada, RoundedCornerShape(12.dp)),
+                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Description,
                         contentDescription = null,
-                        tint = if (uriSeleccionada != null) CianAcento else AzulSecundario,
+                        tint = if (uriSeleccionada != null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -239,7 +234,7 @@ private fun TarjetaSeleccionDocumento(
                             "Ningún PDF seleccionado"
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (uriSeleccionada != null) CianAcento
+                        color = if (uriSeleccionada != null) MaterialTheme.colorScheme.tertiary
                         else MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -258,25 +253,25 @@ private fun TarjetaSeleccionDocumento(
                     Spacer(modifier = Modifier.size(8.dp))
                     Button(
                         onClick = onSeleccionar,
-                        colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario)
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                     ) {
                         Icon(
                             imageVector = Icons.Filled.InsertDriveFile,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.size(6.dp))
-                        Text("Cambiar archivo", color = Color.White)
+                        Text("Cambiar archivo", color = MaterialTheme.colorScheme.onPrimary)
                     }
                 }
             } else {
                 Button(
                     onClick = onSeleccionar,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario)
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
-                    Text("Seleccionar PDF", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text("Seleccionar PDF", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -301,33 +296,33 @@ private fun BotonImportar(
         modifier = Modifier
             .fillMaxWidth()
             .height(52.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario),
+        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
         shape = RoundedCornerShape(12.dp)
     ) {
         if (importando) {
             CircularProgressIndicator(
                 modifier = Modifier.size(22.dp),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onPrimary,
                 strokeWidth = 2.5.dp
             )
             Spacer(modifier = Modifier.size(8.dp))
             Text(
                 text = "Procesando documentos…",
                 style = MaterialTheme.typography.titleMedium,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onPrimary,
                 fontWeight = FontWeight.SemiBold
             )
         } else {
             Icon(
                 imageVector = Icons.Filled.CheckCircle,
                 contentDescription = null,
-                tint = Color.White
+                tint = MaterialTheme.colorScheme.onPrimary
             )
             Spacer(modifier = Modifier.size(8.dp))
             Text(
                 text = "Importar documentos",
                 style = MaterialTheme.typography.titleMedium,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onPrimary,
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -365,20 +360,20 @@ private fun TarjetaResultadoRutina(resultado: ResultadoImportacionRutina) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .background(SuperficieElevada, RoundedCornerShape(12.dp)),
+                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Filled.CheckCircle,
                         contentDescription = null,
-                        tint = CianAcento,
+                        tint = MaterialTheme.colorScheme.tertiary,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -424,7 +419,7 @@ private fun SeccionEjerciciosSinMapear(ejercicios: List<String>) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(SuperficieElevada, RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
             .padding(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -477,7 +472,7 @@ private fun TarjetaAvisoRutina(aviso: String) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Row(
             modifier = Modifier.padding(16.dp),

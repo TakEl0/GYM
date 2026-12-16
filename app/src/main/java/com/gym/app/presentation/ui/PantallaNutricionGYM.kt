@@ -63,11 +63,6 @@ import com.gym.app.domain.model.PlanComida
 import com.gym.app.domain.model.ResumenNutricional
 import com.gym.app.domain.model.ResumenSemanalAdherencia
 import com.gym.app.domain.model.Toma
-import com.gym.app.presentation.ui.theme.AzulPrimario
-import com.gym.app.presentation.ui.theme.AzulSecundario
-import com.gym.app.presentation.ui.theme.CianAcento
-import com.gym.app.presentation.ui.theme.SuperficieElevada
-import com.gym.app.presentation.ui.theme.SuperficieOscura
 import com.gym.app.presentation.viewmodel.NutricionViewModel
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -131,7 +126,7 @@ fun PantallaNutricionGYM(
                 Text(
                     text = mensaje,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = AzulSecundario
+                    color = MaterialTheme.colorScheme.secondary
                 )
             }
             if (estado.borradoresDietaImportada.isNotEmpty()) {
@@ -260,7 +255,7 @@ private fun RevisionDietaImportada(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieElevada)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
@@ -279,7 +274,7 @@ private fun RevisionDietaImportada(
                 Text(
                     text = dia.nombre,
                     style = MaterialTheme.typography.titleSmall,
-                    color = AzulSecundario,
+                    color = MaterialTheme.colorScheme.secondary,
                     fontWeight = FontWeight.SemiBold
                 )
                 dia.tomas.forEachIndexed { indiceToma, toma ->
@@ -371,7 +366,7 @@ private fun CabeceraNutricion() {
         Text(
             text = formatearFechaNutricion(LocalDate.now()),
             style = MaterialTheme.typography.labelMedium,
-            color = AzulSecundario
+            color = MaterialTheme.colorScheme.secondary
         )
     }
 }
@@ -385,7 +380,7 @@ private fun EstadoVacioPlan(onImportarDieta: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(
             modifier = Modifier
@@ -396,13 +391,13 @@ private fun EstadoVacioPlan(onImportarDieta: () -> Unit) {
             Box(
                 modifier = Modifier
                     .size(56.dp)
-                    .background(SuperficieElevada, CircleShape),
+                    .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Filled.RestaurantMenu,
                     contentDescription = null,
-                    tint = AzulPrimario,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(28.dp)
                 )
             }
@@ -423,13 +418,13 @@ private fun EstadoVacioPlan(onImportarDieta: () -> Unit) {
             Button(
                 onClick = onImportarDieta,
                 colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                    containerColor = AzulPrimario
+                    containerColor = MaterialTheme.colorScheme.primary
                 ),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Text(
                     text = "Importar dieta",
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onPrimary,
                     fontWeight = FontWeight.SemiBold
                 )
             }
@@ -447,13 +442,13 @@ private fun CabeceraObjetivosDia(plan: PlanComida, resumen: ResumenNutricional?)
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Text(
                 text = plan.nombre,
                 style = MaterialTheme.typography.labelMedium,
-                color = AzulSecundario
+                color = MaterialTheme.colorScheme.secondary
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
@@ -506,7 +501,7 @@ private fun DatoObjetivo(
 ) {
     Column(
         modifier = modificador
-            .background(SuperficieElevada, RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
             .padding(12.dp)
     ) {
         Text(
@@ -524,7 +519,7 @@ private fun DatoObjetivo(
         Text(
             text = unidad,
             style = MaterialTheme.typography.labelSmall,
-            color = AzulSecundario
+            color = MaterialTheme.colorScheme.secondary
         )
     }
 }
@@ -548,7 +543,7 @@ private fun TarjetaToma(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -574,14 +569,14 @@ private fun TarjetaToma(
                         Icon(
                             imageVector = Icons.Filled.CheckCircle,
                             contentDescription = "Ingesta consumida",
-                            tint = CianAcento,
+                            tint = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.size(4.dp))
                         Text(
                             text = "Consumida",
                             style = MaterialTheme.typography.labelSmall,
-                            color = CianAcento
+                            color = MaterialTheme.colorScheme.tertiary
                         )
                     }
                 }
@@ -622,7 +617,7 @@ private fun TarjetaTomaFija(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
@@ -725,7 +720,7 @@ private fun FilaIngrediente(ingrediente: IngredienteToma) {
         Box(
             modifier = Modifier
                 .size(8.dp)
-                .background(AzulSecundario, CircleShape)
+                .background(MaterialTheme.colorScheme.secondary, CircleShape)
         )
         Spacer(modifier = Modifier.size(10.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -743,7 +738,7 @@ private fun FilaIngrediente(ingrediente: IngredienteToma) {
         Text(
             text = "${redondear1(ingrediente.cantidadGramos)} g",
             style = MaterialTheme.typography.bodyMedium,
-            color = AzulSecundario,
+            color = MaterialTheme.colorScheme.secondary,
             fontWeight = FontWeight.Medium
         )
     }
@@ -758,7 +753,7 @@ private fun SeccionProgresoMacros(resumen: ResumenNutricional) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
@@ -773,7 +768,7 @@ private fun SeccionProgresoMacros(resumen: ResumenNutricional) {
                 consumido = resumen.kcalConsumidas,
                 objetivo = resumen.kcalObjetivo,
                 unidad = "kcal",
-                colorBarra = AzulPrimario
+                colorBarra = MaterialTheme.colorScheme.primary
             )
             Spacer(modifier = Modifier.height(10.dp))
             BarraMacro(
@@ -781,7 +776,7 @@ private fun SeccionProgresoMacros(resumen: ResumenNutricional) {
                 consumido = resumen.proteinasConsumidasG,
                 objetivo = resumen.proteinasObjetivoG,
                 unidad = "g",
-                colorBarra = CianAcento
+                colorBarra = MaterialTheme.colorScheme.tertiary
             )
             Spacer(modifier = Modifier.height(10.dp))
             BarraMacro(
@@ -789,7 +784,7 @@ private fun SeccionProgresoMacros(resumen: ResumenNutricional) {
                 consumido = resumen.carbohidratosConsumidosG,
                 objetivo = resumen.carbohidratosObjetivoG,
                 unidad = "g",
-                colorBarra = AzulSecundario
+                colorBarra = MaterialTheme.colorScheme.secondary
             )
             Spacer(modifier = Modifier.height(10.dp))
             BarraMacro(
@@ -842,7 +837,7 @@ private fun BarraMacro(
                 .fillMaxWidth()
                 .height(8.dp),
             color = colorBarra,
-            trackColor = SuperficieElevada
+            trackColor = MaterialTheme.colorScheme.surfaceVariant
         )
     }
 }
@@ -861,27 +856,27 @@ private fun BotonRebalanceo(rebalanceando: Boolean, onClick: () -> Unit) {
             .fillMaxWidth()
             .height(52.dp),
         colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-            containerColor = AzulPrimario
+            containerColor = MaterialTheme.colorScheme.primary
         ),
         shape = RoundedCornerShape(12.dp)
     ) {
         if (rebalanceando) {
             CircularProgressIndicator(
                 modifier = Modifier.size(22.dp),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onPrimary,
                 strokeWidth = 2.5.dp
             )
         } else {
             Icon(
                 imageVector = Icons.Filled.Refresh,
                 contentDescription = null,
-                tint = Color.White
+                tint = MaterialTheme.colorScheme.onPrimary
             )
             Spacer(modifier = Modifier.size(8.dp))
             Text(
                 text = "Rebalancear comidas pendientes",
                 style = MaterialTheme.typography.titleMedium,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onPrimary,
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -898,7 +893,7 @@ private fun ResultadosRebalanceo(ajustes: List<AjusteToma>, onCerrar: () -> Unit
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieElevada)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -913,7 +908,7 @@ private fun ResultadosRebalanceo(ajustes: List<AjusteToma>, onCerrar: () -> Unit
                     fontWeight = FontWeight.SemiBold
                 )
                 androidx.compose.material3.TextButton(onClick = onCerrar) {
-                    Text("Cerrar", color = AzulSecundario)
+                    Text("Cerrar", color = MaterialTheme.colorScheme.secondary)
                 }
             }
             ajustes.forEach { ajuste ->
@@ -929,7 +924,7 @@ private fun ResultadosRebalanceo(ajustes: List<AjusteToma>, onCerrar: () -> Unit
                             Icon(
                                 imageVector = Icons.Filled.CheckCircle,
                                 contentDescription = null,
-                                tint = CianAcento,
+                                tint = MaterialTheme.colorScheme.tertiary,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.size(8.dp))
@@ -1041,7 +1036,7 @@ private fun TarjetaResumenSemanalAdherencia(resumen: ResumenSemanalAdherencia) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
@@ -1081,7 +1076,7 @@ private fun TarjetaResumenSemanalAdherencia(resumen: ResumenSemanalAdherencia) {
                 LinearProgressIndicator(
                     progress = { (porcentaje / 100f).coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth(),
-                    color = CianAcento
+                    color = MaterialTheme.colorScheme.tertiary
                 )
             }
 
@@ -1151,7 +1146,7 @@ private fun IndicadorComidaLibreSemanal(comidaLibre: ComidaLibreSemanal) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(SuperficieElevada, RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
             .padding(12.dp)
     ) {
         Text(
@@ -1195,7 +1190,7 @@ private fun diaSemanaLegible(fechaDia: String): String =
 private fun ConteoAdherencia(etiqueta: String, cantidad: Int, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .background(SuperficieElevada, RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
             .padding(vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

@@ -56,11 +56,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.SesionEntrenamiento
-import com.gym.app.presentation.ui.theme.AzulPrimario
-import com.gym.app.presentation.ui.theme.AzulSecundario
-import com.gym.app.presentation.ui.theme.CianAcento
-import com.gym.app.presentation.ui.theme.SuperficieElevada
-import com.gym.app.presentation.ui.theme.SuperficieOscura
 import com.gym.app.presentation.viewmodel.SesionesViewModel
 import java.time.Instant
 import java.time.ZoneId
@@ -89,13 +84,13 @@ fun PantallaSesionesGYM(contenedor: ContenedorDependencias) {
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { mostrarDialogoRegistro = true },
-                containerColor = AzulPrimario,
-                contentColor = Color.White
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
                 if (estado.registrando) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(24.dp),
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         strokeWidth = 2.5.dp
                     )
                 } else {
@@ -199,7 +194,7 @@ private fun ContadorSemanal(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Row(
             modifier = Modifier
@@ -230,13 +225,13 @@ private fun ContadorSemanal(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .background(SuperficieElevada, CircleShape),
+                    .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = completadas.toString(),
                     style = MaterialTheme.typography.titleMedium,
-                    color = CianAcento,
+                    color = MaterialTheme.colorScheme.tertiary,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -254,7 +249,7 @@ private fun EstadoVacioSesiones() {
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(
             modifier = Modifier
@@ -265,13 +260,13 @@ private fun EstadoVacioSesiones() {
             Box(
                 modifier = Modifier
                     .size(56.dp)
-                    .background(SuperficieElevada, CircleShape),
+                    .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Filled.FitnessCenter,
                     contentDescription = null,
-                    tint = AzulPrimario,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(28.dp)
                 )
             }
@@ -321,7 +316,7 @@ private fun FilaSesion(sesion: SesionEntrenamiento) {
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Row(
             modifier = Modifier
@@ -332,13 +327,13 @@ private fun FilaSesion(sesion: SesionEntrenamiento) {
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .background(SuperficieElevada, RoundedCornerShape(12.dp)),
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = if (sesion.completo) Icons.Filled.CheckCircle else Icons.Filled.FitnessCenter,
                     contentDescription = null,
-                    tint = if (sesion.completo) CianAcento else AzulSecundario,
+                    tint = if (sesion.completo) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -359,7 +354,7 @@ private fun FilaSesion(sesion: SesionEntrenamiento) {
                     Icon(
                         imageVector = Icons.Filled.FitnessCenter,
                         contentDescription = null,
-                        tint = AzulSecundario,
+                        tint = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.size(4.dp))
@@ -372,7 +367,7 @@ private fun FilaSesion(sesion: SesionEntrenamiento) {
                     Icon(
                         imageVector = Icons.Filled.Timer,
                         contentDescription = null,
-                        tint = AzulSecundario,
+                        tint = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.size(4.dp))
@@ -386,7 +381,7 @@ private fun FilaSesion(sesion: SesionEntrenamiento) {
             Text(
                 text = if (sesion.completo) "Completa" else "Incompleta",
                 style = MaterialTheme.typography.labelMedium,
-                color = if (sesion.completo) CianAcento else MaterialTheme.colorScheme.error,
+                color = if (sesion.completo) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error,
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -445,8 +440,8 @@ private fun DialogoRegistrarSesion(
                         checked = completo,
                         onCheckedChange = { completo = it },
                         colors = CheckboxDefaults.colors(
-                            checkedColor = CianAcento,
-                            uncheckedColor = AzulSecundario
+                            checkedColor = MaterialTheme.colorScheme.tertiary,
+                            uncheckedColor = MaterialTheme.colorScheme.secondary
                         )
                     )
                     Text(
@@ -468,13 +463,13 @@ private fun DialogoRegistrarSesion(
                     )
                 },
                 enabled = nombre.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario)
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
-                Text("Guardar", color = Color.White)
+                Text("Guardar", color = MaterialTheme.colorScheme.onPrimary)
             }
         },
         dismissButton = {
-            TextButton(onClick = onCancelar) { Text("Cancelar", color = AzulSecundario) }
+            TextButton(onClick = onCancelar) { Text("Cancelar", color = MaterialTheme.colorScheme.secondary) }
         }
     )
 }

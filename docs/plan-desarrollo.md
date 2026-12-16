@@ -82,8 +82,19 @@ Cada módulo se prueba en el gimnasio real antes de pasar al siguiente.
 
 - Sistema visual con la paleta de Manu (azules mar, blancos, marrones
   chocolate, verde militar), modo oscuro, iconos y estados vacíos cuidados.
+  (Hecho el 2026-12-16: paleta aplicada en claro y oscuro con roles de
+  Material 3 en todas las pantallas, selector Sistema/Claro/Oscuro en
+  Perfil guardado en local, y estados vacíos cuidados en inicio, rutinas,
+  entreno en vivo, nutrición, peso, gimnasio y técnica.)
 - Onboarding corto: objetivo, nivel, equipamiento, pauta o sin pauta.
+  (Hecho el 2026-12-16: tres preguntas de un toque, saltable, solo para
+  quien empieza de cero; con rutinas o sesiones ya guardadas nunca bloquea.)
 - Pantallas monolíticas troceadas en componentes reutilizables.
+
+**Prueba en gimnasio real: lunes 2026-12-21.** Manu vuelve al gym ese día
+y prueba la app en el flujo completo: abrir, crear/importar rutina, entreno
+en vivo con series y descanso, guardar, cerrar y reabrir con los datos, y
+registrar comida, agua y peso. Lo que falle ese día manda sobre el papel.
 
 Cómo: tokens de diseño en Compose (color, tipografía, espaciado), una
 pantalla cada vez, comparando antes/después con capturas.

@@ -24,6 +24,7 @@ import com.gym.app.data.repository.RepositorioIngestaRoom
 import com.gym.app.data.repository.RepositorioListaCompraRoom
 import com.gym.app.data.repository.RepositorioMapeoAprendidoRoom
 import com.gym.app.data.repository.RepositorioPerfilRoom
+import com.gym.app.data.repository.RepositorioPreferenciasLocal
 import com.gym.app.data.repository.RepositorioPesoSupabase
 import com.gym.app.data.repository.RepositorioPlanComidaRoom
 import com.gym.app.data.repository.RepositorioRutinaRoom
@@ -43,6 +44,7 @@ import com.gym.app.domain.repository.RepositorioIngesta
 import com.gym.app.domain.repository.RepositorioListaCompra
 import com.gym.app.domain.repository.RepositorioMapeoAprendido
 import com.gym.app.domain.repository.RepositorioPerfil
+import com.gym.app.domain.repository.RepositorioPreferencias
 import com.gym.app.domain.repository.RepositorioPeso
 import com.gym.app.domain.repository.RepositorioPlanComida
 import com.gym.app.domain.repository.RepositorioRutina
@@ -225,6 +227,11 @@ class ContenedorDependencias(private val context: Context) {
     /** Detector de pose MediaPipe en el móvil (el vídeo no sale del dispositivo). */
     val detectorPuntosCorporales: DetectorPuntosCorporales by lazy {
         DetectorPuntosMediaPipe(context)
+    }
+
+    /** Preferencias locales del dispositivo: tema y onboarding. */
+    val repositorioPreferencias: RepositorioPreferencias by lazy {
+        RepositorioPreferenciasLocal(context)
     }
 
     /** Repositorio de adherencia nutricional por comida (local). */

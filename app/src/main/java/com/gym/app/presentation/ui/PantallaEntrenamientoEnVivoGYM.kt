@@ -36,6 +36,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -78,11 +79,6 @@ import com.gym.app.domain.model.Maquina
 import com.gym.app.domain.model.OpcionSustitucion
 import com.gym.app.domain.model.SerieRealizada
 import com.gym.app.domain.model.TipoSerie
-import com.gym.app.presentation.ui.theme.AzulPrimario
-import com.gym.app.presentation.ui.theme.AzulSecundario
-import com.gym.app.presentation.ui.theme.CianAcento
-import com.gym.app.presentation.ui.theme.SuperficieElevada
-import com.gym.app.presentation.ui.theme.SuperficieOscura
 import com.gym.app.presentation.viewmodel.SesionActivaViewModel
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -188,7 +184,7 @@ fun PantallaEntrenamientoEnVivoGYM(
                     .padding(innerPadding),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(color = AzulPrimario)
+                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }
         } else {
             Column(
@@ -213,6 +209,17 @@ fun PantallaEntrenamientoEnVivoGYM(
                     }
                 )
                 Spacer(modifier = Modifier.height(8.dp))
+
+                if (estado.ejercicios.isEmpty()) {
+                    EstadoVacioGYM(
+                        icono = Icons.Filled.FitnessCenter,
+                        titulo = "Esta rutina no tiene ejercicios",
+                        mensaje = "Vuelve atrás y añade ejercicios a la rutina " +
+                            "antes de entrenar, o importa una rutina en PDF.",
+                        textoAccion = "Volver a rutinas",
+                        alPulsarAccion = alVolver
+                    )
+                }
 
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
@@ -312,14 +319,14 @@ fun PantallaEntrenamientoEnVivoGYM(
                         mostrarConfirmacionFinalizar = false
                         viewModel.finalizarSesion()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario)
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
-                    Text("Finalizar", color = Color.White)
+                    Text("Finalizar", color = MaterialTheme.colorScheme.onPrimary)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { mostrarConfirmacionFinalizar = false }) {
-                    Text("Seguir entrenando", color = AzulSecundario)
+                    Text("Seguir entrenando", color = MaterialTheme.colorScheme.secondary)
                 }
             }
         )
@@ -367,18 +374,18 @@ private fun CabeceraSesionEnVivo(
                 Text(
                     text = formatearCronometro(segundos),
                     style = MaterialTheme.typography.titleLarge,
-                    color = CianAcento,
+                    color = MaterialTheme.colorScheme.tertiary,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace
                 )
             }
             Button(
                 onClick = onFinalizar,
-                colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                 shape = RoundedCornerShape(10.dp),
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
             ) {
-                Text("Finalizar", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text("Finalizar", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.SemiBold)
             }
         }
         Spacer(modifier = Modifier.height(10.dp))
@@ -392,8 +399,8 @@ private fun CabeceraSesionEnVivo(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(6.dp),
-            color = CianAcento,
-            trackColor = SuperficieElevada
+            color = MaterialTheme.colorScheme.tertiary,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
@@ -431,7 +438,7 @@ private fun TarjetaEjercicioEnVivo(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -445,13 +452,13 @@ private fun TarjetaEjercicioEnVivo(
                     Text(
                         text = descripcionMaquina(ejercicio.maquina),
                         style = MaterialTheme.typography.bodySmall,
-                        color = AzulSecundario
+                        color = MaterialTheme.colorScheme.secondary
                     )
                     ejercicio.nombreOriginal?.let { original ->
                         Text(
                             text = "Sustituido desde $original",
                             style = MaterialTheme.typography.bodySmall,
-                            color = CianAcento
+                            color = MaterialTheme.colorScheme.tertiary
                         )
                     }
                 }
@@ -459,7 +466,7 @@ private fun TarjetaEjercicioEnVivo(
                     Icon(
                         imageVector = Icons.Filled.CheckCircle,
                         contentDescription = "Ejercicio completado",
-                        tint = CianAcento,
+                        tint = MaterialTheme.colorScheme.tertiary,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -504,22 +511,22 @@ private fun TarjetaEjercicioEnVivo(
                 )
                 if (!completado) {
                     TextButton(onClick = onMaquinaOcupada) {
-                        Text("Máquina ocupada", color = AzulSecundario)
+                        Text("Máquina ocupada", color = MaterialTheme.colorScheme.secondary)
                     }
                 }
                 if (efectivas > 0) {
                     TextButton(onClick = onRepetirUltima) {
-                        Text("Repetir última", color = CianAcento)
+                        Text("Repetir última", color = MaterialTheme.colorScheme.tertiary)
                     }
                 }
                 Button(
                     onClick = onRegistrar,
-                    colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                     shape = RoundedCornerShape(10.dp),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                     modifier = Modifier.height(36.dp)
                 ) {
-                    Text("Registrar serie", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text("Registrar serie", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -564,7 +571,7 @@ private fun DialogoSustitucion(
                         }
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = SuperficieElevada,
+                            color = MaterialTheme.colorScheme.surfaceVariant,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { onElegir(opcion) }
@@ -578,7 +585,7 @@ private fun DialogoSustitucion(
                                 Text(
                                     text = opcion.motivo,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = AzulSecundario
+                                    color = MaterialTheme.colorScheme.secondary
                                 )
                             }
                         }
@@ -589,7 +596,7 @@ private fun DialogoSustitucion(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onCerrar) {
-                Text("Seguir esperando", color = AzulSecundario)
+                Text("Seguir esperando", color = MaterialTheme.colorScheme.secondary)
             }
         }
     )
@@ -630,7 +637,7 @@ private fun BarraDescanso(
     }
 
     Surface(
-        color = SuperficieOscura,
+        color = MaterialTheme.colorScheme.surface,
         shadowElevation = 8.dp
     ) {
         Column(
@@ -643,7 +650,7 @@ private fun BarraDescanso(
                 Text(
                     text = "¡Siguiente serie!",
                     style = MaterialTheme.typography.titleMedium,
-                    color = CianAcento,
+                    color = MaterialTheme.colorScheme.tertiary,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -662,8 +669,8 @@ private fun BarraDescanso(
                             }
                         },
                         modifier = Modifier.fillMaxSize(),
-                        color = if (descansoTerminado) CianAcento else AzulPrimario,
-                        trackColor = SuperficieElevada,
+                        color = if (descansoTerminado) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
                         strokeWidth = 5.dp
                     )
                     Text(
@@ -684,7 +691,7 @@ private fun BarraDescanso(
                     Text(
                         text = nombreEjercicio ?: "Siguiente ejercicio",
                         style = MaterialTheme.typography.bodySmall,
-                        color = AzulSecundario,
+                        color = MaterialTheme.colorScheme.secondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -693,7 +700,7 @@ private fun BarraDescanso(
             Spacer(modifier = Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = onSaltar) {
-                    Text("Saltar", color = AzulSecundario)
+                    Text("Saltar", color = MaterialTheme.colorScheme.secondary)
                 }
                 TextButton(onClick = { onAjustar(-SEGUNDOS_AJUSTE) }) {
                     Text("−15 s", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -704,7 +711,7 @@ private fun BarraDescanso(
                 TextButton(onClick = onPausarReanudar) {
                     Text(
                         text = if (descansoActivo) "Pausar" else "Reanudar",
-                        color = AzulSecundario
+                        color = MaterialTheme.colorScheme.secondary
                     )
                 }
             }
@@ -807,14 +814,14 @@ private fun DialogoSerieEntrenamiento(
                     )
                 },
                 enabled = pesoValido && repeticionesValidas,
-                colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario)
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
-                Text("Guardar", color = Color.White)
+                Text("Guardar", color = MaterialTheme.colorScheme.onPrimary)
             }
         },
         dismissButton = {
             TextButton(onClick = onCancelar) {
-                Text("Cancelar", color = AzulSecundario)
+                Text("Cancelar", color = MaterialTheme.colorScheme.secondary)
             }
         }
     )

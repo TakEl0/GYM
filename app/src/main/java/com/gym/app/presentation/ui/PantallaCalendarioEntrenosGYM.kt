@@ -48,11 +48,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gym.app.di.ContenedorDependencias
-import com.gym.app.presentation.ui.theme.AzulPrimario
-import com.gym.app.presentation.ui.theme.AzulSecundario
-import com.gym.app.presentation.ui.theme.CianAcento
-import com.gym.app.presentation.ui.theme.SuperficieElevada
-import com.gym.app.presentation.ui.theme.SuperficieOscura
 import com.gym.app.presentation.viewmodel.CalendarioEntrenosViewModel
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -112,7 +107,7 @@ fun PantallaCalendarioEntrenosGYM(contenedor: ContenedorDependencias) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     CabeceraMes(
@@ -161,7 +156,7 @@ fun PantallaCalendarioEntrenosGYM(contenedor: ContenedorDependencias) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Text(
                         text = "Descanso: no hay entrenos programados para este día.",
@@ -202,7 +197,7 @@ private fun CabeceraMes(mes: YearMonth, onMesAnterior: () -> Unit, onMesSiguient
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                 contentDescription = "Mes anterior",
-                tint = AzulSecundario
+                tint = MaterialTheme.colorScheme.secondary
             )
         }
         Text(
@@ -217,7 +212,7 @@ private fun CabeceraMes(mes: YearMonth, onMesAnterior: () -> Unit, onMesSiguient
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = "Mes siguiente",
-                tint = AzulSecundario
+                tint = MaterialTheme.colorScheme.secondary
             )
         }
     }
@@ -323,8 +318,8 @@ private fun RowScope.CeldaDia(
                 .padding(2.dp)
                 .background(
                     when {
-                        seleccionado -> AzulPrimario
-                        esHoy -> AzulSecundario.copy(alpha = 0.35f)
+                        seleccionado -> MaterialTheme.colorScheme.primary
+                        esHoy -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)
                         else -> Color.Transparent
                     },
                     RoundedCornerShape(12.dp)
@@ -335,7 +330,7 @@ private fun RowScope.CeldaDia(
                 Text(
                     text = dia.toString(),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = if (seleccionado) Color.White else MaterialTheme.colorScheme.onSurface,
+                    color = if (seleccionado) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                     fontWeight = if (seleccionado || esHoy) FontWeight.Bold else FontWeight.Normal
                 )
                 if (tieneEntreno) {
@@ -344,7 +339,7 @@ private fun RowScope.CeldaDia(
                         modifier = Modifier
                             .size(6.dp)
                             .background(
-                                if (seleccionado) Color.White else CianAcento,
+                                if (seleccionado) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.tertiary,
                                 CircleShape
                             )
                     )
@@ -371,7 +366,7 @@ private fun TarjetaEntrenoDelDia(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Row(
             modifier = Modifier
@@ -382,13 +377,13 @@ private fun TarjetaEntrenoDelDia(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .background(SuperficieElevada, RoundedCornerShape(12.dp)),
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = if (completo) Icons.Filled.CheckCircle else Icons.Filled.FitnessCenter,
                     contentDescription = null,
-                    tint = if (completo) CianAcento else AzulSecundario,
+                    tint = if (completo) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -408,7 +403,7 @@ private fun TarjetaEntrenoDelDia(
                 Text(
                     text = if (completo) "Completada · 100%" else "En progreso · $progreso%",
                     style = MaterialTheme.typography.labelMedium,
-                    color = if (completo) CianAcento else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (completo) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

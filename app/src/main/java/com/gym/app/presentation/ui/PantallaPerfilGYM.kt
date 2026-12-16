@@ -37,6 +37,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -63,10 +64,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gym.app.di.ContenedorDependencias
+import com.gym.app.domain.model.ModoTema
 import com.gym.app.domain.model.PerfilUsuario
-import com.gym.app.presentation.ui.theme.AzulPrimario
-import com.gym.app.presentation.ui.theme.AzulSecundario
-import com.gym.app.presentation.ui.theme.SuperficieOscura
+import com.gym.app.domain.model.PreferenciasGYM
 import com.gym.app.presentation.viewmodel.CampoPerfil
 import com.gym.app.presentation.viewmodel.PerfilViewModel
 import kotlinx.coroutines.launch
@@ -162,7 +162,7 @@ fun PantallaPerfilGYM(contenedor: ContenedorDependencias) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario)
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
                 if (estado.guardando) {
                     CircularProgressIndicator(
@@ -207,6 +207,11 @@ fun PantallaPerfilGYM(contenedor: ContenedorDependencias) {
                     onGuardar = viewModel::guardarObjetivos
                 )
             }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Apariencia: claro, oscuro o el modo del sistema.
+            SelectorTema(contenedor = contenedor)
 
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -311,7 +316,7 @@ private fun TarjetaDatosUsuario(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Row(
             modifier = Modifier
@@ -322,7 +327,7 @@ private fun TarjetaDatosUsuario(
             Box(
                 modifier = Modifier
                     .size(56.dp)
-                    .background(AzulSecundario, CircleShape),
+                    .background(MaterialTheme.colorScheme.secondary, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 val inicial = (nombreUsuario ?: "G").trim().firstOrNull()?.uppercase() ?: "G"
@@ -354,7 +359,7 @@ private fun TarjetaDatosUsuario(
                 Text(
                     text = correoSesion ?: "Sesión iniciada",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = AzulSecundario
+                    color = MaterialTheme.colorScheme.secondary
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 OutlinedTextField(
@@ -435,7 +440,7 @@ private fun FormularioObjetivos(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario)
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
         ) {
             if (guardando) {
                 CircularProgressIndicator(
@@ -506,6 +511,45 @@ private fun MenuDesplegable(
                         onSeleccion(opcion)
                         expandido = false
                     }
+                )
+            }
+        }
+    }
+}
+/**
+ * @brief Selector de apariencia: sistema, claro u oscuro.
+ * La elección se guarda en local y se aplica al instante en toda la app.
+ * @param contenedor Contenedor de dependencias de la aplicación.
+ */
+@Composable
+private fun SelectorTema(contenedor: ContenedorDependencias) {
+    val alcance = rememberCoroutineScope()
+    val preferencias by contenedor.repositorioPreferencias
+        .observarPreferencias()
+        .collectAsStateWithLifecycle(initialValue = PreferenciasGYM())
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = "Apariencia",
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            fontWeight = FontWeight.SemiBold
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(
+                ModoTema.SISTEMA to "Sistema",
+                ModoTema.CLARO to "Claro",
+                ModoTema.OSCURO to "Oscuro"
+            ).forEach { (modo, etiqueta) ->
+                FilterChip(
+                    selected = preferencias.modoTema == modo,
+                    onClick = {
+                        alcance.launch {
+                            contenedor.repositorioPreferencias.guardarPreferencias(
+                                preferencias.copy(modoTema = modo)
+                            )
+                        }
+                    },
+                    label = { Text(etiqueta) }
                 )
             }
         }

@@ -1,9 +1,9 @@
 /**
  * @file MainActivity.kt
  * @brief Actividad principal de la aplicación Android GYM.
- * Configura el contenedor de dependencias de la aplicación, el tema oscuro
- * azulado de Material 3 y lanza la navegación condicional por sesión entre
- * las pantallas de autenticación y las pantallas principales de la aplicación.
+ * Configura el contenedor de dependencias, aplica el tema claro/oscuro con
+ * la paleta de Manu según la preferencia guardada (por defecto, el modo del
+ * sistema) y lanza la navegación condicional por sesión.
  */
 package com.gym.app
 
@@ -13,8 +13,11 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gym.app.di.ContenedorDependencias
+import com.gym.app.domain.model.PreferenciasGYM
 import com.gym.app.presentation.ui.NavegacionGYM
 import com.gym.app.presentation.ui.theme.TemaGYM
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
@@ -38,7 +41,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         PDFBoxResourceLoader.init(applicationContext)
         setContent {
-            TemaGYM {
+            val preferencias by contenedorDependencias.repositorioPreferencias
+                .observarPreferencias()
+                .collectAsStateWithLifecycle(initialValue = PreferenciasGYM())
+            TemaGYM(modoTema = preferencias.modoTema) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background

@@ -9,6 +9,9 @@
  */
 package com.gym.app.presentation.ui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Videocam
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -144,6 +147,16 @@ fun PantallaTecnicaGYM(
 
         estado.ultimoResumen?.let { resumen ->
             TarjetaResumenTecnica(resumen)
+        }
+
+        if (estado.historial.isEmpty() && estado.ultimoResumen == null) {
+            EstadoVacioGYM(
+                icono = Icons.Filled.Videocam,
+                titulo = "Aún no has analizado ninguna serie",
+                mensaje = "Graba una serie de lado, elige el vídeo y la app " +
+                    "cuenta tus repeticiones y te avisa de la técnica. " +
+                    "Vale para cualquier ejercicio."
+            )
         }
 
         if (estado.historial.isNotEmpty()) {

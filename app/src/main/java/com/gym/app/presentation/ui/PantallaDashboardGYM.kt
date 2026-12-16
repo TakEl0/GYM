@@ -55,11 +55,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.Entrenamiento
-import com.gym.app.presentation.ui.theme.AzulPrimario
-import com.gym.app.presentation.ui.theme.AzulSecundario
-import com.gym.app.presentation.ui.theme.CianAcento
-import com.gym.app.presentation.ui.theme.SuperficieElevada
-import com.gym.app.presentation.ui.theme.SuperficieOscura
 import com.gym.app.presentation.viewmodel.DashboardViewModel
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -183,13 +178,13 @@ private fun CabeceraBienvenida(nombreUsuario: String?) {
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .background(AzulPrimario, CircleShape),
+                    .background(MaterialTheme.colorScheme.primary, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = nombreUsuario.take(1).uppercase(),
                     style = MaterialTheme.typography.titleLarge,
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onPrimary,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -215,7 +210,7 @@ private fun TarjetaResumenDiario() {
                 .fillMaxWidth()
                 .background(
                     Brush.linearGradient(
-                        colors = listOf(AzulPrimario, AzulSecundario)
+                        colors = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
                     ),
                     RoundedCornerShape(20.dp)
                 )
@@ -284,14 +279,14 @@ private fun FilaMetricasSemana(
             icono = Icons.Filled.Bolt,
             titulo = "Sesión hoy",
             valor = entrenamientoDeHoy?.nombre ?: "Sin sesión",
-            colorIcono = CianAcento,
+            colorIcono = MaterialTheme.colorScheme.tertiary,
             modifier = Modifier.weight(1f)
         )
         TarjetaMetrica(
             icono = Icons.Filled.TrendingUp,
             titulo = "Esta semana",
             valor = "$sesionesCompletadas/$totalSesiones",
-            colorIcono = AzulSecundario,
+            colorIcono = MaterialTheme.colorScheme.secondary,
             modifier = Modifier.weight(1f)
         )
     }
@@ -316,7 +311,7 @@ private fun TarjetaMetrica(
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Icon(
@@ -355,14 +350,16 @@ private fun AccesosRapidos(onNavegar: (String) -> Unit) {
         TarjetaAcceso(
             icono = Icons.Filled.FitnessCenter,
             titulo = "Entrenamiento",
-            colorFondo = AzulPrimario,
+            colorFondo = MaterialTheme.colorScheme.primary,
+            colorContenido = MaterialTheme.colorScheme.onPrimary,
             onClick = { onNavegar(RutasSegundoNivelGYM.RUTINAS) },
             modifier = Modifier.weight(1f)
         )
         TarjetaAcceso(
             icono = Icons.Filled.Restaurant,
             titulo = "Nutrición",
-            colorFondo = CianAcento,
+            colorFondo = MaterialTheme.colorScheme.tertiary,
+            colorContenido = MaterialTheme.colorScheme.onTertiary,
             onClick = { onNavegar(DestinoGYM.NUTRICION.ruta) },
             modifier = Modifier.weight(1f)
         )
@@ -390,14 +387,14 @@ private fun AccesosAvanzados(onNavegar: (String) -> Unit) {
         TarjetaAcceso(
             icono = Icons.Filled.ShoppingCart,
             titulo = "Lista de la compra",
-            colorFondo = SuperficieOscura,
+            colorFondo = MaterialTheme.colorScheme.surface,
             onClick = { onNavegar(RutasSegundoNivelGYM.LISTA_COMPRA) },
             modifier = Modifier.weight(1f)
         )
         TarjetaAcceso(
             icono = Icons.Filled.FitnessCenter,
             titulo = "Gimnasio",
-            colorFondo = SuperficieOscura,
+            colorFondo = MaterialTheme.colorScheme.surface,
             onClick = { onNavegar(RutasSegundoNivelGYM.GIMNASIO) },
             modifier = Modifier.weight(1f)
         )
@@ -410,14 +407,14 @@ private fun AccesosAvanzados(onNavegar: (String) -> Unit) {
         TarjetaAcceso(
             icono = Icons.Filled.FormatListBulleted,
             titulo = "Rutinas",
-            colorFondo = SuperficieOscura,
+            colorFondo = MaterialTheme.colorScheme.surface,
             onClick = { onNavegar(RutasSegundoNivelGYM.RUTINAS) },
             modifier = Modifier.weight(1f)
         )
         TarjetaAcceso(
             icono = Icons.Filled.History,
             titulo = "Historial de sesiones",
-            colorFondo = SuperficieOscura,
+            colorFondo = MaterialTheme.colorScheme.surface,
             onClick = { onNavegar(RutasSegundoNivelGYM.SESIONES) },
             modifier = Modifier.weight(1f)
         )
@@ -430,7 +427,7 @@ private fun AccesosAvanzados(onNavegar: (String) -> Unit) {
         TarjetaAcceso(
             icono = Icons.Filled.Videocam,
             titulo = "Técnica por vídeo",
-            colorFondo = SuperficieOscura,
+            colorFondo = MaterialTheme.colorScheme.surface,
             onClick = { onNavegar(RutasSegundoNivelGYM.TECNICA) },
             modifier = Modifier.weight(1f)
         )
@@ -451,6 +448,7 @@ private fun TarjetaAcceso(
     icono: ImageVector,
     titulo: String,
     colorFondo: Color,
+    colorContenido: Color = Color.Unspecified,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -463,17 +461,22 @@ private fun TarjetaAcceso(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val colorTexto = if (colorContenido == Color.Unspecified) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                colorContenido
+            }
             Icon(
                 imageVector = icono,
                 contentDescription = titulo,
-                tint = Color.White,
+                tint = colorTexto,
                 modifier = Modifier.size(24.dp)
             )
             Spacer(modifier = Modifier.size(8.dp))
             Text(
                 text = titulo,
                 style = MaterialTheme.typography.titleMedium,
-                color = Color.White,
+                color = colorTexto,
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -489,7 +492,7 @@ private fun TarjetaProximaRutina(entrenamiento: Entrenamiento) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
@@ -516,8 +519,8 @@ private fun TarjetaProximaRutina(entrenamiento: Entrenamiento) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(8.dp),
-                color = AzulPrimario,
-                trackColor = SuperficieElevada
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
@@ -539,7 +542,7 @@ private fun TarjetaProximasComidas() {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
@@ -555,13 +558,13 @@ private fun TarjetaProximasComidas() {
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .background(SuperficieElevada, CircleShape),
+                        .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Restaurant,
                         contentDescription = null,
-                        tint = AzulSecundario,
+                        tint = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.size(20.dp)
                     )
                 }

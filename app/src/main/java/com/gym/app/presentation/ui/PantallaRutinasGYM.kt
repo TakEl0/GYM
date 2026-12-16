@@ -65,11 +65,6 @@ import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.BloqueRutina
 import com.gym.app.domain.model.Ejercicio
 import com.gym.app.domain.model.Rutina
-import com.gym.app.presentation.ui.theme.AzulPrimario
-import com.gym.app.presentation.ui.theme.AzulSecundario
-import com.gym.app.presentation.ui.theme.CianAcento
-import com.gym.app.presentation.ui.theme.SuperficieElevada
-import com.gym.app.presentation.ui.theme.SuperficieOscura
 import com.gym.app.presentation.viewmodel.RutinasViewModel
 import kotlin.math.roundToInt
 
@@ -129,13 +124,13 @@ fun PantallaRutinasGYM(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { mostrarMenuNuevaRutina = true },
-                containerColor = AzulPrimario,
-                contentColor = Color.White
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
                 if (estado.construyendo || estado.guardando) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(24.dp),
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         strokeWidth = 2.5.dp
                     )
                 } else {
@@ -195,7 +190,7 @@ fun PantallaRutinasGYM(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = SuperficieElevada)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                 ) {
                     Row(
                         modifier = Modifier
@@ -210,7 +205,7 @@ fun PantallaRutinasGYM(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         TextButton(onClick = viewModel::limpiarMensaje) {
-                            Text("Vale", color = AzulSecundario)
+                            Text("Vale", color = MaterialTheme.colorScheme.secondary)
                         }
                     }
                 }
@@ -260,13 +255,13 @@ fun PantallaRutinasGYM(
                             editorAbierto = true
                         },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = AzulPrimario
+                            containerColor = MaterialTheme.colorScheme.primary
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
                     ) {
-                        Text("Crear a mano", color = Color.White)
+                        Text("Crear a mano", color = MaterialTheme.colorScheme.onPrimary)
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     TextButton(
@@ -276,7 +271,7 @@ fun PantallaRutinasGYM(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Importar PDF de rutina", color = AzulSecundario)
+                        Text("Importar PDF de rutina", color = MaterialTheme.colorScheme.secondary)
                     }
                     TextButton(
                         onClick = {
@@ -285,14 +280,14 @@ fun PantallaRutinasGYM(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Construir PPL automática", color = AzulSecundario)
+                        Text("Construir PPL automática", color = MaterialTheme.colorScheme.secondary)
                     }
                 }
             },
             confirmButton = {},
             dismissButton = {
                 TextButton(onClick = { mostrarMenuNuevaRutina = false }) {
-                    Text("Cancelar", color = AzulSecundario)
+                    Text("Cancelar", color = MaterialTheme.colorScheme.secondary)
                 }
             }
         )
@@ -347,12 +342,12 @@ fun PantallaRutinasGYM(
                         containerColor = MaterialTheme.colorScheme.error
                     )
                 ) {
-                    Text("Eliminar", color = Color.White)
+                    Text("Eliminar", color = MaterialTheme.colorScheme.onError)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { rutinaAEliminar = null }) {
-                    Text("Cancelar", color = AzulSecundario)
+                    Text("Cancelar", color = MaterialTheme.colorScheme.secondary)
                 }
             }
         )
@@ -395,14 +390,14 @@ private fun CalculadoraUnRM(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Filled.Calculate,
                     contentDescription = null,
-                    tint = AzulPrimario,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.size(8.dp))
@@ -451,12 +446,12 @@ private fun CalculadoraUnRM(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Text(
                     text = "Calcular 1RM",
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onPrimary,
                     fontWeight = FontWeight.SemiBold
                 )
             }
@@ -465,7 +460,7 @@ private fun CalculadoraUnRM(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(SuperficieElevada, RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -478,7 +473,7 @@ private fun CalculadoraUnRM(
                     Text(
                         text = "${(valor * 10).roundToInt() / 10.0} kg",
                         style = MaterialTheme.typography.titleLarge,
-                        color = CianAcento,
+                        color = MaterialTheme.colorScheme.tertiary,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -495,7 +490,7 @@ private fun EstadoVacioRutinas() {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(
             modifier = Modifier
@@ -506,7 +501,7 @@ private fun EstadoVacioRutinas() {
             Icon(
                 imageVector = Icons.Filled.FitnessCenter,
                 contentDescription = null,
-                tint = AzulPrimario,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(32.dp)
             )
             Spacer(modifier = Modifier.height(12.dp))
@@ -548,7 +543,7 @@ private fun TarjetaRutina(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -574,7 +569,7 @@ private fun TarjetaRutina(
                 Text(
                     text = "${rutina.bloques.size} bloques",
                     style = MaterialTheme.typography.labelMedium,
-                    color = AzulSecundario
+                    color = MaterialTheme.colorScheme.secondary
                 )
             }
             Spacer(modifier = Modifier.height(10.dp))
@@ -597,7 +592,7 @@ private fun TarjetaRutina(
             ) {
                 Button(
                     onClick = { onEntrenar(rutina.id) },
-                    colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier
                         .weight(1f)
@@ -606,13 +601,13 @@ private fun TarjetaRutina(
                     Icon(
                         imageVector = Icons.Filled.FitnessCenter,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.size(8.dp))
                     Text(
                         text = "Entrenar",
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -620,14 +615,14 @@ private fun TarjetaRutina(
                     Icon(
                         Icons.Filled.Edit,
                         contentDescription = "Editar rutina",
-                        tint = AzulSecundario
+                        tint = MaterialTheme.colorScheme.secondary
                     )
                 }
                 IconButton(onClick = onDuplicar) {
                     Icon(
                         Icons.Filled.ContentCopy,
                         contentDescription = "Duplicar rutina",
-                        tint = AzulSecundario
+                        tint = MaterialTheme.colorScheme.secondary
                     )
                 }
                 IconButton(onClick = onEliminar) {
@@ -660,7 +655,7 @@ private fun FilaDiasRutina(diasSemana: List<Int>) {
                 modifier = Modifier
                     .weight(1f)
                     .background(
-                        color = if (activo) AzulPrimario else SuperficieElevada,
+                        color = if (activo) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                         shape = RoundedCornerShape(8.dp)
                     )
                     .padding(vertical = 6.dp),
@@ -669,7 +664,7 @@ private fun FilaDiasRutina(diasSemana: List<Int>) {
                 Text(
                     text = letra,
                     style = MaterialTheme.typography.labelMedium,
-                    color = if (activo) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (activo) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = if (activo) FontWeight.Bold else FontWeight.Normal
                 )
             }
@@ -697,7 +692,7 @@ private fun FilaBloqueEjercicio(
         Box(
             modifier = Modifier
                 .size(8.dp)
-                .background(CianAcento, CircleShape)
+                .background(MaterialTheme.colorScheme.tertiary, CircleShape)
         )
         Spacer(modifier = Modifier.size(10.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -768,13 +763,13 @@ private fun DialogoConstruirRutina(
         confirmButton = {
             Button(
                 onClick = { onConfirmar(diaSeleccionado) },
-                colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario)
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
-                Text("Construir", color = Color.White)
+                Text("Construir", color = MaterialTheme.colorScheme.onPrimary)
             }
         },
         dismissButton = {
-            TextButton(onClick = onCancelar) { Text("Cancelar", color = AzulSecundario) }
+            TextButton(onClick = onCancelar) { Text("Cancelar", color = MaterialTheme.colorScheme.secondary) }
         }
     )
 }

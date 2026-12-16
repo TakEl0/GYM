@@ -24,6 +24,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -38,7 +39,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.EstadoSesion
-import com.gym.app.presentation.ui.theme.AzulPrimario
+import com.gym.app.domain.model.PreferenciasGYM
+import java.time.LocalDate
+import kotlinx.coroutines.launch
 import com.gym.app.presentation.viewmodel.AutenticacionViewModel
 
 /**
@@ -124,6 +127,39 @@ fun NavegacionGYM(contenedor: ContenedorDependencias) {
  */
 @Composable
 private fun ContenidoAutenticado(contenedor: ContenedorDependencias) {
+    // Onboarding corto de primera vez: solo si nunca se hizo y aún no hay
+    // datos. Quien ya tiene rutinas o sesiones entra directo, sin bloqueo.
+    val preferencias by contenedor.repositorioPreferencias
+        .observarPreferencias()
+        .collectAsStateWithLifecycle(initialValue = PreferenciasGYM(onboardingCompletado = true))
+    val rutinas by contenedor.repositorioRutina.observarRutinas()
+        .collectAsStateWithLifecycle(initialValue = null)
+    val sesiones by contenedor.repositorioSesionEntrenamiento
+        .observarSesiones(LocalDate.now().minusYears(5), LocalDate.now().plusYears(1))
+        .collectAsStateWithLifecycle(initialValue = null)
+    val alcance = rememberCoroutineScope()
+    val mostrarOnboarding = rutinas != null && sesiones != null &&
+        preferencias.debeMostrarOnboarding(
+            tieneRutinas = rutinas!!.isNotEmpty(),
+            tieneSesiones = sesiones!!.isNotEmpty(),
+            perfilCompleto = false
+        )
+    if (mostrarOnboarding) {
+        PantallaOnboardingGYM { objetivo, nivel, equipamiento ->
+            alcance.launch {
+                contenedor.repositorioPreferencias.guardarPreferencias(
+                    preferencias.copy(
+                        onboardingCompletado = true,
+                        objetivo = objetivo,
+                        nivel = nivel,
+                        equipamiento = equipamiento
+                    )
+                )
+            }
+        }
+        return
+    }
+
     val controlador = rememberNavController()
     val estadoNavegacion by controlador.currentBackStackEntryAsState()
     val destinoActual = estadoNavegacion?.destination
@@ -161,8 +197,8 @@ private fun ContenidoAutenticado(contenedor: ContenedorDependencias) {
                             )
                         },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = AzulPrimario,
-                            selectedTextColor = AzulPrimario,
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
                             indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                             unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant

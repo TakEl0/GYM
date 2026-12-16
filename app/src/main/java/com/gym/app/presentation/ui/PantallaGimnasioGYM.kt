@@ -62,11 +62,6 @@ import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.CatalogoMaquinaria
 import com.gym.app.domain.model.Gimnasio
 import com.gym.app.domain.model.Maquina
-import com.gym.app.presentation.ui.theme.AzulPrimario
-import com.gym.app.presentation.ui.theme.AzulSecundario
-import com.gym.app.presentation.ui.theme.CianAcento
-import com.gym.app.presentation.ui.theme.SuperficieElevada
-import com.gym.app.presentation.ui.theme.SuperficieOscura
 import com.gym.app.presentation.viewmodel.GimnasioViewModel
 
 /**
@@ -92,8 +87,8 @@ fun PantallaGimnasioGYM(contenedor: ContenedorDependencias) {
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { mostrarDialogoMaquina = true },
-                containerColor = AzulPrimario,
-                contentColor = Color.White
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
                 Icon(Icons.Filled.Add, contentDescription = "Añadir máquina")
             }
@@ -199,19 +194,19 @@ private fun FormularioGuardarGimnasio(onGuardar: (String, String?) -> Unit) {
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Box(
                 modifier = Modifier
                     .size(56.dp)
-                    .background(SuperficieElevada, CircleShape),
+                    .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Filled.FitnessCenter,
                     contentDescription = null,
-                    tint = AzulPrimario,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(28.dp)
                 )
             }
@@ -252,12 +247,12 @@ private fun FormularioGuardarGimnasio(onGuardar: (String, String?) -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Text(
                     text = "Guardar gimnasio",
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onPrimary,
                     fontWeight = FontWeight.SemiBold
                 )
             }
@@ -276,7 +271,7 @@ private fun TarjetaInfoGimnasio(gimnasio: Gimnasio) {
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
@@ -290,7 +285,7 @@ private fun TarjetaInfoGimnasio(gimnasio: Gimnasio) {
                     Icon(
                         imageVector = Icons.Filled.LocationOn,
                         contentDescription = null,
-                        tint = AzulSecundario,
+                        tint = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.size(4.dp))
@@ -305,7 +300,7 @@ private fun TarjetaInfoGimnasio(gimnasio: Gimnasio) {
             Text(
                 text = "${gimnasio.maquinas.size} máquinas registradas",
                 style = MaterialTheme.typography.labelMedium,
-                color = AzulSecundario
+                color = MaterialTheme.colorScheme.secondary
             )
         }
     }
@@ -322,20 +317,14 @@ private fun ListaMaquinas(
     onConsultarAlternativas: (String) -> Unit
 ) {
     if (gimnasio.maquinas.isEmpty()) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
-        ) {
-            Text(
-                text = "Aún no has registrado máquinas. Pulsa el botón + para añadir la primera.",
-                modifier = Modifier.padding(20.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        EstadoVacioGYM(
+            icono = Icons.Filled.FitnessCenter,
+            titulo = "Aún no has registrado máquinas",
+            mensaje = "Pulsa el botón + para añadir las máquinas de tu gimnasio. " +
+                "Así la app te presenta cada rutina con tu maquinaria y te " +
+                "ofrece alternativas si una está ocupada.",
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
         return
     }
 
@@ -368,7 +357,7 @@ private fun FilaMaquina(
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SuperficieOscura)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -378,13 +367,13 @@ private fun FilaMaquina(
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .background(SuperficieElevada, RoundedCornerShape(12.dp)),
+                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Filled.FitnessCenter,
                         contentDescription = null,
-                        tint = if (maquina.disponible) CianAcento else MaterialTheme.colorScheme.error,
+                        tint = if (maquina.disponible) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -413,11 +402,11 @@ private fun FilaMaquina(
                 Icon(
                     imageVector = Icons.Filled.Yard,
                     contentDescription = null,
-                    tint = AzulSecundario,
+                    tint = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.size(4.dp))
-                Text("Ver alternativas", color = AzulSecundario)
+                Text("Ver alternativas", color = MaterialTheme.colorScheme.secondary)
             }
         }
     }
@@ -429,7 +418,7 @@ private fun FilaMaquina(
  */
 @Composable
 private fun IndicadorDisponibilidad(disponible: Boolean) {
-    val color = if (disponible) CianAcento else MaterialTheme.colorScheme.error
+    val color = if (disponible) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier = Modifier
@@ -509,7 +498,7 @@ private fun DialogoImportarCatalogo(
                         Icon(
                             imageVector = Icons.Filled.Search,
                             contentDescription = null,
-                            tint = AzulSecundario
+                            tint = MaterialTheme.colorScheme.secondary
                         )
                     },
                     singleLine = true,
@@ -525,7 +514,7 @@ private fun DialogoImportarCatalogo(
                             Text(
                                 text = familia,
                                 style = MaterialTheme.typography.labelLarge,
-                                color = AzulSecundario,
+                                color = MaterialTheme.colorScheme.secondary,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(vertical = 8.dp)
                             )
@@ -558,24 +547,24 @@ private fun DialogoImportarCatalogo(
             Button(
                 onClick = { onConfirmar(seleccionadas.value.toList()) },
                 enabled = seleccionadas.value.isNotEmpty(),
-                colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario)
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
                 Icon(
                     imageVector = Icons.Filled.Check,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.size(6.dp))
                 Text(
                     text = "Importar (${seleccionadas.value.size})",
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onPrimary,
                     fontWeight = FontWeight.SemiBold
                 )
             }
         },
         dismissButton = {
-            TextButton(onClick = onCancelar) { Text("Cancelar", color = AzulSecundario) }
+            TextButton(onClick = onCancelar) { Text("Cancelar", color = MaterialTheme.colorScheme.secondary) }
         }
     )
 }
@@ -608,8 +597,8 @@ private fun FilaCatalogo(
             onCheckedChange = { if (!yaImportada) onSeleccion(it) },
             enabled = !yaImportada,
             colors = androidx.compose.material3.CheckboxDefaults.colors(
-                checkedColor = AzulPrimario,
-                checkmarkColor = Color.White
+                checkedColor = MaterialTheme.colorScheme.primary,
+                checkmarkColor = MaterialTheme.colorScheme.onPrimary
             )
         )
         Spacer(modifier = Modifier.size(4.dp))
@@ -628,7 +617,7 @@ private fun FilaCatalogo(
                 Text(
                     text = marcaModelo,
                     style = MaterialTheme.typography.bodySmall,
-                    color = AzulSecundario
+                    color = MaterialTheme.colorScheme.secondary
                 )
             }
             Text(
@@ -641,7 +630,7 @@ private fun FilaCatalogo(
             Text(
                 text = "Importada",
                 style = MaterialTheme.typography.labelSmall,
-                color = CianAcento
+                color = MaterialTheme.colorScheme.tertiary
             )
         }
     }
@@ -667,7 +656,7 @@ private fun DialogoAlternativas(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(24.dp),
-                        color = AzulPrimario,
+                        color = MaterialTheme.colorScheme.primary,
                         strokeWidth = 2.5.dp
                     )
                     Spacer(modifier = Modifier.size(12.dp))
@@ -687,7 +676,7 @@ private fun DialogoAlternativas(
                             Icon(
                                 imageVector = Icons.Filled.FitnessCenter,
                                 contentDescription = null,
-                                tint = CianAcento,
+                                tint = MaterialTheme.colorScheme.tertiary,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.size(8.dp))
@@ -709,7 +698,7 @@ private fun DialogoAlternativas(
             }
         },
         confirmButton = {
-            TextButton(onClick = onCerrar) { Text("Cerrar", color = AzulSecundario) }
+            TextButton(onClick = onCerrar) { Text("Cerrar", color = MaterialTheme.colorScheme.secondary) }
         }
     )
 }
