@@ -116,7 +116,9 @@ pantalla cada vez, comparando antes/después con capturas.
   archivo), sin la imagen, porque se guardan a máxima resolución y en
   base64 la copia sería enorme; la pantalla lo avisa en claro y
   restaurar en el mismo móvil sigue viendo las fotos. Tests unitarios de
-  ida y vuelta, validación y conteos. Pendiente de esta fase: cuenta
+  ida y vuelta, validación y conteos. La CI emite anotaciones
+  (::error::) con el motivo si la compilación o un test fallan, para
+  diagnosticar sin descargar los logs completos. Pendiente de esta fase: cuenta
   Supabase, sincronización entre dispositivos y, si se decide, copia
   con las imágenes de evolución incluidas.)
 - Comunidad: perfiles, publicaciones, reacciones, retos; moderación y

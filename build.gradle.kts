@@ -14,3 +14,19 @@ plugins {
     // KSP (Kotlin Symbol Processing) para el compilador de Room.
     id("com.google.devtools.ksp") version "1.9.23-1.0.20" apply false
 }
+
+// Visibilidad en CI: si la compilación o los tests fallan, el motivo se
+// emite como anotación de GitHub Actions (::error::) para poder verlo sin
+// descargar los logs completos. Sin esto, un fallo solo dice «exit code 1».
+gradle.buildFinished {
+    var causa: Throwable? = failure
+    while (causa != null) {
+        val mensaje = causa.message
+            ?.replace("\r", " ")
+            ?.replace("\n", "%0A")
+        if (!mensaje.isNullOrBlank()) {
+            println("::error::GYM CI: $mensaje")
+        }
+        causa = causa.cause
+    }
+}

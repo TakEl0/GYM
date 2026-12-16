@@ -34,7 +34,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Share
@@ -218,7 +217,7 @@ fun PantallaCopiaSeguridadGYM(
         }
         estado.error?.let { error ->
             TarjetaAviso(
-                icono = Icons.Filled.ErrorOutline,
+                icono = Icons.Filled.WarningAmber,
                 texto = error,
                 esError = true
             )

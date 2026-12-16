@@ -200,3 +200,30 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
+
+// Visibilidad en CI: cada test que falla se emite como anotación de
+// GitHub Actions (::error::) con su clase, nombre y motivo, para poder
+// diagnosticar sin descargar los logs completos de la ejecución.
+tasks.withType<Test>().configureEach {
+    testLogging {
+        events("failed")
+        exceptionFormat =
+            org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showExceptions = true
+        showCauses = true
+        showStackTraces = true
+    }
+    afterTest { descriptor, resultado ->
+        if (resultado.resultType ==
+            org.gradle.api.tasks.testing.TestResult.ResultType.FAILURE
+        ) {
+            val mensaje = resultado.exception?.message
+                ?.replace("\r", " ")
+                ?.replace("\n", "%0A")
+            println(
+                "::error::GYM CI test ${descriptor.className}" +
+                    ".${descriptor.name}: $mensaje"
+            )
+        }
+    }
+}
