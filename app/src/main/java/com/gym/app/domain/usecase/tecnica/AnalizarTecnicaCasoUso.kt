@@ -91,20 +91,16 @@ class AnalizarTecnicaCasoUso {
     /**
      * @brief Detecta repeticiones por histéresis sobre el ángulo principal.
      * Empieza al bajar del umbral alto, cuenta solo si se alcanza el umbral
-     * bajo y termina al volver a superar el alto. Suaviza con media móvil de
-     * 3 para que el ruido del detector no cuente repeticiones falsas.
+     * bajo y termina al volver a superar el alto. La propia histéresis entre
+     * umbrales y la duración mínima filtran el ruido del detector; suavizar
+     * la señal impediría alcanzar el umbral bajo en repeticiones rápidas.
      */
     private fun detectarRepeticiones(
         medidas: List<MedidasFotograma>,
         configuracion: ConfiguracionPatron
     ): List<List<MedidasFotograma>> {
         if (medidas.size < 3) return emptyList()
-        val suavizado = medidas.indices.map { i ->
-            val ventana = medidas.subList(
-                maxOf(0, i - 1), minOf(medidas.size, i + 2)
-            )
-            ventana.map { it.anguloPrincipal }.average()
-        }
+        val suavizado = medidas.map { it.anguloPrincipal }
 
         val tramos = mutableListOf<List<MedidasFotograma>>()
         var inicio: Int? = null
