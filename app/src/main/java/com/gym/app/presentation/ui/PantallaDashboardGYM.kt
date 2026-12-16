@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Restaurant
@@ -130,6 +131,8 @@ fun PantallaDashboardGYM(
             )
             Spacer(modifier = Modifier.height(16.dp))
             AccesosRapidos(onNavegar = alNavegar)
+            Spacer(modifier = Modifier.height(12.dp))
+            TarjetaSaludInicio(contenedor = contenedor, onNavegar = alNavegar)
             Spacer(modifier = Modifier.height(12.dp))
             AccesosAvanzados(onNavegar = alNavegar)
             Spacer(modifier = Modifier.height(16.dp))
@@ -438,6 +441,79 @@ private fun AccesosAvanzados(onNavegar: (String) -> Unit) {
             onClick = { onNavegar(RutasSegundoNivelGYM.EVOLUCION) },
             modifier = Modifier.weight(1f)
         )
+    }
+    Spacer(modifier = Modifier.height(12.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        TarjetaAcceso(
+            icono = Icons.Filled.Favorite,
+            titulo = "Salud",
+            colorFondo = MaterialTheme.colorScheme.surface,
+            onClick = { onNavegar(RutasSegundoNivelGYM.SALUD) },
+            modifier = Modifier.weight(1f)
+        )
+        Spacer(modifier = Modifier.weight(1f))
+    }
+}
+
+/**
+ * @brief Tarjeta de salud del inicio: resumen de Health Connect si está
+ * conectado, o invitación a conectarlo. Tocar lleva a la pantalla de salud.
+ * @param contenedor Contenedor de dependencias.
+ * @param onNavegar Acción de navegación por ruta.
+ */
+@Composable
+private fun TarjetaSaludInicio(
+    contenedor: ContenedorDependencias,
+    onNavegar: (String) -> Unit
+) {
+    val viewModelSalud: com.gym.app.presentation.viewmodel.SaludViewModel =
+        viewModel { com.gym.app.presentation.viewmodel.SaludViewModel(contenedor) }
+    val estadoSalud by viewModelSalud.estado.collectAsStateWithLifecycle()
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onNavegar(RutasSegundoNivelGYM.SALUD) }
+    ) {
+        if (estadoSalud.conectado && !estadoSalud.resumen.vacio) {
+            TarjetaResumenSalud(estadoSalud.resumen)
+        } else {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Favorite,
+                        contentDescription = "Salud",
+                        tint = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(modifier = Modifier.size(12.dp))
+                    Column {
+                        Text(
+                            text = "Tu salud",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "Conecta Health Connect: sueño, pasos y pulsaciones",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

@@ -36,7 +36,8 @@ android {
 
     defaultConfig {
         applicationId = "com.gym.app"
-        minSdk = 24
+        // Health Connect exige Android 8 (API 26) o superior.
+        minSdk = 26
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"
@@ -149,6 +150,10 @@ dependencies {
 
     // --- Técnica por vídeo: MediaPipe Pose en el móvil (sin servidor) ---
     implementation("com.google.mediapipe:tasks-vision:0.10.14")
+
+    // --- Salud: Health Connect (sueño, pasos, pulsaciones, peso, entrenos) ---
+    // 1.1.0-alpha11 es la última compatible con compileSdk 34 / AGP 8.3.
+    implementation("androidx.health.connect:connect-client:1.1.0-alpha11")
 
     // --- Mapa de gimnasios: OpenStreetMap con osmdroid (sin coste ni clave) ---
     implementation("org.osmdroid:osmdroid-android:6.1.20")

@@ -9,6 +9,7 @@ package com.gym.app.di
 
 import android.content.Context
 import com.gym.app.data.remote.ClienteSupabase
+import com.gym.app.data.salud.ClienteHealthConnect
 import com.gym.app.data.repository.RepositorioAdherenciaRoom
 import com.gym.app.data.repository.RepositorioAguaRoom
 import com.gym.app.data.repository.RepositorioAnalisisTecnicaRoom
@@ -142,6 +143,15 @@ class ContenedorDependencias(private val context: Context) {
      */
     val repositorioPeso: RepositorioPeso by lazy {
         RepositorioPesoSupabase(context)
+    }
+
+    /**
+     * Cliente de Health Connect: lectura de sueño/pasos/pulsaciones/peso/
+     * entrenamientos y escritura de las sesiones de GYM. Si Health Connect
+     * no está disponible en el móvil, degrada con explicación en la interfaz.
+     */
+    val clienteHealthConnect: ClienteHealthConnect by lazy {
+        ClienteHealthConnect(context)
     }
 
     /**

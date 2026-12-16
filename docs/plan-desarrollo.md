@@ -315,3 +315,11 @@ OAuth; se añaden solo si Health Connect no cubre el dato que falta.
 Orden: Health Connect en la Fase 1-2 (lectura de sueño/pasos/entrenos y
 escritura de sesiones); puente Huawei documentado para Manu desde el
 principio; Health Service Kit y APIs por marca, Fase 3-4 según demanda.
+(Hecho el 2026-12-16: pantalla de salud con conexión a Health Connect y
+permisos por tipo de dato —sueño, pasos, frecuencia cardíaca, peso y
+entrenamientos—, tarjeta de salud en el inicio, escritura de las sesiones
+de GYM en Health Connect al finalizar, degradación elegante con explicación
+si Health Connect no está disponible o necesita actualización, y aviso en
+claro de que Huawei Health no sincroniza oficialmente y la vía es un puente
+de terceros tipo Health Sync, sin prometer sincronización directa. minSdk
+sube a 26, mínimo que exige Health Connect.)

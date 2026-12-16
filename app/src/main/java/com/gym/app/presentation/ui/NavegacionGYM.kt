@@ -91,6 +91,9 @@ object RutasSegundoNivelGYM {
 
     /** Ruta de evolución: fotos de control y tests de rendimiento. */
     const val EVOLUCION: String = "evolucion"
+
+    /** Ruta de salud: conexión con Health Connect y resumen. */
+    const val SALUD: String = "salud"
 }
 
 /**
@@ -274,6 +277,12 @@ private fun ContenidoAutenticado(contenedor: ContenedorDependencias) {
             }
             composable(RutasSegundoNivelGYM.EVOLUCION) {
                 PantallaEvolucionGYM(
+                    contenedor = contenedor,
+                    alVolver = { controlador.popBackStack() }
+                )
+            }
+            composable(RutasSegundoNivelGYM.SALUD) {
+                PantallaSaludGYM(
                     contenedor = contenedor,
                     alVolver = { controlador.popBackStack() }
                 )

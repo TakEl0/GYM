@@ -159,6 +159,7 @@ class SesionActivaViewModel(
     private val sugerirSustitucionesCasoUso: SugerirSustitucionesCasoUso =
         SugerirSustitucionesCasoUso(),
     private val aprenderMapeoManualCasoUso: AprenderMapeoManualCasoUso? = null,
+    private val escribirEntrenamientoSalud: (suspend (String, java.time.Instant, java.time.Instant) -> Boolean)? = null,
     private val userId: String? = null,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : ViewModel() {
@@ -184,6 +185,9 @@ class SesionActivaViewModel(
         repositorioEjercicio = contenedor.repositorioEjercicio,
         sugerirSustitucionesCasoUso = contenedor.sugerirSustitucionesCasoUso,
         aprenderMapeoManualCasoUso = contenedor.aprenderMapeoManualCasoUso,
+        escribirEntrenamientoSalud = { titulo, inicio, fin ->
+            contenedor.clienteHealthConnect.escribirEntrenamiento(titulo, inicio, fin)
+        },
         userId = contenedor.obtenerSesionActualCasoUso.ejecutar()?.user?.id
     )
 
@@ -593,6 +597,18 @@ class SesionActivaViewModel(
                 userId = userId ?: USUARIO_SIN_SESION,
                 duracionMinutos = duracionMinutos
             ).onSuccess {
+                // Escribe la sesión en Health Connect si hay permiso. Nunca
+                // bloquea ni rompe el guardado local, que ya está hecho.
+                if (segundos > 0) {
+                    val fin = java.time.Instant.now()
+                    runCatching {
+                        escribirEntrenamientoSalud?.invoke(
+                            rutina.nombre,
+                            fin.minusSeconds(segundos),
+                            fin
+                        )
+                    }
+                }
                 calcularResumenSesionCasoUso.ejecutar(sesionId)
                     .onSuccess { resumen ->
                         tickerTotalJob?.cancel()
