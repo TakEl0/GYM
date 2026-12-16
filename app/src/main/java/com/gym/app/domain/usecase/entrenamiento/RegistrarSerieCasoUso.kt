@@ -5,6 +5,7 @@
 package com.gym.app.domain.usecase.entrenamiento
 
 import com.gym.app.domain.model.SerieRealizada
+import com.gym.app.domain.model.TipoSerie
 import com.gym.app.domain.repository.RepositorioSerieRealizada
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +40,8 @@ class RegistrarSerieCasoUso(
      * @param ejercicioId Identificador del ejercicio ejecutado.
      * @param pesoKg Carga levantada en kilogramos (debe ser mayor que 0).
      * @param repeticiones Repeticiones ejecutadas (deben ser al menos 1).
+     * @param tipo Efectiva o de calentamiento (numeración aparte por tipo).
+     * @param rpe Esfuerzo percibido 1-10, o null si no se anota.
      * @return [Result] con la [SerieRealizada] creada (con su numeroSerie asignado),
      * o el error de validación o de persistencia.
      */
@@ -46,7 +49,9 @@ class RegistrarSerieCasoUso(
         sesionId: String,
         ejercicioId: String,
         pesoKg: Double,
-        repeticiones: Int
+        repeticiones: Int,
+        tipo: TipoSerie = TipoSerie.EFECTIVA,
+        rpe: Double? = null
     ): Result<SerieRealizada> = withContext(dispatcher) {
         if (pesoKg <= 0.0) {
             return@withContext Result.failure(
@@ -58,11 +63,18 @@ class RegistrarSerieCasoUso(
                 IllegalArgumentException(MENSAJE_REPETICIONES_INVALIDAS)
             )
         }
+        if (rpe != null && (rpe < 1.0 || rpe > 10.0)) {
+            return@withContext Result.failure(
+                IllegalArgumentException(MENSAJE_RPE_INVALIDO)
+            )
+        }
         try {
+            // Numeración aparte por tipo: C1, C2... de calentamiento y
+            // 1, 2, 3... efectivas, como en el gimnasio real.
             val seriesDelEjercicio = repositorioSerieRealizada
                 .observarPorSesion(sesionId)
                 .first()
-                .filter { it.ejercicioId == ejercicioId }
+                .filter { it.ejercicioId == ejercicioId && it.tipo == tipo }
 
             val serie = SerieRealizada(
                 id = UUID.randomUUID().toString(),
@@ -71,7 +83,9 @@ class RegistrarSerieCasoUso(
                 numeroSerie = seriesDelEjercicio.size + 1,
                 pesoKg = pesoKg,
                 repeticiones = repeticiones,
-                fecha = System.currentTimeMillis()
+                fecha = System.currentTimeMillis(),
+                tipo = tipo,
+                rpe = rpe
             )
             repositorioSerieRealizada.guardarSerie(serie)
             Result.success(serie)
@@ -87,5 +101,9 @@ class RegistrarSerieCasoUso(
         /** Mensaje de error cuando las repeticiones son menores que 1. */
         const val MENSAJE_REPETICIONES_INVALIDAS: String =
             "Las repeticiones deben ser al menos 1."
+
+        /** Mensaje de error cuando el RPE sale de la escala 1-10. */
+        const val MENSAJE_RPE_INVALIDO: String =
+            "El RPE debe estar entre 1 y 10."
     }
 }

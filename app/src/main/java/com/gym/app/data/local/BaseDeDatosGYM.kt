@@ -78,7 +78,7 @@ import com.gym.app.data.local.entidad.EntidadToma
         EntidadRegistroAdherencia::class,
         EntidadRegistroMedidas::class
     ],
-    version = 10,
+    version = 11,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -193,6 +193,23 @@ abstract class BaseDeDatosGYM : RoomDatabase() {
             }
         }
 
+        /**
+         * Migración 10→11: tipo de serie (efectiva/calentamiento) y RPE en
+         * las series realizadas. Sin pérdida: las series existentes quedan
+         * como efectivas y sin RPE anotado.
+         */
+        val MIGRACION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `serie_realizada` ADD COLUMN `tipo` " +
+                        "TEXT NOT NULL DEFAULT 'EFECTIVA'"
+                )
+                db.execSQL(
+                    "ALTER TABLE `serie_realizada` ADD COLUMN `rpe` REAL"
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: BaseDeDatosGYM? = null
 
@@ -210,7 +227,7 @@ abstract class BaseDeDatosGYM : RoomDatabase() {
                 )
                     .addMigrations(
                         MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8,
-                        MIGRACION_8_9, MIGRACION_9_10
+                        MIGRACION_8_9, MIGRACION_9_10, MIGRACION_10_11
                     )
                     .fallbackToDestructiveMigration()
                     .build()

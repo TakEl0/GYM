@@ -25,5 +25,7 @@ data class EntidadSerieRealizada(
     val pesoKg: Double,
     val repeticiones: Int,
     val fecha: Long,
-    val sincronizado: Boolean
+    val sincronizado: Boolean,
+    val tipo: String = "EFECTIVA",
+    val rpe: Double? = null
 )

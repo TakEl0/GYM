@@ -50,6 +50,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -76,6 +77,7 @@ import com.gym.app.domain.model.EjercicioConMaquina
 import com.gym.app.domain.model.Maquina
 import com.gym.app.domain.model.OpcionSustitucion
 import com.gym.app.domain.model.SerieRealizada
+import com.gym.app.domain.model.TipoSerie
 import com.gym.app.presentation.ui.theme.AzulPrimario
 import com.gym.app.presentation.ui.theme.AzulSecundario
 import com.gym.app.presentation.ui.theme.CianAcento
@@ -230,6 +232,9 @@ fun PantallaEntrenamientoEnVivoGYM(
                             onEditarSerie = { serie -> dialogoSerie = DialogoSerie.Editar(serie) },
                             onMaquinaOcupada = {
                                 viewModel.pedirSustituciones(ejercicio.bloque.ejercicioId)
+                            },
+                            onRepetirUltima = {
+                                viewModel.repetirUltimaSerie(ejercicio.bloque.ejercicioId)
                             }
                         )
                     }
@@ -249,8 +254,8 @@ fun PantallaEntrenamientoEnVivoGYM(
                 pesoInicial = cargaSugerida?.let(::formatearKg) ?: "",
                 repeticionesInicial = ejercicio?.bloque?.repeticiones?.toString() ?: "",
                 textoAyuda = cargaSugerida?.let { "Sugerido: ${formatearKg(it)} kg" },
-                onGuardar = { peso, repeticiones ->
-                    viewModel.registrarSerie(dialogo.ejercicioId, peso, repeticiones)
+                onGuardar = { peso, repeticiones, tipo, rpe ->
+                    viewModel.registrarSerie(dialogo.ejercicioId, peso, repeticiones, tipo, rpe)
                     dialogoSerie = null
                 },
                 onCancelar = { dialogoSerie = null }
@@ -263,8 +268,13 @@ fun PantallaEntrenamientoEnVivoGYM(
                 pesoInicial = formatearKg(dialogo.serie.pesoKg),
                 repeticionesInicial = dialogo.serie.repeticiones.toString(),
                 textoAyuda = null,
-                onGuardar = { peso, repeticiones ->
-                    viewModel.editarSerie(dialogo.serie.id, peso, repeticiones)
+                tipoInicial = dialogo.serie.tipo,
+                rpeInicial = dialogo.serie.rpe,
+                onGuardar = { peso, repeticiones, tipo, rpe ->
+                    viewModel.editarSerie(
+                        dialogo.serie.id, peso, repeticiones, tipo, rpe,
+                        limpiarRpe = rpe == null
+                    )
                     dialogoSerie = null
                 },
                 onCancelar = { dialogoSerie = null }
@@ -411,10 +421,12 @@ private fun TarjetaEjercicioEnVivo(
     seriesDelEjercicio: List<SerieRealizada>,
     onRegistrar: () -> Unit,
     onEditarSerie: (SerieRealizada) -> Unit,
-    onMaquinaOcupada: () -> Unit
+    onMaquinaOcupada: () -> Unit,
+    onRepetirUltima: () -> Unit = {}
 ) {
     val seriesPrescritas = ejercicio.bloque.serie
-    val completado = seriesDelEjercicio.size >= seriesPrescritas
+    val efectivas = seriesDelEjercicio.count { !it.esCalentamiento }
+    val completado = efectivas >= seriesPrescritas
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -463,9 +475,15 @@ private fun TarjetaEjercicioEnVivo(
                         SuggestionChip(
                             onClick = { onEditarSerie(serie) },
                             label = {
+                                val prefijo = if (serie.esCalentamiento) {
+                                    "C${serie.numeroSerie}"
+                                } else {
+                                    "${serie.numeroSerie}"
+                                }
+                                val rpe = serie.rpe?.let { " · RPE ${formatearKg(it)}" } ?: ""
                                 Text(
-                                    text = "${serie.numeroSerie} · " +
-                                        "${formatearKg(serie.pesoKg)} kg × ${serie.repeticiones}"
+                                    text = "$prefijo · ${formatearKg(serie.pesoKg)} kg " +
+                                        "× ${serie.repeticiones}$rpe"
                                 )
                             }
                         )
@@ -480,13 +498,18 @@ private fun TarjetaEjercicioEnVivo(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "${seriesDelEjercicio.size}/$seriesPrescritas series",
+                    text = "$efectivas/$seriesPrescritas series",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (!completado) {
                     TextButton(onClick = onMaquinaOcupada) {
                         Text("Máquina ocupada", color = AzulSecundario)
+                    }
+                }
+                if (efectivas > 0) {
+                    TextButton(onClick = onRepetirUltima) {
+                        Text("Repetir última", color = CianAcento)
                     }
                 }
                 Button(
@@ -700,17 +723,22 @@ private fun BarraDescanso(
  * @param onGuardar Acción de confirmación con el peso y las repeticiones.
  * @param onCancelar Acción de cancelación del diálogo.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DialogoSerieEntrenamiento(
     titulo: String,
     pesoInicial: String,
     repeticionesInicial: String,
     textoAyuda: String?,
-    onGuardar: (pesoKg: Double, repeticiones: Int) -> Unit,
+    tipoInicial: TipoSerie = TipoSerie.EFECTIVA,
+    rpeInicial: Double? = null,
+    onGuardar: (pesoKg: Double, repeticiones: Int, tipo: TipoSerie, rpe: Double?) -> Unit,
     onCancelar: () -> Unit
 ) {
     var peso by remember { mutableStateOf(pesoInicial) }
     var repeticiones by remember { mutableStateOf(repeticionesInicial) }
+    var tipo by remember { mutableStateOf(tipoInicial) }
+    var rpe by remember { mutableStateOf(rpeInicial) }
 
     val pesoValido = peso.toDoubleOrNull()?.let { it > 0.0 } == true
     val repeticionesValidas = repeticiones.toIntOrNull()?.let { it >= 1 } == true
@@ -738,12 +766,45 @@ private fun DialogoSerieEntrenamiento(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()
                 )
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = tipo == TipoSerie.EFECTIVA,
+                        onClick = { tipo = TipoSerie.EFECTIVA },
+                        label = { Text("Efectiva") }
+                    )
+                    FilterChip(
+                        selected = tipo == TipoSerie.CALENTAMIENTO,
+                        onClick = { tipo = TipoSerie.CALENTAMIENTO },
+                        label = { Text("Calentamiento") }
+                    )
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "RPE (esfuerzo 1-10, opcional)",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf<Double?>(null, 6.0, 7.0, 8.0, 9.0, 10.0).forEach { opcion ->
+                        FilterChip(
+                            selected = rpe == opcion,
+                            onClick = { rpe = opcion },
+                            label = { Text(opcion?.let { formatearKg(it) } ?: "Sin RPE") }
+                        )
+                    }
+                }
             }
         },
         confirmButton = {
             Button(
                 onClick = {
-                    onGuardar(peso.toDoubleOrNull() ?: 0.0, repeticiones.toIntOrNull() ?: 0)
+                    onGuardar(
+                        peso.toDoubleOrNull() ?: 0.0,
+                        repeticiones.toIntOrNull() ?: 0,
+                        tipo,
+                        rpe
+                    )
                 },
                 enabled = pesoValido && repeticionesValidas,
                 colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario)

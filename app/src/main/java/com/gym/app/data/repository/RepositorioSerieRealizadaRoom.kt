@@ -59,6 +59,10 @@ class RepositorioSerieRealizadaRoom(private val context: Context) : RepositorioS
             .filter { it.ejercicioId == ejercicioId }
     }
 
+    override suspend fun historialDeEjercicio(ejercicioId: String): List<SerieRealizada> {
+        return db.daoSerieRealizada().obtenerPorEjercicio(ejercicioId).map { it.aDominio() }
+    }
+
     private suspend fun intentarSubirRemoto(entidad: com.gym.app.data.local.entidad.EntidadSerieRealizada) {
         try {
             val client = supabase ?: return

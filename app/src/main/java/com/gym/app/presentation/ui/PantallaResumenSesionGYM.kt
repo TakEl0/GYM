@@ -102,8 +102,20 @@ fun PantallaResumenSesionGYM(
         TarjetaEstadisticaResumen(
             etiqueta = "Series realizadas",
             valor = resumen.seriesTotales.toString(),
-            descripcion = "Series registradas durante la sesión"
+            descripcion = if (resumen.seriesCalentamiento > 0) {
+                "Series efectivas (+${resumen.seriesCalentamiento} de calentamiento aparte)"
+            } else {
+                "Series efectivas registradas durante la sesión"
+            }
         )
+        resumen.rpeMedio?.let { rpe ->
+            Spacer(modifier = Modifier.height(12.dp))
+            TarjetaEstadisticaResumen(
+                etiqueta = "RPE medio",
+                valor = formatearKg(rpe),
+                descripcion = "Esfuerzo percibido medio de las series que lo anotaron"
+            )
+        }
 
         if (resumen.ejerciciosConUnRM.isNotEmpty()) {
             Spacer(modifier = Modifier.height(20.dp))
@@ -209,12 +221,25 @@ private fun FilaEjercicioUnRM(ejercicio: EjercicioUnRM) {
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f)
             )
-            Text(
-                text = "${formatearKg(ejercicio.mejorSeriePesoKg)} kg × " +
-                    "${ejercicio.mejorSerieReps} → 1RM ≈ ${formatearKg(ejercicio.estimacionUnRM)} kg",
-                style = MaterialTheme.typography.labelMedium,
-                color = CianAcento
-            )
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = "${formatearKg(ejercicio.mejorSeriePesoKg)} kg × " +
+                        "${ejercicio.mejorSerieReps} → 1RM ≈ ${formatearKg(ejercicio.estimacionUnRM)} kg",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = CianAcento
+                )
+                if (ejercicio.esRecordPeso) {
+                    Text(
+                        text = "🏆 Récord de peso" +
+                            (ejercicio.pesoRecordAnterior?.let {
+                                " (antes ${formatearKg(it)} kg)"
+                            } ?: ""),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = AzulSecundario,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
         }
     }
 }

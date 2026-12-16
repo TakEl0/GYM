@@ -23,27 +23,37 @@ import kotlinx.coroutines.withContext
  * @property mejorSerieReps Repeticiones de la mejor serie (desempate de la selección).
  * @property estimacionUnRM Estimación del máximo de una repetición calculada con
  * [CalculoUnRM.calcular] (promedio de Epley y Brzycki).
+ * @property esRecordPeso True si la mejor serie supera el mayor peso efectivo
+ * registrado antes de esta sesión en ese ejercicio.
+ * @property pesoRecordAnterior Mayor peso efectivo anterior a la sesión, o
+ * null si no había historial.
  */
 data class EjercicioUnRM(
     val ejercicioId: String,
     val nombre: String,
     val mejorSeriePesoKg: Double,
     val mejorSerieReps: Int,
-    val estimacionUnRM: Double
+    val estimacionUnRM: Double,
+    val esRecordPeso: Boolean = false,
+    val pesoRecordAnterior: Double? = null
 )
 
 /**
  * @data class ResumenSesion
  * @brief Resumen estadístico de una sesión de entrenamiento en vivo.
  *
- * @property volumenTotalKg Volumen total levantado: Σ (pesoKg × repeticiones).
- * @property seriesTotales Número total de series registradas en la sesión.
- * @property ejerciciosConUnRM Estimación de 1RM por cada ejercicio con series.
+ * @property volumenTotalKg Volumen de las series efectivas: Σ (pesoKg × reps).
+ * @property seriesTotales Series efectivas registradas en la sesión.
+ * @property seriesCalentamiento Series de calentamiento (aparte, no cuentan).
+ * @property rpeMedio RPE medio de las series efectivas que lo anotaron, o null.
+ * @property ejerciciosConUnRM Estimación de 1RM y récord por ejercicio.
  */
 data class ResumenSesion(
     val volumenTotalKg: Double,
     val seriesTotales: Int,
-    val ejerciciosConUnRM: List<EjercicioUnRM>
+    val ejerciciosConUnRM: List<EjercicioUnRM>,
+    val seriesCalentamiento: Int = 0,
+    val rpeMedio: Double? = null
 )
 
 /**
@@ -85,10 +95,23 @@ class CalcularResumenSesionCasoUso(
                     .first()
                     .associate { it.id to it.nombre }
 
+                val efectivas = series.filter { !it.esCalentamiento }
+                val recordAnteriorPorEjercicio = efectivas
+                    .map { it.ejercicioId }.distinct()
+                    .associateWith { ejercicioId ->
+                        repositorioSerieRealizada.historialDeEjercicio(ejercicioId)
+                            .filter { it.sesionId != sesionId && !it.esCalentamiento }
+                            .maxOfOrNull { it.pesoKg }
+                    }
+                val rpes = efectivas.mapNotNull { it.rpe }
                 val resumen = ResumenSesion(
-                    volumenTotalKg = series.sumOf { it.pesoKg * it.repeticiones },
-                    seriesTotales = series.size,
-                    ejerciciosConUnRM = calcularUnRMPorEjercicio(series, nombresPorId)
+                    volumenTotalKg = efectivas.sumOf { it.pesoKg * it.repeticiones },
+                    seriesTotales = efectivas.size,
+                    ejerciciosConUnRM = calcularUnRMPorEjercicio(
+                        efectivas, nombresPorId, recordAnteriorPorEjercicio
+                    ),
+                    seriesCalentamiento = series.size - efectivas.size,
+                    rpeMedio = if (rpes.isEmpty()) null else rpes.average()
                 )
                 Result.success(resumen)
             } catch (e: Exception) {
@@ -104,7 +127,8 @@ class CalcularResumenSesionCasoUso(
      */
     private fun calcularUnRMPorEjercicio(
         series: List<SerieRealizada>,
-        nombresPorId: Map<String, String>
+        nombresPorId: Map<String, String>,
+        recordAnteriorPorEjercicio: Map<String, Double?> = emptyMap()
     ): List<EjercicioUnRM> =
         series
             .groupBy { it.ejercicioId }
@@ -121,7 +145,10 @@ class CalcularResumenSesionCasoUso(
                     estimacionUnRM = CalculoUnRM.calcular(
                         pesoKg = mejorSerie.pesoKg,
                         repeticiones = mejorSerie.repeticiones
-                    )
+                    ),
+                    esRecordPeso = recordAnteriorPorEjercicio[ejercicioId]
+                        ?.let { mejorSerie.pesoKg > it } ?: false,
+                    pesoRecordAnterior = recordAnteriorPorEjercicio[ejercicioId]
                 )
             }
 }

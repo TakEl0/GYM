@@ -571,7 +571,11 @@ fun EntidadSerieRealizada.aDominio(): SerieRealizada = SerieRealizada(
     numeroSerie = numeroSerie,
     pesoKg = pesoKg,
     repeticiones = repeticiones,
-    fecha = fecha
+    fecha = fecha,
+    tipo = runCatching {
+        com.gym.app.domain.model.TipoSerie.valueOf(tipo)
+    }.getOrDefault(com.gym.app.domain.model.TipoSerie.EFECTIVA),
+    rpe = rpe
 )
 
 /** Convierte [SerieRealizada] de dominio a [EntidadSerieRealizada] para Room. */
@@ -583,7 +587,9 @@ fun SerieRealizada.aEntidad(): EntidadSerieRealizada = EntidadSerieRealizada(
     pesoKg = pesoKg,
     repeticiones = repeticiones,
     fecha = fecha,
-    sincronizado = false
+    sincronizado = false,
+    tipo = tipo.name,
+    rpe = rpe
 )
 
 /** Convierte [EntidadSerieRealizada] a [DtoSerieRealizadaRemoto] para Supabase. */

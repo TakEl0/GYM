@@ -33,6 +33,9 @@ interface DaoSerieRealizada {
     @Query("SELECT pesoKg FROM serie_realizada WHERE ejercicioId = :ejercicioId ORDER BY fecha DESC LIMIT 1")
     suspend fun ultimoPesoPorEjercicio(ejercicioId: String): Double?
 
+    @Query("SELECT * FROM serie_realizada WHERE ejercicioId = :ejercicioId ORDER BY fecha ASC")
+    suspend fun obtenerPorEjercicio(ejercicioId: String): List<EntidadSerieRealizada>
+
     @Query("SELECT * FROM serie_realizada WHERE sincronizado = 0")
     suspend fun obtenerPendientesSincronizar(): List<EntidadSerieRealizada>
 

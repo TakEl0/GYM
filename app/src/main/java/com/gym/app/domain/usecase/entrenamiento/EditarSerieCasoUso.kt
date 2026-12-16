@@ -4,6 +4,7 @@
  */
 package com.gym.app.domain.usecase.entrenamiento
 
+import com.gym.app.domain.model.TipoSerie
 import com.gym.app.domain.repository.RepositorioSerieRealizada
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -40,7 +41,10 @@ class EditarSerieCasoUso(
     suspend fun ejecutar(
         serieId: String,
         pesoKg: Double,
-        repeticiones: Int
+        repeticiones: Int,
+        tipo: TipoSerie? = null,
+        rpe: Double? = null,
+        limpiarRpe: Boolean = false
     ): Result<Unit> = withContext(dispatcher) {
         if (pesoKg <= 0.0) {
             return@withContext Result.failure(
@@ -52,13 +56,23 @@ class EditarSerieCasoUso(
                 IllegalArgumentException(MENSAJE_REPETICIONES_INVALIDAS)
             )
         }
+        if (rpe != null && (rpe < 1.0 || rpe > 10.0)) {
+            return@withContext Result.failure(
+                IllegalArgumentException(RegistrarSerieCasoUso.MENSAJE_RPE_INVALIDO)
+            )
+        }
         try {
             val serie = repositorioSerieRealizada.obtenerPorId(serieId)
                 ?: return@withContext Result.failure(
                     IllegalArgumentException(MENSAJE_SERIE_NO_ENCONTRADA.format(serieId))
                 )
             repositorioSerieRealizada.guardarSerie(
-                serie.copy(pesoKg = pesoKg, repeticiones = repeticiones)
+                serie.copy(
+                    pesoKg = pesoKg,
+                    repeticiones = repeticiones,
+                    tipo = tipo ?: serie.tipo,
+                    rpe = if (limpiarRpe) null else rpe ?: serie.rpe
+                )
             )
             Result.success(Unit)
         } catch (e: Exception) {

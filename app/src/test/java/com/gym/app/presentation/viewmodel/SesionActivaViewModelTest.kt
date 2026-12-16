@@ -212,7 +212,7 @@ class SesionActivaViewModelTest {
     fun `registrarSerie arranca el descanso con el tiempo del bloque`() = runTest {
         configurarInicioDeSesion()
         coEvery {
-            registrarSerieCasoUso.ejecutar(any(), "ej-1", 80.0, 12)
+            registrarSerieCasoUso.ejecutar(any(), "ej-1", 80.0, 12, any(), any())
         } returns Result.success(
             SerieRealizada(
                 id = "serie-1",
@@ -241,7 +241,7 @@ class SesionActivaViewModelTest {
     fun `registrarSerie con peso invalido no arranca descanso y pone error`() = runTest {
         configurarInicioDeSesion()
         coEvery {
-            registrarSerieCasoUso.ejecutar(any(), "ej-1", 0.0, 12)
+            registrarSerieCasoUso.ejecutar(any(), "ej-1", 0.0, 12, any(), any())
         } returns Result.failure(
             IllegalArgumentException("El peso debe ser mayor que 0 kg.")
         )
@@ -311,7 +311,7 @@ class SesionActivaViewModelTest {
         coEvery { repositorioSerieRealizada.observarPorSesion(any()) } returns
             flowOf(listOf(seriePrevia))
         coEvery {
-            registrarSerieCasoUso.ejecutar(any(), "ej-1", 80.0, 12)
+            registrarSerieCasoUso.ejecutar(any(), "ej-1", 80.0, 12, any(), any())
         } returns Result.success(seriePrevia)
         coEvery { repositorioGimnasio.observarGimnasio() } returns flowOf(
             Gimnasio(id = "gym-1", nombre = "Mi gimnasio", maquinas = emptyList())

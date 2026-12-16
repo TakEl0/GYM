@@ -14,6 +14,7 @@ import com.gym.app.domain.model.EjercicioConMaquina
 import com.gym.app.domain.model.OpcionSustitucion
 import com.gym.app.domain.model.Rutina
 import com.gym.app.domain.model.SerieRealizada
+import com.gym.app.domain.model.TipoSerie
 import com.gym.app.domain.repository.RepositorioEjercicio
 import com.gym.app.domain.repository.RepositorioGimnasio
 import com.gym.app.domain.repository.RepositorioSerieRealizada
@@ -86,15 +87,17 @@ data class EstadoSesionActiva(
     val error: String? = null
 ) {
 
-    /** Número de series completadas (una por cada serie registrada). */
-    val seriesCompletadas: Int get() = series.size
+    /** Series efectivas completadas (el calentamiento no cuenta). */
+    val seriesCompletadas: Int get() = series.count { !it.esCalentamiento }
 
     /** Número total de series planificadas (Σ series de los bloques de la rutina). */
     val seriesTotales: Int get() = ejercicios.sumOf { it.bloque.serie }
 
     /** Número de ejercicios que ya han completado todas sus series prescritas. */
     val ejerciciosCompletados: Int get() = ejercicios.count { ejercicio ->
-        series.count { it.ejercicioId in ejercicio.idsParaSeries } >= ejercicio.bloque.serie
+        series.count {
+            it.ejercicioId in ejercicio.idsParaSeries && !it.esCalentamiento
+        } >= ejercicio.bloque.serie
     }
 
     /** Número total de ejercicios de la sesión. */
@@ -257,19 +260,31 @@ class SesionActivaViewModel(
      * @param pesoKg Carga levantada en kilogramos (debe ser mayor que 0).
      * @param repeticiones Repeticiones ejecutadas (deben ser al menos 1).
      */
-    fun registrarSerie(ejercicioId: String, pesoKg: Double, repeticiones: Int) {
+    fun registrarSerie(
+        ejercicioId: String,
+        pesoKg: Double,
+        repeticiones: Int,
+        tipo: TipoSerie = TipoSerie.EFECTIVA,
+        rpe: Double? = null
+    ) {
         val sesionId = _estado.value.sesionId
         if (sesionId == null) {
             _estado.update { it.copy(error = MENSAJE_SIN_SESION) }
             return
         }
         viewModelScope.launch(dispatcher) {
-            registrarSerieCasoUso.ejecutar(sesionId, ejercicioId, pesoKg, repeticiones)
+            registrarSerieCasoUso.ejecutar(sesionId, ejercicioId, pesoKg, repeticiones, tipo, rpe)
                 .onSuccess {
                     val bloque = _estado.value.ejercicios
                         .firstOrNull { it.bloque.ejercicioId == ejercicioId }
                         ?.bloque
-                    val descansoSegundos = bloque?.descansoSegundos ?: 0
+                    // El calentamiento no arranca el descanso largo: a seguir
+                    // aproximando; el descanso prescrito es para las efectivas.
+                    val descansoSegundos = if (tipo == TipoSerie.CALENTAMIENTO) {
+                        0
+                    } else {
+                        bloque?.descansoSegundos ?: 0
+                    }
                     _estado.update {
                         it.copy(
                             descansoActivo = descansoSegundos > 0,
@@ -299,15 +314,45 @@ class SesionActivaViewModel(
      * @param pesoKg Nueva carga en kilogramos.
      * @param repeticiones Nuevas repeticiones.
      */
-    fun editarSerie(serieId: String, pesoKg: Double, repeticiones: Int) {
+    fun editarSerie(
+        serieId: String,
+        pesoKg: Double,
+        repeticiones: Int,
+        tipo: TipoSerie? = null,
+        rpe: Double? = null,
+        limpiarRpe: Boolean = false
+    ) {
         viewModelScope.launch(dispatcher) {
-            editarSerieCasoUso.ejecutar(serieId, pesoKg, repeticiones)
+            editarSerieCasoUso.ejecutar(serieId, pesoKg, repeticiones, tipo, rpe, limpiarRpe)
                 .onFailure { excepcion ->
                     _estado.update {
                         it.copy(error = excepcion.message ?: MENSAJE_EDICION_FALLIDA)
                     }
                 }
         }
+    }
+
+    /**
+     * @brief Repite la última serie efectiva del ejercicio con un toque:
+     * mismo peso, repeticiones y RPE, arrancando el descanso prescrito.
+     * Es lo que se hace en el gimnasio real entre serie y serie.
+     * @param ejercicioId Ejercicio cuya última serie se repite.
+     */
+    fun repetirUltimaSerie(ejercicioId: String) {
+        val ejercicio = _estado.value.ejercicios
+            .firstOrNull { it.bloque.ejercicioId == ejercicioId }
+        val ultima = _estado.value.series
+            .filter {
+                !it.esCalentamiento &&
+                    (it.ejercicioId == ejercicioId ||
+                        (ejercicio != null && it.ejercicioId in ejercicio.idsParaSeries))
+            }
+            .maxByOrNull { it.fecha }
+        if (ultima == null) {
+            _estado.update { it.copy(error = MENSAJE_SIN_SERIE_QUE_REPETIR) }
+            return
+        }
+        registrarSerie(ejercicioId, ultima.pesoKg, ultima.repeticiones, TipoSerie.EFECTIVA, ultima.rpe)
     }
 
     /**
@@ -719,6 +764,10 @@ class SesionActivaViewModel(
         /** Mensaje de error cuando la edición de una serie falla. */
         private const val MENSAJE_EDICION_FALLIDA: String =
             "No se pudo editar la serie."
+
+        /** Mensaje cuando se pide repetir sin serie efectiva previa. */
+        private const val MENSAJE_SIN_SERIE_QUE_REPETIR: String =
+            "Todavía no hay una serie efectiva que repetir en este ejercicio."
 
         /** Mensaje de error cuando la eliminación de una serie falla. */
         private const val MENSAJE_ELIMINACION_FALLIDA: String =

@@ -58,4 +58,10 @@ class RepositorioSerieRealizadaFake : RepositorioSerieRealizada {
             .filter { it.sesionId == sesionId && it.ejercicioId == ejercicioId }
             .sortedBy { it.numeroSerie }
     }
+
+    override suspend fun historialDeEjercicio(ejercicioId: String): List<SerieRealizada> {
+        return series.value
+            .filter { it.ejercicioId == ejercicioId }
+            .sortedBy { it.fecha }
+    }
 }

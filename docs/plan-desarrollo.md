@@ -30,6 +30,13 @@ peso/comida/entreno, cierra y reabre, y todo sigue ahí.
 ## Fase 1 — Núcleo que funciona de verdad
 
 - Entrenamiento en vivo pulido: series, descansos, 1RM, historial.
+  (Hecho 2026-12-16: series de calentamiento marcadas aparte —numeración
+  C1, C2..., sin arrancar el descanso largo y sin contar para volumen,
+  progreso ni récords—, RPE opcional por serie (escala 1-10, editable),
+  botón «Repetir última» con un toque, resumen final con volumen efectivo,
+  calentamiento aparte, RPE medio y récord de peso por ejercicio frente a
+  tu historial; migración Room 10→11 sin pérdida y tests. Ya existían
+  descanso con aviso sonoro/vibración, editar/borrar serie y carga sugerida.)
 - Rutinas: crear/editar propias e importar PDF de cualquier entrenador o
   nutricionista (no solo Naturvitia), con revisión antes de guardar.
   (Hecho: editor manual de rutinas —crear, editar, duplicar y eliminar con

@@ -18,6 +18,10 @@ package com.gym.app.domain.model
  * @property pesoKg Carga utilizada en kilogramos.
  * @property repeticiones Repeticiones completadas en la serie.
  * @property fecha Marca de tiempo en epoch millis en la que se ejecutó la serie.
+ * @property tipo Tipo de serie: efectiva (cuenta para volumen, progreso y
+ * récords) o de calentamiento (se registra aparte y no cuenta).
+ * @property rpe Esfuerzo percibido de la serie en escala 1-10 (10 = al fallo,
+ * 8 = quedaban unas 2 repeticiones), o null si no se anotó.
  */
 data class SerieRealizada(
     val id: String,
@@ -26,5 +30,23 @@ data class SerieRealizada(
     val numeroSerie: Int,
     val pesoKg: Double,
     val repeticiones: Int,
-    val fecha: Long
-)
+    val fecha: Long,
+    val tipo: TipoSerie = TipoSerie.EFECTIVA,
+    val rpe: Double? = null
+) {
+
+    /** True si es una serie de calentamiento (no cuenta para volumen ni progreso). */
+    val esCalentamiento: Boolean get() = tipo == TipoSerie.CALENTAMIENTO
+}
+
+/**
+ * @enum TipoSerie
+ * @brief Tipo de una serie registrada en el entrenamiento en vivo.
+ */
+enum class TipoSerie {
+    /** Serie de trabajo: cuenta para volumen, 1RM, progreso y récords. */
+    EFECTIVA,
+
+    /** Serie de calentamiento/aproximación: se anota aparte, no cuenta. */
+    CALENTAMIENTO
+}

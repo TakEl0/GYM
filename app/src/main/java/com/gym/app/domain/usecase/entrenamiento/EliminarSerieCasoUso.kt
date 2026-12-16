@@ -45,9 +45,12 @@ class EliminarSerieCasoUso(
 
             repositorioSerieRealizada.eliminarSerie(serieId)
 
+            // Renumeración solo dentro del mismo ejercicio y tipo: el
+            // calentamiento (C1, C2...) y las efectivas (1, 2...) van aparte.
             val restantes = repositorioSerieRealizada
                 .observarPorSesion(serie.sesionId)
                 .first()
+                .filter { it.ejercicioId == serie.ejercicioId && it.tipo == serie.tipo }
                 .sortedBy { it.numeroSerie }
 
             restantes.forEachIndexed { indice, restante ->
