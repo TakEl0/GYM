@@ -8,8 +8,13 @@
  */
 package com.gym.app.presentation.viewmodel
 
+import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gym.app.data.parser.BorradorDietaImportada
+import com.gym.app.data.parser.ParserDietaGenerica
+import com.gym.app.data.parser.ParserDocumentosNaturvitia
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.AjusteToma
 import com.gym.app.domain.model.EstadoAdherencia
@@ -23,15 +28,18 @@ import com.gym.app.domain.repository.RepositorioAdherencia
 import com.gym.app.domain.repository.RepositorioAgua
 import com.gym.app.domain.repository.RepositorioIngesta
 import com.gym.app.domain.repository.RepositorioPlanComida
+import com.gym.app.domain.usecase.importacion.ImportarDietaGenericaCasoUso
 import com.gym.app.domain.usecase.nutricion.CalcularResumenNutricionalAvanzadoCasoUso
 import com.gym.app.domain.usecase.nutricion.RebalancearComidasPendientesCasoUso
 import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * @data class EstadoNutricion
@@ -61,7 +69,13 @@ data class EstadoNutricion(
      */
     val resumenSemanalAdherencia: ResumenSemanalAdherencia = ResumenSemanalAdherencia(),
     val cargando: Boolean = true,
-    val error: String? = null
+    val error: String? = null,
+    /** Borradores de dieta de un PDF pendientes de revisión (vacío si no hay). */
+    val borradoresDietaImportada: List<BorradorDietaImportada> = emptyList(),
+    /** Importación/guardado de la dieta genérica en curso. */
+    val importandoDieta: Boolean = false,
+    /** Mensaje de éxito de la importación de dieta (null en reposo). */
+    val mensajeDieta: String? = null
 )
 
 /**
@@ -239,6 +253,163 @@ class NutricionViewModel(
      */
     fun descartarAjustes() {
         _estado.update { it.copy(ajustesRebalanceo = emptyList()) }
+    }
+
+    /**
+     * @brief Lee un PDF de dieta de cualquier profesional y deja el
+     * resultado como borrador para revisar. NO guarda nada todavía.
+     * @param context Contexto para leer el PDF.
+     * @param uri URI del PDF elegido.
+     */
+    fun importarPdfDieta(context: Context, uri: Uri) {
+        _estado.update {
+            it.copy(importandoDieta = true, error = null, mensajeDieta = null)
+        }
+        viewModelScope.launch {
+            try {
+                val texto = withContext(Dispatchers.IO) {
+                    ParserDocumentosNaturvitia.extraerTextoPdf(context, uri)
+                }
+                val borradores = ParserDietaGenerica.parsear(texto)
+                if (borradores.isEmpty()) {
+                    _estado.update {
+                        it.copy(
+                            importandoDieta = false,
+                            error = "No se han detectado tomas con alimentos en ese PDF. " +
+                                "Revisa que traiga desayuno, comida, cena… con cantidades."
+                        )
+                    }
+                } else {
+                    _estado.update {
+                        it.copy(
+                            importandoDieta = false,
+                            borradoresDietaImportada = borradores
+                        )
+                    }
+                }
+            } catch (excepcion: Exception) {
+                _estado.update {
+                    it.copy(
+                        importandoDieta = false,
+                        error = excepcion.message ?: "No se pudo leer el PDF de dieta."
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * @brief Edita un alimento del borrador en revisión (nombre y gramos).
+     * Gramaje vacío o no numérico deja el alimento sin gramaje, como venía.
+     */
+    fun editarAlimentoImportado(
+        indiceDia: Int,
+        indiceToma: Int,
+        indiceAlimento: Int,
+        nombre: String,
+        gramosTexto: String
+    ) {
+        _estado.update { estado ->
+            val dias = estado.borradoresDietaImportada.mapIndexed { d, dia ->
+                if (d != indiceDia) {
+                    dia
+                } else {
+                    dia.copy(
+                        tomas = dia.tomas.mapIndexed { t, toma ->
+                            if (t != indiceToma) {
+                                toma
+                            } else {
+                                toma.copy(
+                                    alimentos = toma.alimentos.mapIndexed { a, alimento ->
+                                        if (a != indiceAlimento) {
+                                            alimento
+                                        } else {
+                                            alimento.copy(
+                                                nombre = nombre,
+                                                cantidadGramos = gramosTexto
+                                                    .replace(',', '.')
+                                                    .toDoubleOrNull()
+                                                    ?.takeIf { it > 0.0 }
+                                            )
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    )
+                }
+            }
+            estado.copy(borradoresDietaImportada = dias)
+        }
+    }
+
+    /** @brief Quita un alimento del borrador en revisión. */
+    fun eliminarAlimentoImportado(indiceDia: Int, indiceToma: Int, indiceAlimento: Int) {
+        _estado.update { estado ->
+            val dias = estado.borradoresDietaImportada.mapIndexed { d, dia ->
+                if (d != indiceDia) {
+                    dia
+                } else {
+                    dia.copy(
+                        tomas = dia.tomas.mapIndexed { t, toma ->
+                            if (t != indiceToma) {
+                                toma
+                            } else {
+                                toma.copy(
+                                    alimentos = toma.alimentos.filterIndexed { a, _ ->
+                                        a != indiceAlimento
+                                    }
+                                )
+                            }
+                        }
+                    )
+                }
+            }
+            estado.copy(borradoresDietaImportada = dias)
+        }
+    }
+
+    /** @brief Descarta el borrador de dieta sin guardar nada. */
+    fun descartarDietaImportada() {
+        _estado.update { it.copy(borradoresDietaImportada = emptyList()) }
+    }
+
+    /**
+     * @brief Guarda la dieta revisada, reemplazando el plan de cada fecha
+     * afectada. Solo se llama tras la revisión del usuario.
+     */
+    fun confirmarDietaImportada() {
+        val borradores = _estado.value.borradoresDietaImportada
+        if (borradores.isEmpty()) return
+        _estado.update { it.copy(importandoDieta = true, error = null) }
+        viewModelScope.launch {
+            ImportarDietaGenericaCasoUso(repositorioPlanComida)
+                .ejecutar(borradores, fechaHoy)
+                .onSuccess { planes ->
+                    _estado.update {
+                        it.copy(
+                            importandoDieta = false,
+                            borradoresDietaImportada = emptyList(),
+                            mensajeDieta = "Dieta importada: ${planes.size} día(s) guardados. " +
+                                "La lista de la compra ya puede salir de esta pauta."
+                        )
+                    }
+                }
+                .onFailure { excepcion ->
+                    _estado.update {
+                        it.copy(
+                            importandoDieta = false,
+                            error = excepcion.message
+                                ?: "No se pudo guardar la dieta importada."
+                        )
+                    }
+                }
+        }
+    }
+
+    /** @brief Descarta el mensaje de éxito de la importación de dieta. */
+    fun limpiarMensajeDieta() {
+        _estado.update { it.copy(mensajeDieta = null) }
     }
 
     /**

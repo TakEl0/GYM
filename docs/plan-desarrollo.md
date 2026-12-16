@@ -39,7 +39,13 @@ peso/comida/entreno, cierra y reabre, y todo sigue ahí.
   migración Room 9→10 sin pérdida—. Importación PDF genérica de rutina de cualquier entrenador:
   parser de texto (días, series x reps, rangos, peso y descanso) con tests,
   ejercicios que falten se crean en el catálogo, un solo día se revisa en
-  el editor antes de guardar y varios días se guardan con aviso.)
+  el editor antes de guardar y varios días se guardan con aviso.
+  Importación PDF genérica de dieta de cualquier profesional: parser de
+  texto (días, tomas desayuno/almuerzo-media mañana/comida/merienda/cena/
+  post-entreno con hora, alimentos con g/kg, unidades, ml y rangos sin
+  inventar gramaje) con tests; en Nutrición se revisa y edita alimento a
+  alimento antes de guardar, y al confirmar reemplaza el plan de cada
+  fecha afectada en local.)
 - Nutrición: pauta por comidas, registro con cumple / libre / no cumple,
   comida libre semanal, adherencia semanal, agua diaria.
   (Hecho: agua diaria, botones cumple / libre / no cumple por toma —también

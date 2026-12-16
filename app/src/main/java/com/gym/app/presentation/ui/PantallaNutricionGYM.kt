@@ -8,6 +8,8 @@
  */
 package com.gym.app.presentation.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,6 +37,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,10 +46,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gym.app.data.parser.BorradorDietaImportada
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.AjusteToma
 import com.gym.app.domain.model.ComidaLibreSemanal
@@ -88,6 +94,13 @@ fun PantallaNutricionGYM(
 ) {
     val viewModel: NutricionViewModel = viewModel { NutricionViewModel(contenedor) }
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    val contexto = LocalContext.current
+    // Selector de PDF de dieta: al elegir se parsea y se revisa antes de guardar.
+    val selectorPdfDieta = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) viewModel.importarPdfDieta(contexto, uri)
+    }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { innerPadding ->
         Column(
@@ -99,6 +112,39 @@ fun PantallaNutricionGYM(
         ) {
             Spacer(modifier = Modifier.height(8.dp))
             CabeceraNutricion()
+            Spacer(modifier = Modifier.height(12.dp))
+            OutlinedButton(
+                onClick = { selectorPdfDieta.launch(arrayOf("application/pdf")) },
+                enabled = !estado.importandoDieta,
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(
+                    text = if (estado.importandoDieta) {
+                        "Leyendo PDF…"
+                    } else {
+                        "Importar PDF de dieta (cualquier profesional)"
+                    }
+                )
+            }
+            estado.mensajeDieta?.let { mensaje ->
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = mensaje,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = AzulSecundario
+                )
+            }
+            if (estado.borradoresDietaImportada.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(16.dp))
+                RevisionDietaImportada(
+                    borradores = estado.borradoresDietaImportada,
+                    guardando = estado.importandoDieta,
+                    onEditarAlimento = viewModel::editarAlimentoImportado,
+                    onEliminarAlimento = viewModel::eliminarAlimentoImportado,
+                    onConfirmar = viewModel::confirmarDietaImportada,
+                    onDescartar = viewModel::descartarDietaImportada
+                )
+            }
             Spacer(modifier = Modifier.height(20.dp))
 
             TarjetaAgua(
@@ -195,6 +241,114 @@ fun PantallaNutricionGYM(
         }
     }
 }
+
+
+/**
+ * @brief Revisión editable de la dieta detectada en el PDF antes de guardar.
+ * Cada alimento se puede corregir (nombre y gramos) o quitar. Al confirmar
+ * se reemplaza el plan de las fechas afectadas; al descartar no se guarda nada.
+ */
+@Composable
+private fun RevisionDietaImportada(
+    borradores: List<BorradorDietaImportada>,
+    guardando: Boolean,
+    onEditarAlimento: (Int, Int, Int, String, String) -> Unit,
+    onEliminarAlimento: (Int, Int, Int) -> Unit,
+    onConfirmar: () -> Unit,
+    onDescartar: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = SuperficieElevada)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "Revisa la dieta detectada",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = "Corrige lo que haga falta. Al guardar se reemplaza el plan " +
+                    "de los días detectados. Sin gramaje en el PDF, no se inventa.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            borradores.forEachIndexed { indiceDia, dia ->
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = dia.nombre,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = AzulSecundario,
+                    fontWeight = FontWeight.SemiBold
+                )
+                dia.tomas.forEachIndexed { indiceToma, toma ->
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = tipoIngestaLegible(toma.tipoIngesta) +
+                            (toma.horaSugerida?.let { " · $it" } ?: ""),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                    toma.alimentos.forEachIndexed { indiceAlimento, alimento ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = alimento.nombre,
+                                onValueChange = { nuevo ->
+                                    onEditarAlimento(
+                                        indiceDia, indiceToma, indiceAlimento, nuevo,
+                                        alimento.cantidadGramos?.let { formatearGramos(it) } ?: ""
+                                    )
+                                },
+                                modifier = Modifier.weight(1f),
+                                singleLine = true,
+                                label = { Text("Alimento") }
+                            )
+                            OutlinedTextField(
+                                value = alimento.cantidadGramos?.let { formatearGramos(it) } ?: "",
+                                onValueChange = { nuevo ->
+                                    onEditarAlimento(
+                                        indiceDia, indiceToma, indiceAlimento,
+                                        alimento.nombre, nuevo
+                                    )
+                                },
+                                modifier = Modifier.size(width = 92.dp, height = 64.dp),
+                                singleLine = true,
+                                label = { Text("g") },
+                                placeholder = {
+                                    Text(alimento.cantidadTexto ?: "—")
+                                }
+                            )
+                            TextButton(
+                                onClick = {
+                                    onEliminarAlimento(indiceDia, indiceToma, indiceAlimento)
+                                }
+                            ) {
+                                Text("Quitar")
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(onClick = onConfirmar, enabled = !guardando) {
+                    Text(if (guardando) "Guardando…" else "Guardar pauta")
+                }
+                OutlinedButton(onClick = onDescartar, enabled = !guardando) {
+                    Text("Descartar")
+                }
+            }
+        }
+    }
+}
+
+/** Gramaje sin decimales innecesarios para el campo editable. */
+private fun formatearGramos(gramos: Double): String =
+    if (gramos % 1.0 == 0.0) gramos.toInt().toString() else gramos.toString()
 
 /**
  * @brief Cabecera de la pantalla de Nutrición con la fecha actual.
