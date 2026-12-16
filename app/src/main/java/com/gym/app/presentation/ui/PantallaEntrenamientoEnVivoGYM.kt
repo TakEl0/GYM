@@ -74,7 +74,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gym.app.di.ContenedorDependencias
+import com.gym.app.domain.model.CatalogoGuiasMaquinaria
 import com.gym.app.domain.model.EjercicioConMaquina
+import com.gym.app.domain.model.GuiaMaquina
 import com.gym.app.domain.model.Maquina
 import com.gym.app.domain.model.OpcionSustitucion
 import com.gym.app.domain.model.SerieRealizada
@@ -123,6 +125,7 @@ fun PantallaEntrenamientoEnVivoGYM(
 
     var dialogoSerie by remember { mutableStateOf<DialogoSerie?>(null) }
     var mostrarConfirmacionFinalizar by remember { mutableStateOf(false) }
+    var guiaVisible by remember { mutableStateOf<GuiaMaquina?>(null) }
 
     // Inicia la sesión en vivo al entrar en la pantalla.
     LaunchedEffect(rutinaId) { viewModel.iniciarSesion(rutinaId) }
@@ -242,12 +245,23 @@ fun PantallaEntrenamientoEnVivoGYM(
                             },
                             onRepetirUltima = {
                                 viewModel.repetirUltimaSerie(ejercicio.bloque.ejercicioId)
+                            },
+                            onVerGuia = {
+                                guiaVisible = ejercicio.maquina?.let {
+                                    CatalogoGuiasMaquinaria.paraMaquina(it)
+                                } ?: CatalogoGuiasMaquinaria.paraNombreEjercicio(
+                                    ejercicio.ejercicio.nombre
+                                )
                             }
                         )
                     }
                 }
             }
         }
+    }
+
+    guiaVisible?.let { guia ->
+        DialogoGuiaMaquina(guia = guia, onCerrar = { guiaVisible = null })
     }
 
     // Diálogo de registro o edición de una serie.
@@ -429,7 +443,8 @@ private fun TarjetaEjercicioEnVivo(
     onRegistrar: () -> Unit,
     onEditarSerie: (SerieRealizada) -> Unit,
     onMaquinaOcupada: () -> Unit,
-    onRepetirUltima: () -> Unit = {}
+    onRepetirUltima: () -> Unit = {},
+    onVerGuia: () -> Unit = {}
 ) {
     val seriesPrescritas = ejercicio.bloque.serie
     val efectivas = seriesDelEjercicio.count { !it.esCalentamiento }
@@ -509,6 +524,9 @@ private fun TarjetaEjercicioEnVivo(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                TextButton(onClick = onVerGuia) {
+                    Text("Guía", color = MaterialTheme.colorScheme.tertiary)
+                }
                 if (!completado) {
                     TextButton(onClick = onMaquinaOcupada) {
                         Text("Máquina ocupada", color = MaterialTheme.colorScheme.secondary)

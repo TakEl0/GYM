@@ -218,8 +218,15 @@ Fases 3-4 (directo, entrenador conversacional, premium).
   en curso; las series ya hechas quedan en el historial con su ejercicio
   real y siguen contando para el progreso. Si eliges la misma máquina de
   otra marca, el mapeo se aprende y la preparación de la sesión lo usa
-  primero la próxima vez. Tests del cálculo y del ViewModel. Pendiente de
-  esta sección: guías descargables por maquinaria.)
+  primero la próxima vez. Tests del cálculo y del ViewModel.
+  Hecho 2026-12-16: guías de ejercicios por maquinaria. Las guías oficiales
+  de los fabricantes no se pueden redistribuir dentro de la app sin derechos
+  ni coste, así que cada máquina del parque tiene su guía propia en local,
+  sin conexión ni descarga: ajustes, técnica, músculos que trabaja y
+  errores típicos en lenguaje llano, con contenido específico por tipo de
+  máquina generado desde el catálogo (las 47 máquinas cubiertas, con tests).
+  Botón «Guía» en la pantalla de Gimnasio, en cada ejercicio de la rutina y
+  en el entrenamiento en vivo. Sin migración: el contenido vive en la app.)
 
 ### Evolución, tests y controles
 

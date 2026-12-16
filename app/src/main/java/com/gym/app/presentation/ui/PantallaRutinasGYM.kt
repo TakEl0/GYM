@@ -63,6 +63,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.BloqueRutina
+import com.gym.app.domain.model.CatalogoGuiasMaquinaria
+import com.gym.app.domain.model.GuiaMaquina
 import com.gym.app.domain.model.Ejercicio
 import com.gym.app.domain.model.Rutina
 import com.gym.app.presentation.viewmodel.RutinasViewModel
@@ -540,6 +542,10 @@ private fun TarjetaRutina(
     onDuplicar: () -> Unit,
     onEliminar: () -> Unit
 ) {
+    var guiaVisible by remember { mutableStateOf<GuiaMaquina?>(null) }
+    guiaVisible?.let { guia ->
+        DialogoGuiaMaquina(guia = guia, onCerrar = { guiaVisible = null })
+    }
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -582,7 +588,11 @@ private fun TarjetaRutina(
                     ?: "Ejercicio del catálogo"
                 FilaBloqueEjercicio(
                     nombreEjercicio = nombreEjercicio,
-                    bloques = bloques
+                    bloques = bloques,
+                    onVerGuia = {
+                        guiaVisible =
+                            CatalogoGuiasMaquinaria.paraNombreEjercicio(nombreEjercicio)
+                    }
                 )
             }
             Spacer(modifier = Modifier.height(10.dp))
@@ -680,7 +690,8 @@ private fun FilaDiasRutina(diasSemana: List<Int>) {
 @Composable
 private fun FilaBloqueEjercicio(
     nombreEjercicio: String,
-    bloques: List<BloqueRutina>
+    bloques: List<BloqueRutina>,
+    onVerGuia: () -> Unit = {}
 ) {
     val primerBloque = bloques.firstOrNull()
     Row(
@@ -708,6 +719,9 @@ private fun FilaBloqueEjercicio(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+        TextButton(onClick = onVerGuia) {
+            Text("Guía", color = MaterialTheme.colorScheme.tertiary)
         }
     }
 }

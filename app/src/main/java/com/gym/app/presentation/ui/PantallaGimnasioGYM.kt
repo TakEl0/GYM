@@ -59,7 +59,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gym.app.di.ContenedorDependencias
+import com.gym.app.domain.model.CatalogoGuiasMaquinaria
 import com.gym.app.domain.model.CatalogoMaquinaria
+import com.gym.app.domain.model.GuiaMaquina
 import com.gym.app.domain.model.Gimnasio
 import com.gym.app.domain.model.Maquina
 import com.gym.app.presentation.viewmodel.GimnasioViewModel
@@ -81,6 +83,7 @@ fun PantallaGimnasioGYM(contenedor: ContenedorDependencias) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
 
     var mostrarDialogoMaquina by remember { mutableStateOf(false) }
+    var guiaVisible by remember { mutableStateOf<GuiaMaquina?>(null) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -115,7 +118,10 @@ fun PantallaGimnasioGYM(contenedor: ContenedorDependencias) {
                 Spacer(modifier = Modifier.height(8.dp))
                 ListaMaquinas(
                     gimnasio = gimnasio,
-                    onConsultarAlternativas = viewModel::consultarAlternativas
+                    onConsultarAlternativas = viewModel::consultarAlternativas,
+                    onVerGuia = { maquina ->
+                        guiaVisible = CatalogoGuiasMaquinaria.paraMaquina(maquina)
+                    }
                 )
             }
 
@@ -149,6 +155,10 @@ fun PantallaGimnasioGYM(contenedor: ContenedorDependencias) {
             },
             onCancelar = { mostrarDialogoMaquina = false }
         )
+    }
+
+    guiaVisible?.let { guia ->
+        DialogoGuiaMaquina(guia = guia, onCerrar = { guiaVisible = null })
     }
 
     if (estado.alternativas.isNotEmpty() || estado.consultandoAlternativas) {
@@ -314,7 +324,8 @@ private fun TarjetaInfoGimnasio(gimnasio: Gimnasio) {
 @Composable
 private fun ListaMaquinas(
     gimnasio: Gimnasio,
-    onConsultarAlternativas: (String) -> Unit
+    onConsultarAlternativas: (String) -> Unit,
+    onVerGuia: (Maquina) -> Unit
 ) {
     if (gimnasio.maquinas.isEmpty()) {
         EstadoVacioGYM(
@@ -335,7 +346,8 @@ private fun ListaMaquinas(
         items(gimnasio.maquinas, key = { it.id }) { maquina ->
             FilaMaquina(
                 maquina = maquina,
-                onConsultarAlternativas = onConsultarAlternativas
+                onConsultarAlternativas = onConsultarAlternativas,
+                onVerGuia = onVerGuia
             )
             Spacer(modifier = Modifier.height(8.dp))
         }
@@ -350,7 +362,8 @@ private fun ListaMaquinas(
 @Composable
 private fun FilaMaquina(
     maquina: Maquina,
-    onConsultarAlternativas: (String) -> Unit
+    onConsultarAlternativas: (String) -> Unit,
+    onVerGuia: (Maquina) -> Unit
 ) {
     Card(
         modifier = Modifier
@@ -395,10 +408,11 @@ private fun FilaMaquina(
                 IndicadorDisponibilidad(disponible = maquina.disponible)
             }
             Spacer(modifier = Modifier.height(8.dp))
-            TextButton(
-                onClick = { onConsultarAlternativas(maquina.id) },
-                modifier = Modifier.align(Alignment.End)
-            ) {
+            Row(modifier = Modifier.align(Alignment.End)) {
+                TextButton(onClick = { onVerGuia(maquina) }) {
+                    Text("Guía", color = MaterialTheme.colorScheme.tertiary)
+                }
+                TextButton(onClick = { onConsultarAlternativas(maquina.id) }) {
                 Icon(
                     imageVector = Icons.Filled.Yard,
                     contentDescription = null,
@@ -406,7 +420,8 @@ private fun FilaMaquina(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.size(4.dp))
-                Text("Ver alternativas", color = MaterialTheme.colorScheme.secondary)
+                    Text("Ver alternativas", color = MaterialTheme.colorScheme.secondary)
+                }
             }
         }
     }
