@@ -206,6 +206,7 @@ data class RepeticionTecnica(
  */
 data class ResumenTecnicaSerie(
     val id: String,
+    val ejercicioNombre: String,
     val patron: PatronMovimiento,
     val fechaHoraEpochMs: Long,
     val repeticiones: List<RepeticionTecnica>,
