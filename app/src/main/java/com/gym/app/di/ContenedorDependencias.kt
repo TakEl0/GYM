@@ -32,6 +32,8 @@ import com.gym.app.data.repository.RepositorioPlanComidaRoom
 import com.gym.app.data.repository.RepositorioRutinaRoom
 import com.gym.app.data.repository.RepositorioSerieRealizadaRoom
 import com.gym.app.data.repository.RepositorioSesionEntrenamientoRoom
+import com.gym.app.domain.repository.RegistroExternoEntrenador
+import com.gym.app.domain.repository.RegistroExternoNoDisponible
 import com.gym.app.domain.repository.RepositorioAdherencia
 import com.gym.app.domain.repository.RepositorioAgua
 import com.gym.app.domain.repository.DetectorPuntosCorporales
@@ -254,6 +256,15 @@ class ContenedorDependencias(private val context: Context) {
     /** Repositorio de adherencia nutricional por comida (local). */
     val repositorioAdherencia: RepositorioAdherencia by lazy {
         RepositorioAdherenciaRoom(context)
+    }
+
+    /**
+     * Registro externo del entrenador (Muse vía Supabase, Fase 3).
+     * Hoy no disponible y así se declara; la Fase 3 enchufa aquí la
+     * implementación real con permisos por usuario.
+     */
+    val registroExternoEntrenador: RegistroExternoEntrenador by lazy {
+        RegistroExternoNoDisponible()
     }
 
     // ---------------------------------------------------------------------

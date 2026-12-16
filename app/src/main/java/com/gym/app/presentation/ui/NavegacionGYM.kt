@@ -94,6 +94,9 @@ object RutasSegundoNivelGYM {
 
     /** Ruta de salud: conexión con Health Connect y resumen. */
     const val SALUD: String = "salud"
+
+    /** Ruta del entrenador IA: recomendaciones por reglas con su dato. */
+    const val ENTRENADOR: String = "entrenador"
 }
 
 /**
@@ -283,6 +286,12 @@ private fun ContenidoAutenticado(contenedor: ContenedorDependencias) {
             }
             composable(RutasSegundoNivelGYM.SALUD) {
                 PantallaSaludGYM(
+                    contenedor = contenedor,
+                    alVolver = { controlador.popBackStack() }
+                )
+            }
+            composable(RutasSegundoNivelGYM.ENTRENADOR) {
+                PantallaEntrenadorGYM(
                     contenedor = contenedor,
                     alVolver = { controlador.popBackStack() }
                 )

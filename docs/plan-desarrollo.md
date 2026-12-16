@@ -176,10 +176,25 @@ y que Muse pueda registrar comidas en la app igual que desde la propia app.
    avisos de estancamiento o de mala técnica repetida. Primero reglas
    explicables; el modelo de lenguaje, cuando se use, resume y conversa
    sobre datos ya calculados, no inventa cifras.
+   (Hecho 2026-12-16: pantalla «Entrenador» desde Herramientas con motor de
+   reglas explicables sobre lo registrado —subir carga si dos sesiones
+   salieron a RPE 7 o menos, estancamiento si el 1RM estimado no mejora en
+   4+ sesiones repartidas en 3+ semanas, récord reciente, semana floja de
+   adherencia bajo el 60 %, descanso por sueño corto de Health Connect o
+   racha sin pausa, agua corta, aviso de técnica repetido en los análisis
+   de vídeo, cambio de peso claro en 30 días y próxima sesión según la
+   rutina—. Cada recomendación enseña el dato real que la respalda; sin
+   datos suficientes pide registrar en vez de inventar. Sin diagnósticos
+   médicos. Tests de cada regla. Pendiente: entrenador conversacional con
+   modelo de lenguaje sobre estas recomendaciones ya calculadas, Fases 3-4.)
 3. **Muse conectado:** la app expone los datos vía Supabase con permisos por
    usuario; Muse registra comidas/entrenos por esa vía y la app los ve al
    sincronizar, igual que si se registraran en la app. Sin Supabase, la app
    sigue funcionando en local.
+   (Preparado 2026-12-16: puerto `RegistroExternoEntrenador` en dominio con
+   implementación `RegistroExternoNoDisponible` que declara en claro que
+   aún no funciona; la pantalla del entrenador lo explica sin fingir
+   sincronización. La Fase 3 enchufa la implementación real vía Supabase.)
 4. **Fiabilidad:** tests de reglas de técnica con vídeos de referencia,
    CI en cada cambio, datos locales primero, copias de seguridad y
    exportación, y degradación elegante sin conexión.
