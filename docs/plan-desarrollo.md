@@ -169,8 +169,15 @@ y que Muse pueda registrar comidas en la app igual que desde la propia app.
    conteo por histéresis, pantalla de técnica con historial en Room
    —migración 11→12— y tests con poses sintéticas de varios patrones y del
    caso genérico. Adaptador MediaPipe para vídeo grabado incluido; el modelo
-   ligero se descarga una vez en el móvil y queda en local. Pendiente: análisis en
-   directo con CameraX y validación con vídeos reales en el gimnasio.)
+   ligero se descarga una vez en el móvil y queda en local. Pendiente:
+   validación con vídeos reales en el gimnasio.)
+   (Hecho 2026-12-16: análisis en directo con CameraX —vista previa con
+   esqueleto dibujado encima, conteo de repeticiones y avisos por repetición
+   en lenguaje llano con las mismas reglas versionadas y para todos los
+   ejercicios, cámara trasera/frontal, permiso pedido en contexto con
+   explicación y resumen guardable en el historial igual que el grabado.
+   El vídeo nunca sale del móvil ni se guarda. Pendiente: validación en el
+   gimnasio real con el móvil de Manu —encuadre, luz y umbrales—.)
 2. **Entrenador IA:** capa de asesoramiento sobre los datos reales (rutina,
    sesiones, técnica, dieta, peso): qué ajustar, cuándo subir carga,
    avisos de estancamiento o de mala técnica repetida. Primero reglas
@@ -199,8 +206,8 @@ y que Muse pueda registrar comidas en la app igual que desde la propia app.
    CI en cada cambio, datos locales primero, copias de seguridad y
    exportación, y degradación elegante sin conexión.
 
-Orden: se suma a la Fase 1 (técnica grabada de todos los ejercicios) y crece en las
-Fases 3-4 (directo, entrenador conversacional, premium).
+Orden: se suma a la Fase 1 (técnica grabada y en directo de todos los ejercicios)
+y crece en las Fases 3-4 (entrenador conversacional, premium).
 
 ## Rutina en PDF, maquinaria y evolución (añadido 2026-12-13)
 

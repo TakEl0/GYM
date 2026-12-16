@@ -8,6 +8,12 @@
          para el aviso háptico cuando termina el descanso durante la sesión en vivo. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- Cámara para la técnica en directo. Solo se pide en contexto, al
+         tocar «Analizar en directo», con explicación previa; el vídeo se
+         analiza en el móvil y nunca se guarda ni sale de él. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+
     <!-- Ubicación aproximada OPCIONAL para ordenar el mapa de gimnasios por
          cercanía. Solo se pide si el usuario toca «Cerca de mí»; el mapa
          funciona sin darla. -->

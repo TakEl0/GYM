@@ -162,6 +162,13 @@ dependencies {
     // --- Técnica por vídeo: MediaPipe Pose en el móvil (sin servidor) ---
     implementation("com.google.mediapipe:tasks-vision:0.10.14")
 
+    // --- Técnica en directo: CameraX (vista previa + análisis de fotogramas).
+    // 1.3.4 es compatible con compileSdk 34 / AGP 8.3 del proyecto. ---
+    implementation("androidx.camera:camera-core:1.3.4")
+    implementation("androidx.camera:camera-camera2:1.3.4")
+    implementation("androidx.camera:camera-lifecycle:1.3.4")
+    implementation("androidx.camera:camera-view:1.3.4")
+
     // --- Salud: Health Connect (sueño, pasos, pulsaciones, peso, entrenos) ---
     // 1.1.0-alpha08 es la última compatible con compileSdk 34 / AGP 8.3.
     implementation("androidx.health.connect:connect-client:1.1.0-alpha08")

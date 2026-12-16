@@ -33,6 +33,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -59,10 +62,25 @@ fun PantallaTecnicaGYM(
     val viewModel: TecnicaViewModel = viewModel { TecnicaViewModel(contenedor) }
     val estado by viewModel.estado.collectAsStateWithLifecycle()
 
+    var mostrarDirecto by remember { mutableStateOf(false) }
+
     val selectorVideo = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
         if (uri != null) viewModel.analizarVideo(uri.toString())
+    }
+
+    if (mostrarDirecto) {
+        PantallaTecnicaDirectoGYM(
+            nombreEjercicio = estado.nombreEjercicio.trim(),
+            patron = estado.patron,
+            alTerminarYGuardar = { resumen ->
+                viewModel.guardarResumenDirecto(resumen)
+                mostrarDirecto = false
+            },
+            alSalir = { mostrarDirecto = false }
+        )
+        return
     }
 
     Column(
@@ -127,11 +145,18 @@ fun PantallaTecnicaGYM(
         }
 
         Button(
+            onClick = { mostrarDirecto = true },
+            enabled = !estado.analizando && estado.nombreEjercicio.isNotBlank(),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Analizar en directo con la cámara")
+        }
+        OutlinedButton(
             onClick = { selectorVideo.launch("video/*") },
             enabled = !estado.analizando && estado.nombreEjercicio.isNotBlank(),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Elegir vídeo de la serie y analizar")
+            Text("Elegir vídeo grabado de la serie y analizar")
         }
 
         if (estado.analizando) {
@@ -153,9 +178,10 @@ fun PantallaTecnicaGYM(
             EstadoVacioGYM(
                 icono = Icons.Filled.Videocam,
                 titulo = "Aún no has analizado ninguna serie",
-                mensaje = "Graba una serie de lado, elige el vídeo y la app " +
-                    "cuenta tus repeticiones y te avisa de la técnica. " +
-                    "Vale para cualquier ejercicio."
+                mensaje = "Haz tu serie frente a la cámara en directo, o " +
+                    "graba una serie de lado y elige el vídeo: la app cuenta " +
+                    "tus repeticiones y te avisa de la técnica. Vale para " +
+                    "cualquier ejercicio."
             )
         }
 

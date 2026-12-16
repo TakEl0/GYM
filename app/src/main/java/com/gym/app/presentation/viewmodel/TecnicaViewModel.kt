@@ -136,6 +136,27 @@ class TecnicaViewModel(
         }
     }
 
+    /**
+     * @brief Guarda el resumen de una serie en directo en el historial,
+     * igual que un análisis grabado. El vídeo en directo nunca se guardó.
+     */
+    fun guardarResumenDirecto(resumen: ResumenTecnicaSerie) {
+        viewModelScope.launch {
+            runCatching { contenedor.repositorioAnalisisTecnica.guardar(resumen) }
+                .onSuccess {
+                    _estado.update { it.copy(ultimoResumen = resumen, mensaje = null) }
+                }
+                .onFailure { error ->
+                    _estado.update {
+                        it.copy(
+                            mensaje = "No se ha podido guardar el resumen: " +
+                                (error.message ?: "error desconocido")
+                        )
+                    }
+                }
+        }
+    }
+
     /** Elimina un análisis del historial. */
     fun eliminarAnalisis(id: String) {
         viewModelScope.launch {
