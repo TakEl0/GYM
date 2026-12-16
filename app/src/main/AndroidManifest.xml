@@ -8,6 +8,11 @@
          para el aviso háptico cuando termina el descanso durante la sesión en vivo. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- Ubicación aproximada OPCIONAL para ordenar el mapa de gimnasios por
+         cercanía. Solo se pide si el usuario toca «Cerca de mí»; el mapa
+         funciona sin darla. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
     <application
         android:allowBackup="false"
         android:fullBackupContent="false"

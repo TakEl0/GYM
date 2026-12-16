@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gym.app.domain.model.CatalogoMaquinaria
+import com.gym.app.domain.model.ClubGimnasio
 import com.gym.app.domain.model.Gimnasio
 import com.gym.app.domain.model.MaterialSuelto
 import com.gym.app.domain.model.Maquina
@@ -76,7 +77,8 @@ fun SeccionCatalogoGimnasio(
     onPreset: (PresetCadena) -> Unit,
     onAlternarMaquina: (String, Boolean) -> Unit,
     onGuardarMaterial: (MaterialSuelto, Int) -> Unit,
-    onVerGuia: (Maquina) -> Unit
+    onVerGuia: (Maquina) -> Unit,
+    onPonerClubComoMiGimnasio: (ClubGimnasio) -> Unit = {}
 ) {
     var marcaFiltro by remember { mutableStateOf<String?>(null) }
     val idsTenemos = gimnasio.maquinas.map { it.id }.toSet()
@@ -88,6 +90,12 @@ fun SeccionCatalogoGimnasio(
         contentPadding = PaddingValues(bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        item {
+            SeccionMapaGimnasios(
+                nombreGimnasioActual = gimnasio.nombre,
+                onPonerComoMiGimnasio = onPonerClubComoMiGimnasio
+            )
+        }
         item {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 Text("Tu cadena", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

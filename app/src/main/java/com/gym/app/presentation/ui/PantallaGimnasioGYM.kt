@@ -121,6 +121,7 @@ fun PantallaGimnasioGYM(contenedor: ContenedorDependencias) {
                     onPreset = viewModel::aplicarPresetCadena,
                     onAlternarMaquina = viewModel::alternarMaquinaCatalogo,
                     onGuardarMaterial = viewModel::guardarMaterial,
+                    onPonerClubComoMiGimnasio = viewModel::aplicarClub,
                     onVerGuia = { maquina ->
                         guiaVisible = CatalogoGuiasMaquinaria.paraMaquina(maquina)
                     }

@@ -150,6 +150,9 @@ dependencies {
     // --- Técnica por vídeo: MediaPipe Pose en el móvil (sin servidor) ---
     implementation("com.google.mediapipe:tasks-vision:0.10.14")
 
+    // --- Mapa de gimnasios: OpenStreetMap con osmdroid (sin coste ni clave) ---
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
+
     // --- Procesamiento de PDF (Naturvitia / InBody / Rutinas) ---
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 

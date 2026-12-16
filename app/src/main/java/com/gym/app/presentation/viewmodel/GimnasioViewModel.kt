@@ -10,7 +10,9 @@ package com.gym.app.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gym.app.di.ContenedorDependencias
+import com.gym.app.domain.model.CatalogoClubesGimnasio
 import com.gym.app.domain.model.CatalogoMaquinaria
+import com.gym.app.domain.model.ClubGimnasio
 import com.gym.app.domain.model.Ejercicio
 import com.gym.app.domain.model.Gimnasio
 import com.gym.app.domain.model.MaterialSuelto
@@ -193,6 +195,30 @@ class GimnasioViewModel(
             )
             guardarGimnasioCasoUso.ejecutar(gimnasio)
                 .onFailure { e -> _estado.update { it.copy(error = e.message ?: "No se pudo aplicar el preset.") } }
+        }
+    }
+
+    /**
+     * Pone un club del mapa como gimnasio del usuario: nombre y dirección del
+     * club y preset de máquinas de su cadena, conservando el material suelto
+     * ya marcado. El usuario ajusta después máquina a máquina con la imagen.
+     */
+    fun aplicarClub(club: ClubGimnasio) {
+        val preset = CatalogoClubesGimnasio.presetDe(club) ?: return
+        viewModelScope.launch {
+            val actual = _estado.value.gimnasio
+            val ids = PresetsCadenaGimnasio.idsPreseleccionados(preset)
+            val materialPrevio = actual?.maquinas.orEmpty().filter { it.id.startsWith("material-") }
+            val maquinas = CatalogoMaquinaria.maquinas.filter { it.id in ids }
+                .map { CatalogoMaquinaria.aMaquina(it) } + materialPrevio
+            val gimnasio = Gimnasio(
+                id = actual?.id ?: UUID.randomUUID().toString(),
+                nombre = club.nombre,
+                direccion = club.direccion,
+                maquinas = maquinas
+            )
+            guardarGimnasioCasoUso.ejecutar(gimnasio)
+                .onFailure { e -> _estado.update { it.copy(error = e.message ?: "No se pudo poner ese gimnasio.") } }
         }
     }
 

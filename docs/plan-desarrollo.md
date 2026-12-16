@@ -233,8 +233,23 @@ Fases 3-4 (directo, entrenador conversacional, premium).
   tipo —no foto oficial del fabricante— y marca «la tenemos / no la
   tenemos», material suelto con cantidad (mancuernas, discos, barras,
   gomas, kettlebells, cuerdas, cajón, banco, rack, suspensión, balón).
-  Rutina, guías y sustituciones usan solo lo seleccionado. En cola, pedido
-  por Manu el 2026-12-16: mapa de gimnasios por cadena y cercanía.
+  Rutina, guías y sustituciones usan solo lo seleccionado.
+  Hecho 2026-12-16: mapa de gimnasios pedido por Manu («añadir un mapa de
+  los gym y demas, sería una pasada»). OpenStreetMap con osmdroid, sin coste
+  ni clave de API, con atribución. Pines solo de clubes verificados en
+  fuentes públicas el 2026-12-16 (dirección, horario y coordenadas de las
+  webs oficiales y fichas públicas): 7 en Elche (Fitness Park Aljub,
+  Synergym Altabix/Aljub/Carrús y Basic-Fit José García Ferrández/Costa
+  Rica/Avinguda d'Alacant), 6 en provincia de Alicante (Fitness Park San
+  Vicente, Synergym La Florida/Benalúa, VivaGym Plaza América/Conde
+  Lumiares y DreamFit Vistahermosa) y DreamFit Valencia. Sin inventar
+  clubes ni coordenadas: Fitness Park Luceros y los Basic-Fit de Alicante
+  constan como clubes pero no entraron aún por no verificar su coordenada
+  exacta. Filtro por cadena, «Cerca de mí» con ubicación aproximada
+  opcional (nunca obligatoria) y orden por distancia; tocar un club lo pone
+  como tu gimnasio aplicando el preset de su cadena y conservando el
+  material suelto marcado. Pendiente ampliar cobertura a toda la Comunidad
+  Valenciana y España con entradas verificadas; la estructura ya lo permite.
   Calidad completa premium, pedido por Manu el 2026-12-16: fotos de
   evolución a máxima resolución con FileProvider + TakePicture, sin
   resolución reducida.)
