@@ -26,6 +26,7 @@ import com.gym.app.domain.model.CopiaSeguridad
 import com.gym.app.domain.model.FORMATO_COPIA_SEGURIDAD
 import com.gym.app.domain.model.ResumenCopiaSeguridad
 import com.gym.app.domain.model.VERSION_FORMATO_COPIA_SEGURIDAD
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -66,7 +67,16 @@ sealed interface ResultadoLecturaCopia {
  */
 object FormatoCopiaSeguridad {
 
-    /** Configuración JSON de la copia (escritura completa y legible). */
+    /**
+     * Configuración JSON de la copia (escritura completa y legible).
+     *
+     * El OptIn es imprescindible con el runtime que resuelve el proyecto
+     * (kotlinx-serialization 1.6.3, transitivo de Supabase/Ktor; el 1.9.23
+     * de Gradle es solo el plugin del compilador): en esa versión
+     * `explicitNulls` todavía era API experimental y sin OptIn no compila.
+     * Se estabilizó en la 1.7.0.
+     */
+    @OptIn(ExperimentalSerializationApi::class)
     private val json = Json {
         prettyPrint = true
         encodeDefaults = true
