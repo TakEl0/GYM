@@ -15,9 +15,13 @@ import com.gym.app.domain.model.FotoEvolucion
 import com.gym.app.domain.model.RegistroMedidas
 import com.gym.app.domain.model.RegistroPeso
 import com.gym.app.domain.model.RendimientoEjercicio
+import com.gym.app.domain.model.RendimientoGrupoMuscular
 import com.gym.app.domain.model.VistaFoto
 import com.gym.app.domain.model.agruparControles
 import com.gym.app.domain.model.calcularRendimiento
+import com.gym.app.domain.model.calcularRendimientoPorGrupo
+import com.gym.app.domain.usecase.evolucion.ComparacionEstructural
+import com.gym.app.domain.usecase.evolucion.ComparadorEstructural
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +35,9 @@ import kotlinx.coroutines.launch
 data class EstadoEvolucion(
     val controles: List<ControlEvolucion> = emptyList(),
     val rendimiento: List<RendimientoEjercicio> = emptyList(),
+    val rendimientoPorGrupo: List<RendimientoGrupoMuscular> = emptyList(),
+    val comparacionEstructural: ComparacionEstructural? = null,
+    val analizandoEstructural: Boolean = false,
     val vistaSeleccionada: VistaFoto = VistaFoto.FRENTE,
     val cargando: Boolean = false,
     val mensaje: String? = null,
@@ -60,12 +67,14 @@ class EvolucionViewModel(
             try {
                 pesos = contenedor.repositorioPeso.obtenerHistorial()
                 val series = contenedor.repositorioSerieRealizada.historialCompleto()
-                val nombres = contenedor.repositorioEjercicio
+                val ejercicios = contenedor.repositorioEjercicio
                     .observarEjercicios().first()
-                    .associate { it.id to it.nombre }
+                val nombres = ejercicios.associate { it.id to it.nombre }
+                val grupos = ejercicios.associate { it.id to it.grupoMuscularPrincipal }
                 _estado.update {
                     it.copy(
                         rendimiento = calcularRendimiento(series, nombres),
+                        rendimientoPorGrupo = calcularRendimientoPorGrupo(series, grupos),
                         cargando = false
                     )
                 }
@@ -126,6 +135,58 @@ class EvolucionViewModel(
                 }
             } catch (_: Exception) {
                 _estado.update { it.copy(error = "No se pudo guardar la foto.") }
+            }
+        }
+    }
+
+    /**
+     * Compara estructuralmente dos fotos de la misma vista (antes y
+     * después) detectando la pose en el móvil. Las fotos no salen del
+     * dispositivo; si no se detecta el cuerpo completo en alguna, se
+     * dice en claro y no se inventa ninguna medida.
+     */
+    fun analizarComparacionEstructural(antes: FotoEvolucion, despues: FotoEvolucion) {
+        if (_estado.value.analizandoEstructural) return
+        viewModelScope.launch {
+            _estado.update {
+                it.copy(analizandoEstructural = true, error = null, mensaje = null)
+            }
+            try {
+                val poseAntes = contenedor.detectorPoseFoto
+                    .detectarEnFoto(antes.nombreArchivo)
+                val poseDespues = contenedor.detectorPoseFoto
+                    .detectarEnFoto(despues.nombreArchivo)
+                val analisisAntes = poseAntes?.let { ComparadorEstructural.analizar(it) }
+                val analisisDespues = poseDespues?.let { ComparadorEstructural.analizar(it) }
+                if (analisisAntes == null || analisisDespues == null) {
+                    _estado.update {
+                        it.copy(
+                            analizandoEstructural = false,
+                            comparacionEstructural = null,
+                            error = "No se ha podido medir el cuerpo completo en " +
+                                "alguna de las dos fotos. Prueba con fotos de cuerpo " +
+                                "entero, de frente a la cámara y con buena luz."
+                        )
+                    }
+                } else {
+                    _estado.update {
+                        it.copy(
+                            analizandoEstructural = false,
+                            comparacionEstructural = ComparadorEstructural.comparar(
+                                vista = antes.vista,
+                                antes = analisisAntes,
+                                despues = analisisDespues
+                            )
+                        )
+                    }
+                }
+            } catch (_: Exception) {
+                _estado.update {
+                    it.copy(
+                        analizandoEstructural = false,
+                        error = "No se pudo analizar las fotos en el móvil."
+                    )
+                }
             }
         }
     }

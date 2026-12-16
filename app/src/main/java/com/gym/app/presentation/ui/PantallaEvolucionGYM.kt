@@ -61,7 +61,9 @@ import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.ControlEvolucion
 import com.gym.app.domain.model.FotoEvolucion
 import com.gym.app.domain.model.RendimientoEjercicio
+import com.gym.app.domain.model.RendimientoGrupoMuscular
 import com.gym.app.domain.model.VistaFoto
+import com.gym.app.domain.usecase.evolucion.ComparacionEstructural
 import com.gym.app.domain.model.cambioPesoEntreControles
 import com.gym.app.domain.model.diasEntreControles
 import com.gym.app.presentation.viewmodel.EvolucionViewModel
@@ -177,7 +179,12 @@ fun PantallaEvolucionGYM(
             Text(it, color = MaterialTheme.colorScheme.error)
         }
 
-        ComparadorEvolucion(controles = estado.controles)
+        ComparadorEvolucion(
+            controles = estado.controles,
+            comparacionEstructural = estado.comparacionEstructural,
+            analizandoEstructural = estado.analizandoEstructural,
+            alAnalizarEstructural = viewModel::analizarComparacionEstructural
+        )
 
         Text(
             text = "Controles",
@@ -221,13 +228,35 @@ fun PantallaEvolucionGYM(
                 TarjetaRendimiento(rendimiento)
             }
         }
+
+        if (estado.rendimientoPorGrupo.isNotEmpty()) {
+            Text(
+                text = "Rendimiento por grupo muscular",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = "Volumen efectivo (kg × repeticiones) y mejor 1RM " +
+                    "estimado por grupo principal, con la evolución del " +
+                    "volumen por día de entreno.",
+                style = MaterialTheme.typography.bodySmall
+            )
+            estado.rendimientoPorGrupo.forEach { grupo ->
+                TarjetaGrupoMuscular(grupo)
+            }
+        }
         Spacer(modifier = Modifier.height(16.dp))
     }
 }
 
-/** Comparador antes/después lado a lado por vista. */
+/** Comparador antes/después lado a lado por vista, con análisis estructural. */
 @Composable
-private fun ComparadorEvolucion(controles: List<ControlEvolucion>) {
+private fun ComparadorEvolucion(
+    controles: List<ControlEvolucion>,
+    comparacionEstructural: ComparacionEstructural?,
+    analizandoEstructural: Boolean,
+    alAnalizarEstructural: (FotoEvolucion, FotoEvolucion) -> Unit
+) {
     if (controles.size < 2) return
     var vista by remember { mutableStateOf(VistaFoto.FRENTE) }
     val conVista = controles.filter { it.fotoDe(vista) != null }
@@ -273,6 +302,103 @@ private fun ComparadorEvolucion(controles: List<ControlEvolucion>) {
         style = MaterialTheme.typography.bodyMedium,
         fontWeight = FontWeight.SemiBold
     )
+    val fotoAntes = antes.fotoDe(vista)
+    val fotoDespues = despues.fotoDe(vista)
+    if (fotoAntes != null && fotoDespues != null) {
+        Button(
+            onClick = { alAnalizarEstructural(fotoAntes, fotoDespues) },
+            enabled = !analizandoEstructural,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                if (analizandoEstructural) {
+                    "Analizando en tu móvil…"
+                } else {
+                    "Comparación estructural por imagen"
+                }
+            )
+        }
+        Text(
+            text = "Mide inclinación de hombros, caderas y tronco y la " +
+                "proporción hombros/cadera en ambas fotos, en tu móvil. " +
+                "Las fotos no salen del dispositivo.",
+            style = MaterialTheme.typography.bodySmall
+        )
+    }
+    comparacionEstructural?.takeIf { it.vista == vista }?.let { comparacion ->
+        TarjetaComparacionEstructural(comparacion)
+    }
+}
+
+/** Tarjeta con las medidas estructurales antes/después y su lectura en llano. */
+@Composable
+private fun TarjetaComparacionEstructural(comparacion: ComparacionEstructural) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = "Estructura en la foto de " +
+                    comparacion.vista.nombreVisible.lowercase(),
+                fontWeight = FontWeight.SemiBold
+            )
+            FilaMedidaEstructural(
+                "Inclinación de hombros",
+                comparacion.antes.inclinacionHombrosGrados,
+                comparacion.despues.inclinacionHombrosGrados,
+                "°"
+            )
+            FilaMedidaEstructural(
+                "Inclinación de caderas",
+                comparacion.antes.inclinacionCaderasGrados,
+                comparacion.despues.inclinacionCaderasGrados,
+                "°"
+            )
+            FilaMedidaEstructural(
+                "Inclinación del tronco",
+                comparacion.antes.inclinacionTroncoGrados,
+                comparacion.despues.inclinacionTroncoGrados,
+                "°"
+            )
+            val proporcionAntes = comparacion.antes.proporcionHombrosCadera
+            val proporcionDespues = comparacion.despues.proporcionHombrosCadera
+            if (proporcionAntes != null && proporcionDespues != null) {
+                FilaMedidaEstructural(
+                    "Proporción hombros/cadera",
+                    proporcionAntes,
+                    proporcionDespues,
+                    ""
+                )
+            }
+            comparacion.mensajes.forEach { mensaje ->
+                Text(text = "• $mensaje", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
+/** Una medida estructural: antes → después con su cambio. */
+@Composable
+private fun FilaMedidaEstructural(
+    nombre: String,
+    antes: Double,
+    despues: Double,
+    unidad: String
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(nombre, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            text = "${formatearDecimal(antes)}$unidad → " +
+                "${formatearDecimal(despues)}$unidad " +
+                "(${formatearCambioDecimal(despues - antes)}$unidad)",
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
 }
 
 /** Una columna del comparador: foto, fecha, peso y medidas del control. */
@@ -374,6 +500,68 @@ private fun TarjetaRendimiento(rendimiento: RendimientoEjercicio) {
                     style = MaterialTheme.typography.bodySmall
                 )
             }
+        }
+    }
+}
+
+/** Tarjeta de un grupo muscular con volumen, mejor marca y gráfica. */
+@Composable
+private fun TarjetaGrupoMuscular(grupo: RendimientoGrupoMuscular) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = grupo.grupo.lowercase()
+                    .replaceFirstChar { it.uppercase() },
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = "Volumen total ${formatearNumero(grupo.volumenTotalKg)} kg · " +
+                    "${grupo.totalSeriesEfectivas} series efectivas · " +
+                    "mejor 1RM estimado ${formatearNumero(grupo.mejorUnRMEstimadoKg)} kg",
+                style = MaterialTheme.typography.bodyMedium
+            )
+            if (grupo.evolucionVolumen.size >= 2) {
+                GraficaVolumenGrupo(grupo)
+                Text(
+                    text = "Volumen efectivo por día de entreno",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+    }
+}
+
+/** Gráfica de barras del volumen efectivo por día de un grupo muscular. */
+@Composable
+private fun GraficaVolumenGrupo(grupo: RendimientoGrupoMuscular) {
+    val colorBarra = MaterialTheme.colorScheme.secondary
+    val puntos = grupo.evolucionVolumen
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(90.dp)
+            .background(
+                MaterialTheme.colorScheme.surfaceVariant,
+                RoundedCornerShape(8.dp)
+            )
+            .padding(8.dp)
+    ) {
+        val maximo = puntos.maxOf { it.volumenKg }.takeIf { it > 0.0 } ?: 1.0
+        val anchoHueco = size.width / puntos.size
+        val anchoBarra = anchoHueco * 0.6f
+        puntos.forEachIndexed { indice, punto ->
+            val alto = (punto.volumenKg / maximo).toFloat() * size.height
+            drawRect(
+                color = colorBarra,
+                topLeft = Offset(
+                    x = indice * anchoHueco + (anchoHueco - anchoBarra) / 2f,
+                    y = size.height - alto
+                ),
+                size = androidx.compose.ui.geometry.Size(anchoBarra, alto)
+            )
         }
     }
 }
@@ -502,3 +690,9 @@ private fun formatearNumero(valor: Double): String =
 
 private fun formatearCambio(valor: Double): String =
     (if (valor > 0) "+" else "") + formatearNumero(valor)
+
+private fun formatearDecimal(valor: Double): String =
+    String.format(Locale.getDefault(), "%.1f", valor)
+
+private fun formatearCambioDecimal(valor: Double): String =
+    (if (valor > 0) "+" else "") + formatearDecimal(valor)

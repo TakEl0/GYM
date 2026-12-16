@@ -147,6 +147,65 @@ fun calcularRendimiento(
         .sortedByDescending { it.unRMEstimadoKg }
 }
 
+/** Punto de la gráfica de un grupo muscular: volumen efectivo del día. */
+data class PuntoVolumenGrupo(
+    val fecha: LocalDate,
+    val volumenKg: Double
+)
+
+/**
+ * Rendimiento agregado de un grupo muscular desde las series efectivas:
+ * volumen total (kg × repeticiones), series, mejor 1RM estimado de sus
+ * ejercicios y evolución del volumen por día de entreno.
+ */
+data class RendimientoGrupoMuscular(
+    val grupo: String,
+    val volumenTotalKg: Double = 0.0,
+    val totalSeriesEfectivas: Int = 0,
+    val mejorUnRMEstimadoKg: Double = 0.0,
+    val evolucionVolumen: List<PuntoVolumenGrupo> = emptyList()
+)
+
+/**
+ * Calcula el rendimiento por grupo muscular principal. [grupos] mapea
+ * ejercicio → grupo principal; las series de ejercicios sin grupo
+ * conocido caen en «OTROS» para no perder volumen ni inventar grupo.
+ * Solo series efectivas con peso y repeticiones válidos.
+ */
+fun calcularRendimientoPorGrupo(
+    series: List<SerieRealizada>,
+    grupos: Map<String, String> = emptyMap(),
+    zona: ZoneId = ZoneId.systemDefault()
+): List<RendimientoGrupoMuscular> {
+    val efectivas = series.filter {
+        !it.esCalentamiento && it.pesoKg > 0.0 && it.repeticiones >= 1
+    }
+    return efectivas.groupBy { grupos[it.ejercicioId]?.takeIf { g -> g.isNotBlank() } ?: "OTROS" }
+        .map { (grupo, delGrupo) ->
+            val evolucion = delGrupo
+                .groupBy { Instant.ofEpochMilli(it.fecha).atZone(zona).toLocalDate() }
+                .entries
+                .sortedBy { it.key }
+                .map { (fecha, delDia) ->
+                    PuntoVolumenGrupo(
+                        fecha = fecha,
+                        volumenKg = delDia.sumOf { it.pesoKg * it.repeticiones }
+                    )
+                }
+            RendimientoGrupoMuscular(
+                grupo = grupo,
+                volumenTotalKg = delGrupo.sumOf { it.pesoKg * it.repeticiones },
+                totalSeriesEfectivas = delGrupo.size,
+                mejorUnRMEstimadoKg = delGrupo.maxOf {
+                    if (it.repeticiones == 1) it.pesoKg
+                    else CalculoUnRM.calcular(it.pesoKg, it.repeticiones)
+                },
+                evolucionVolumen = evolucion
+            )
+        }
+        .sortedByDescending { it.volumenTotalKg }
+}
+
 /** Cambio de peso entre dos controles, o null si falta el peso en alguno. */
 fun cambioPesoEntreControles(
     anterior: ControlEvolucion,

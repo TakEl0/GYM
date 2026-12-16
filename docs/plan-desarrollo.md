@@ -315,8 +315,20 @@ y crece en las Fases 3-4 (entrenador conversacional, premium).
   ejercicio desde las series efectivas: 1RM real si hay serie de 1
   repetición, 1RM estimado, repeticiones máximas y gráfica de evolución
   del 1RM estimado por día. Migración Room 12→13 sin pérdida, tests
-  unitarios. Pendiente: gráfica por grupo muscular, tiempos y comparación
-  estructural por imagen.)
+  unitarios.
+  Hecho el 2026-12-16 por la noche: comparación estructural por imagen
+  entre controles de la misma vista —botón en el comparador
+  antes/después; MediaPipe Pose en modo imagen sobre la foto privada
+  con orientación EXIF respetada, sin que la foto salga del móvil—:
+  inclinación de hombros, caderas y tronco, proporción hombros/cadera
+  y lectura en lenguaje llano solo si el cambio supera el ruido de
+  encuadre, con aviso de que postura/distancia mueven las cifras y sin
+  diagnósticos. Sin cuerpo completo detectable, se dice en claro y no
+  se inventa medida. Y rendimiento por grupo muscular: volumen
+  efectivo, series, mejor 1RM estimado y gráfica de volumen por día
+  por grupo principal (sin grupo conocido, «OTROS»). Tests unitarios
+  de ambos. Pendiente: tests de tiempos y validación con fotos reales
+  en el gimnasio el lunes 2026-12-21.)
 
 Orden: importación de rutina y mapeo de maquinaria entran en la Fase 1;
 guías descargables y sustituciones rápidas, Fase 1-2; evolución con fotos y

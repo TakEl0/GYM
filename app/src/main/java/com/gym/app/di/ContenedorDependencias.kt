@@ -16,6 +16,7 @@ import com.gym.app.data.repository.RepositorioAguaRoom
 import com.gym.app.data.repository.RepositorioAnalisisTecnicaRoom
 import com.gym.app.data.repository.RepositorioFotosEvolucionRoom
 import com.gym.app.data.repository.RepositorioMedidasRoom
+import com.gym.app.data.tecnica.DetectorPoseFotoMediaPipe
 import com.gym.app.data.tecnica.DetectorPuntosMediaPipe
 import com.gym.app.data.repository.RepositorioAutenticacionFake
 import com.gym.app.data.repository.RepositorioCopiaSeguridadRoom
@@ -258,6 +259,11 @@ class ContenedorDependencias(private val context: Context) {
     /** Detector de pose MediaPipe en el móvil (el vídeo no sale del dispositivo). */
     val detectorPuntosCorporales: DetectorPuntosCorporales by lazy {
         DetectorPuntosMediaPipe(context)
+    }
+
+    /** Detector de pose en fotos de evolución (la foto no sale del móvil). */
+    val detectorPoseFoto: DetectorPoseFotoMediaPipe by lazy {
+        DetectorPoseFotoMediaPipe(context)
     }
 
     /** Preferencias locales del dispositivo: tema y onboarding. */

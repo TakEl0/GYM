@@ -126,6 +126,40 @@ class EvolucionTest {
     }
 
     @Test
+    fun `rendimiento por grupo muscular con volumen y evolucion por dia`() {
+        val dia1 = LocalDate.of(2026, 1, 5)
+        val dia2 = LocalDate.of(2026, 1, 12)
+        val grupos = calcularRendimientoPorGrupo(
+            series = listOf(
+                serie("press-banca", 80.0, 10, dia1),
+                serie("aperturas", 20.0, 12, dia2),
+                serie("sentadilla", 100.0, 5, dia1),
+                serie("sentadilla", 60.0, 15, dia2, TipoSerie.CALENTAMIENTO),
+                serie("misterio", 50.0, 8, dia2)
+            ),
+            grupos = mapOf(
+                "press-banca" to "PECHO",
+                "aperturas" to "PECHO",
+                "sentadilla" to "CUADRICEPS"
+            ),
+            zona = ZoneOffset.UTC
+        )
+        val pecho = grupos.first { it.grupo == "PECHO" }
+        assertEquals(80.0 * 10 + 20.0 * 12, pecho.volumenTotalKg, 0.001)
+        assertEquals(2, pecho.totalSeriesEfectivas)
+        assertEquals(2, pecho.evolucionVolumen.size)
+        assertEquals(dia1, pecho.evolucionVolumen[0].fecha)
+        assertEquals(800.0, pecho.evolucionVolumen[0].volumenKg, 0.001)
+        // El calentamiento no suma volumen a cuádriceps.
+        val cuadriceps = grupos.first { it.grupo == "CUADRICEPS" }
+        assertEquals(500.0, cuadriceps.volumenTotalKg, 0.001)
+        // Ejercicio sin grupo conocido: OTROS, sin perder su volumen.
+        assertEquals(400.0, grupos.first { it.grupo == "OTROS" }.volumenTotalKg, 0.001)
+        // Ordenado por volumen descendente.
+        assertEquals("PECHO", grupos[0].grupo)
+    }
+
+    @Test
     fun `sin series efectivas no hay rendimiento inventado`() {
         val rendimiento = calcularRendimiento(
             series = listOf(
