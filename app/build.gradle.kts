@@ -36,8 +36,8 @@ android {
 
     defaultConfig {
         applicationId = "com.gym.app"
-        // Health Connect exige Android 8 (API 26) o superior.
-        minSdk = 26
+        // Health Connect exige Android 9 (API 28) o superior.
+        minSdk = 28
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"
