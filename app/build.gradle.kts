@@ -213,17 +213,35 @@ tasks.withType<Test>().configureEach {
         showCauses = true
         showStackTraces = true
     }
-    afterTest { descriptor, resultado ->
-        if (resultado.resultType ==
-            org.gradle.api.tasks.testing.TestResult.ResultType.FAILURE
+    addTestListener(object : org.gradle.api.tasks.testing.TestListener {
+        override fun beforeSuite(
+            descriptor: org.gradle.api.tasks.testing.TestDescriptor
+        ) = Unit
+
+        override fun afterSuite(
+            descriptor: org.gradle.api.tasks.testing.TestDescriptor,
+            resultado: org.gradle.api.tasks.testing.TestResult
+        ) = Unit
+
+        override fun beforeTest(
+            descriptor: org.gradle.api.tasks.testing.TestDescriptor
+        ) = Unit
+
+        override fun afterTest(
+            descriptor: org.gradle.api.tasks.testing.TestDescriptor,
+            resultado: org.gradle.api.tasks.testing.TestResult
         ) {
-            val mensaje = resultado.exception?.message
-                ?.replace("\r", " ")
-                ?.replace("\n", "%0A")
-            println(
-                "::error::GYM CI test ${descriptor.className}" +
-                    ".${descriptor.name}: $mensaje"
-            )
+            if (resultado.resultType ==
+                org.gradle.api.tasks.testing.TestResult.ResultType.FAILURE
+            ) {
+                val mensaje = resultado.exception?.message
+                    ?.replace("\r", " ")
+                    ?.replace("\n", "%0A")
+                println(
+                    "::error::GYM CI test ${descriptor.className}" +
+                        ".${descriptor.name}: $mensaje"
+                )
+            }
         }
-    }
+    })
 }
