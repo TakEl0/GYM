@@ -110,7 +110,7 @@ data class DatosEntrenador(
 ) {
     /** True si no hay prácticamente nada registrado que analizar. */
     val sinDatos: Boolean
-        get() = sesiones.isEmpty() && series.isEmpty() &&
+        get() = sesiones.isEmpty() && series.isEmpty() && rutinas.isEmpty() &&
             adherenciaSemana.isEmpty() && pesos.isEmpty() &&
             analisisTecnica.isEmpty() && salud.vacio &&
             (aguaHoyMl == null || aguaHoyMl == 0)
