@@ -322,4 +322,4 @@ de GYM en Health Connect al finalizar, degradación elegante con explicación
 si Health Connect no está disponible o necesita actualización, y aviso en
 claro de que Huawei Health no sincroniza oficialmente y la vía es un puente
 de terceros tipo Health Sync, sin prometer sincronización directa. minSdk
-sube a 28, mínimo que exige Health Connect.)
+sube a 26, mínimo que exige Health Connect.)
