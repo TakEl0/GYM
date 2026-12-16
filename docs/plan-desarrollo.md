@@ -103,6 +103,22 @@ pantalla cada vez, comparando antes/después con capturas.
 
 - Cuenta Supabase (correo y Google), sincronización entre dispositivos,
   copia de seguridad y exportación de datos.
+  (Adelantado en local el 2026-12-16: copia de seguridad completa sin
+  cuenta ni servidor, desde Herramientas → «Copia de seguridad». Exporta
+  todas las tablas de Room a un único archivo JSON versionado —cabecera
+  con formato, versión, fecha y versión de BD— que el usuario guarda
+  donde elija (SAF) o comparte; importar valida formato y versiones
+  antes de tocar nada, enseña el resumen con conteos por tipo y fecha, y
+  solo restaura tras confirmación explícita de que reemplaza los datos
+  actuales, en una sola transacción Room: si algo falla, quedan los
+  datos que había. Sin migración de BD y sin dependencias nuevas. Las
+  fotos de evolución van solo como metadatos (fecha, vista y nombre de
+  archivo), sin la imagen, porque se guardan a máxima resolución y en
+  base64 la copia sería enorme; la pantalla lo avisa en claro y
+  restaurar en el mismo móvil sigue viendo las fotos. Tests unitarios de
+  ida y vuelta, validación y conteos. Pendiente de esta fase: cuenta
+  Supabase, sincronización entre dispositivos y, si se decide, copia
+  con las imágenes de evolución incluidas.)
 - Comunidad: perfiles, publicaciones, reacciones, retos; moderación y
   denuncia desde el primer día.
 - Privacidad: política clara, borrado de cuenta y de datos, RGPD.

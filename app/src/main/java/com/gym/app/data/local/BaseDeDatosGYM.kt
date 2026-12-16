@@ -13,6 +13,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.gym.app.data.local.dao.DaoAnalisisTecnica
 import com.gym.app.data.local.dao.DaoComida
+import com.gym.app.data.local.dao.DaoCopiaSeguridad
 import com.gym.app.data.local.dao.DaoRegistroAdherencia
 import com.gym.app.data.local.dao.DaoRegistroAgua
 import com.gym.app.data.local.dao.DaoRegistroMedidas
@@ -109,7 +110,17 @@ abstract class BaseDeDatosGYM : RoomDatabase() {
     abstract fun daoAnalisisTecnica(): DaoAnalisisTecnica
     abstract fun daoFotoEvolucion(): DaoFotoEvolucion
 
+    /** DAO de copia de seguridad: todas las tablas, sin migración nueva. */
+    abstract fun daoCopiaSeguridad(): DaoCopiaSeguridad
+
     companion object {
+
+        /**
+         * Versión actual del esquema Room. Debe coincidir con el
+         * `version` de la anotación @Database; la copia de seguridad la
+         * lleva en su cabecera y rechaza copias de versiones futuras.
+         */
+        const val VERSION_ACTUAL: Int = 13
 
         /** Migración 5→6: tabla de registros de agua. Sin pérdida de datos. */
         val MIGRACION_5_6 = object : Migration(5, 6) {

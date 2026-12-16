@@ -97,6 +97,9 @@ object RutasSegundoNivelGYM {
 
     /** Ruta del entrenador IA: recomendaciones por reglas con su dato. */
     const val ENTRENADOR: String = "entrenador"
+
+    /** Ruta de copia de seguridad local: exportar e importar en JSON. */
+    const val COPIA_SEGURIDAD: String = "copia_seguridad"
 }
 
 /**
@@ -292,6 +295,12 @@ private fun ContenidoAutenticado(contenedor: ContenedorDependencias) {
             }
             composable(RutasSegundoNivelGYM.ENTRENADOR) {
                 PantallaEntrenadorGYM(
+                    contenedor = contenedor,
+                    alVolver = { controlador.popBackStack() }
+                )
+            }
+            composable(RutasSegundoNivelGYM.COPIA_SEGURIDAD) {
+                PantallaCopiaSeguridadGYM(
                     contenedor = contenedor,
                     alVolver = { controlador.popBackStack() }
                 )

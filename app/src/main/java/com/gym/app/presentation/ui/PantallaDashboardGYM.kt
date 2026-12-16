@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.FitnessCenter
@@ -462,6 +463,20 @@ private fun AccesosAvanzados(onNavegar: (String) -> Unit) {
             onClick = { onNavegar(RutasSegundoNivelGYM.ENTRENADOR) },
             modifier = Modifier.weight(1f)
         )
+    }
+    Spacer(modifier = Modifier.height(12.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        TarjetaAcceso(
+            icono = Icons.Filled.Backup,
+            titulo = "Copia de seguridad",
+            colorFondo = MaterialTheme.colorScheme.surface,
+            onClick = { onNavegar(RutasSegundoNivelGYM.COPIA_SEGURIDAD) },
+            modifier = Modifier.weight(1f)
+        )
+        Spacer(modifier = Modifier.weight(1f))
     }
 }
 

@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
+    <!-- Fotos de evolución (almacenamiento interno, máxima resolución). -->
     <files-path name="evolucion" path="evolucion/" />
+    <!-- Copia de seguridad temporal en caché para compartir el JSON. -->
+    <cache-path name="copias" path="copias/" />
 </paths>

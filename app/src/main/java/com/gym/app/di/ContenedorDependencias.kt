@@ -18,6 +18,7 @@ import com.gym.app.data.repository.RepositorioFotosEvolucionRoom
 import com.gym.app.data.repository.RepositorioMedidasRoom
 import com.gym.app.data.tecnica.DetectorPuntosMediaPipe
 import com.gym.app.data.repository.RepositorioAutenticacionFake
+import com.gym.app.data.repository.RepositorioCopiaSeguridadRoom
 import com.gym.app.data.repository.RepositorioAutenticacionSupabase
 import com.gym.app.data.repository.RepositorioComidaSupabase
 import com.gym.app.data.repository.RepositorioEjercicioRoom
@@ -43,6 +44,7 @@ import com.gym.app.domain.repository.RepositorioFotosEvolucion
 import com.gym.app.domain.repository.RepositorioMedidas
 import com.gym.app.domain.repository.RepositorioAutenticacion
 import com.gym.app.domain.repository.RepositorioComida
+import com.gym.app.domain.repository.RepositorioCopiaSeguridad
 import com.gym.app.domain.repository.RepositorioEjercicio
 import com.gym.app.domain.repository.RepositorioEntrenamiento
 import com.gym.app.domain.repository.RepositorioGimnasio
@@ -266,6 +268,15 @@ class ContenedorDependencias(private val context: Context) {
     /** Repositorio de adherencia nutricional por comida (local). */
     val repositorioAdherencia: RepositorioAdherencia by lazy {
         RepositorioAdherenciaRoom(context)
+    }
+
+    /**
+     * Copia de seguridad local completa: exportar e importar todos los
+     * datos de Room en un archivo JSON del usuario, sin cuenta ni
+     * servidor. La sincronización con Supabase sigue siendo Fase 3.
+     */
+    val repositorioCopiaSeguridad: RepositorioCopiaSeguridad by lazy {
+        RepositorioCopiaSeguridadRoom(context)
     }
 
     /**
