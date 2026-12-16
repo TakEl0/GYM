@@ -161,7 +161,7 @@ class FormatoCopiaSeguridadTest {
         )
         // Quitar una tabla entera no se interpreta como tabla vacía.
         val sinPesos = texto.replace(
-            Regex("(?s)\"pesos\": \[.*?\],"), ""
+            Regex("""(?s)"pesos": \[.*?\],"""), ""
         )
         assertTrue(sinPesos != texto)
         assertTrue(
