@@ -1,0 +1,144 @@
+/**
+ * @file EvolucionViewModel.kt
+ * @brief ViewModel de evolución: fotos de control y tests de rendimiento.
+ *
+ * Las fotos viven solo en el móvil. El rendimiento se calcula desde el
+ * historial de series efectivas; sin historial no se inventa nada.
+ */
+package com.gym.app.presentation.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.gym.app.di.ContenedorDependencias
+import com.gym.app.domain.model.ControlEvolucion
+import com.gym.app.domain.model.FotoEvolucion
+import com.gym.app.domain.model.RegistroMedidas
+import com.gym.app.domain.model.RegistroPeso
+import com.gym.app.domain.model.RendimientoEjercicio
+import com.gym.app.domain.model.VistaFoto
+import com.gym.app.domain.model.agruparControles
+import com.gym.app.domain.model.calcularRendimiento
+import java.time.LocalDate
+import java.util.UUID
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** Estado inmutable de la pantalla de evolución. */
+data class EstadoEvolucion(
+    val controles: List<ControlEvolucion> = emptyList(),
+    val rendimiento: List<RendimientoEjercicio> = emptyList(),
+    val vistaSeleccionada: VistaFoto = VistaFoto.FRENTE,
+    val cargando: Boolean = false,
+    val mensaje: String? = null,
+    val error: String? = null
+)
+
+/** Gestiona fotos de control (solo en el móvil) y tests de rendimiento. */
+class EvolucionViewModel(
+    private val contenedor: ContenedorDependencias
+) : ViewModel() {
+
+    private val _estado = MutableStateFlow(EstadoEvolucion())
+    val estado: StateFlow<EstadoEvolucion> = _estado.asStateFlow()
+
+    private var fotos: List<FotoEvolucion> = emptyList()
+    private var pesos: List<RegistroPeso> = emptyList()
+    private var medidas: List<RegistroMedidas> = emptyList()
+
+    init {
+        cargar()
+    }
+
+    /** Carga fotos, peso, medidas y rendimiento desde los repositorios locales. */
+    fun cargar() {
+        viewModelScope.launch {
+            _estado.update { it.copy(cargando = true, error = null) }
+            try {
+                pesos = contenedor.repositorioPeso.obtenerHistorial()
+                val series = contenedor.repositorioSerieRealizada.historialCompleto()
+                val nombres = contenedor.repositorioEjercicio
+                    .observarEjercicios().first()
+                    .associate { it.id to it.nombre }
+                _estado.update {
+                    it.copy(
+                        rendimiento = calcularRendimiento(series, nombres),
+                        cargando = false
+                    )
+                }
+            } catch (_: Exception) {
+                _estado.update {
+                    it.copy(cargando = false, error = "No se pudo cargar la evolución.")
+                }
+            }
+            recalcularControles()
+        }
+        viewModelScope.launch {
+            contenedor.repositorioFotosEvolucion.observarTodas().collect { lista ->
+                fotos = lista
+                recalcularControles()
+            }
+        }
+        viewModelScope.launch {
+            contenedor.repositorioMedidas.observarHistorial().collect { lista ->
+                medidas = lista
+                recalcularControles()
+            }
+        }
+    }
+
+    private fun recalcularControles() {
+        _estado.update {
+            it.copy(controles = agruparControles(fotos, pesos, medidas))
+        }
+    }
+
+    /** Cambia la vista (frente/perfil/espalda) de la próxima foto. */
+    fun seleccionarVista(vista: VistaFoto) {
+        _estado.update { it.copy(vistaSeleccionada = vista, mensaje = null) }
+    }
+
+    /**
+     * Registra una foto ya copiada al almacenamiento interno del móvil
+     * con la vista seleccionada y la fecha de hoy.
+     */
+    fun registrarFoto(nombreArchivo: String) {
+        val vista = _estado.value.vistaSeleccionada
+        viewModelScope.launch {
+            try {
+                contenedor.repositorioFotosEvolucion.guardar(
+                    FotoEvolucion(
+                        id = UUID.randomUUID().toString(),
+                        fecha = LocalDate.now(),
+                        vista = vista,
+                        nombreArchivo = nombreArchivo
+                    )
+                )
+                _estado.update {
+                    it.copy(
+                        mensaje = "Foto de ${vista.nombreVisible.lowercase()} " +
+                            "guardada en tu móvil. No se ha subido a ningún sitio.",
+                        error = null
+                    )
+                }
+            } catch (_: Exception) {
+                _estado.update { it.copy(error = "No se pudo guardar la foto.") }
+            }
+        }
+    }
+
+    /** Elimina una foto del móvil (registro y archivo). */
+    fun eliminarFoto(foto: FotoEvolucion) {
+        viewModelScope.launch {
+            try {
+                contenedor.repositorioFotosEvolucion.eliminar(foto)
+                _estado.update { it.copy(mensaje = "Foto eliminada del móvil.") }
+            } catch (_: Exception) {
+                _estado.update { it.copy(error = "No se pudo eliminar la foto.") }
+            }
+        }
+    }
+}

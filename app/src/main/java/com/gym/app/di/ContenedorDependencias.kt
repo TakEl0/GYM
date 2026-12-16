@@ -12,6 +12,7 @@ import com.gym.app.data.remote.ClienteSupabase
 import com.gym.app.data.repository.RepositorioAdherenciaRoom
 import com.gym.app.data.repository.RepositorioAguaRoom
 import com.gym.app.data.repository.RepositorioAnalisisTecnicaRoom
+import com.gym.app.data.repository.RepositorioFotosEvolucionRoom
 import com.gym.app.data.repository.RepositorioMedidasRoom
 import com.gym.app.data.tecnica.DetectorPuntosMediaPipe
 import com.gym.app.data.repository.RepositorioAutenticacionFake
@@ -34,6 +35,7 @@ import com.gym.app.domain.repository.RepositorioAdherencia
 import com.gym.app.domain.repository.RepositorioAgua
 import com.gym.app.domain.repository.DetectorPuntosCorporales
 import com.gym.app.domain.repository.RepositorioAnalisisTecnica
+import com.gym.app.domain.repository.RepositorioFotosEvolucion
 import com.gym.app.domain.repository.RepositorioMedidas
 import com.gym.app.domain.repository.RepositorioAutenticacion
 import com.gym.app.domain.repository.RepositorioComida
@@ -217,6 +219,11 @@ class ContenedorDependencias(private val context: Context) {
     /** Repositorio de medidas corporales (local). */
     val repositorioMedidas: RepositorioMedidas by lazy {
         RepositorioMedidasRoom(context)
+    }
+
+    /** Repositorio de fotos de evolución (solo en el móvil, nunca se suben). */
+    val repositorioFotosEvolucion: RepositorioFotosEvolucion by lazy {
+        RepositorioFotosEvolucionRoom(context)
     }
 
     /** Repositorio de análisis de técnica por vídeo (local, sin el vídeo). */

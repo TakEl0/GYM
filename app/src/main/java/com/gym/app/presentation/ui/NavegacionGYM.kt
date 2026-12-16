@@ -88,6 +88,9 @@ object RutasSegundoNivelGYM {
 
     /** Ruta de la pantalla de técnica por vídeo (cualquier ejercicio). */
     const val TECNICA: String = "tecnica"
+
+    /** Ruta de evolución: fotos de control y tests de rendimiento. */
+    const val EVOLUCION: String = "evolucion"
 }
 
 /**
@@ -265,6 +268,12 @@ private fun ContenidoAutenticado(contenedor: ContenedorDependencias) {
             }
             composable(RutasSegundoNivelGYM.TECNICA) {
                 PantallaTecnicaGYM(
+                    contenedor = contenedor,
+                    alVolver = { controlador.popBackStack() }
+                )
+            }
+            composable(RutasSegundoNivelGYM.EVOLUCION) {
+                PantallaEvolucionGYM(
                     contenedor = contenedor,
                     alVolver = { controlador.popBackStack() }
                 )

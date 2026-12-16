@@ -59,6 +59,9 @@ class RepositorioSerieRealizadaFake : RepositorioSerieRealizada {
             .sortedBy { it.numeroSerie }
     }
 
+    override suspend fun historialCompleto(): List<SerieRealizada> =
+        series.value.sortedBy { it.fecha }
+
     override suspend fun historialDeEjercicio(ejercicioId: String): List<SerieRealizada> {
         return series.value
             .filter { it.ejercicioId == ejercicioId }

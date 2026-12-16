@@ -59,6 +59,10 @@ class RepositorioSerieRealizadaRoom(private val context: Context) : RepositorioS
             .filter { it.ejercicioId == ejercicioId }
     }
 
+    override suspend fun historialCompleto(): List<SerieRealizada> {
+        return db.daoSerieRealizada().obtenerTodas().map { it.aDominio() }
+    }
+
     override suspend fun historialDeEjercicio(ejercicioId: String): List<SerieRealizada> {
         return db.daoSerieRealizada().obtenerPorEjercicio(ejercicioId).map { it.aDominio() }
     }

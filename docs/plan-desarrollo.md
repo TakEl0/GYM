@@ -239,6 +239,18 @@ Fases 3-4 (directo, entrenador conversacional, premium).
   Sin diagnósticos médicos: la app muestra cambios, no dictamina salud.
 - Revisión con el entrenador IA: qué ha cambiado, qué se ha estancado y qué
   ajustar en rutina o dieta, siempre sobre los datos registrados.
+  (Hecho el 2026-12-16, de cara a la prueba del lunes 2026-12-21: pantalla
+  «Evolución» desde Herramientas con fotos frente/perfil/espalda desde
+  cámara o galería guardadas solo en el almacenamiento interno del móvil
+  —nunca se suben sin cuenta y consentimiento—, controles agrupados por
+  fecha con el peso y las medidas de ese día o del último registro
+  anterior, comparador antes/después lado a lado por vista con fechas,
+  peso, medidas, días y cambio de peso, y tests de rendimiento por
+  ejercicio desde las series efectivas: 1RM real si hay serie de 1
+  repetición, 1RM estimado, repeticiones máximas y gráfica de evolución
+  del 1RM estimado por día. Migración Room 12→13 sin pérdida, tests
+  unitarios. Pendiente: gráfica por grupo muscular, tiempos y comparación
+  estructural por imagen.)
 
 Orden: importación de rutina y mapeo de maquinaria entran en la Fase 1;
 guías descargables y sustituciones rápidas, Fase 1-2; evolución con fotos y

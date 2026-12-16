@@ -431,7 +431,13 @@ private fun AccesosAvanzados(onNavegar: (String) -> Unit) {
             onClick = { onNavegar(RutasSegundoNivelGYM.TECNICA) },
             modifier = Modifier.weight(1f)
         )
-        Spacer(modifier = Modifier.weight(1f))
+        TarjetaAcceso(
+            icono = Icons.Filled.TrendingUp,
+            titulo = "Evolución",
+            colorFondo = MaterialTheme.colorScheme.surface,
+            onClick = { onNavegar(RutasSegundoNivelGYM.EVOLUCION) },
+            modifier = Modifier.weight(1f)
+        )
     }
 }
 

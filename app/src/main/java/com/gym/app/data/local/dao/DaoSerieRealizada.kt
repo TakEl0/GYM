@@ -36,6 +36,9 @@ interface DaoSerieRealizada {
     @Query("SELECT * FROM serie_realizada WHERE ejercicioId = :ejercicioId ORDER BY fecha ASC")
     suspend fun obtenerPorEjercicio(ejercicioId: String): List<EntidadSerieRealizada>
 
+    @Query("SELECT * FROM serie_realizada ORDER BY fecha ASC")
+    suspend fun obtenerTodas(): List<EntidadSerieRealizada>
+
     @Query("SELECT * FROM serie_realizada WHERE sincronizado = 0")
     suspend fun obtenerPendientesSincronizar(): List<EntidadSerieRealizada>
 

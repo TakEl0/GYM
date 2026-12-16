@@ -18,6 +18,7 @@ import com.gym.app.data.local.dao.DaoRegistroAgua
 import com.gym.app.data.local.dao.DaoRegistroMedidas
 import com.gym.app.data.local.dao.DaoEjercicio
 import com.gym.app.data.local.dao.DaoEntrenamiento
+import com.gym.app.data.local.dao.DaoFotoEvolucion
 import com.gym.app.data.local.dao.DaoGimnasio
 import com.gym.app.data.local.dao.DaoIngesta
 import com.gym.app.data.local.dao.DaoListaCompra
@@ -34,6 +35,7 @@ import com.gym.app.data.local.entidad.EntidadBloqueRutina
 import com.gym.app.data.local.entidad.EntidadComida
 import com.gym.app.data.local.entidad.EntidadEjercicio
 import com.gym.app.data.local.entidad.EntidadEntrenamiento
+import com.gym.app.data.local.entidad.EntidadFotoEvolucion
 import com.gym.app.data.local.entidad.EntidadGimnasio
 import com.gym.app.data.local.entidad.EntidadIngestaRegistrada
 import com.gym.app.data.local.entidad.EntidadIngredienteToma
@@ -79,9 +81,10 @@ import com.gym.app.data.local.entidad.EntidadToma
         EntidadRegistroAgua::class,
         EntidadRegistroAdherencia::class,
         EntidadRegistroMedidas::class,
-        EntidadAnalisisTecnica::class
+        EntidadAnalisisTecnica::class,
+        EntidadFotoEvolucion::class
     ],
-    version = 12,
+    version = 13,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -104,6 +107,7 @@ abstract class BaseDeDatosGYM : RoomDatabase() {
     abstract fun daoRegistroAdherencia(): DaoRegistroAdherencia
     abstract fun daoRegistroMedidas(): DaoRegistroMedidas
     abstract fun daoAnalisisTecnica(): DaoAnalisisTecnica
+    abstract fun daoFotoEvolucion(): DaoFotoEvolucion
 
     companion object {
 
@@ -241,6 +245,27 @@ abstract class BaseDeDatosGYM : RoomDatabase() {
             }
         }
 
+        /**
+         * Migración 12→13: tabla de fotos de evolución (solo el nombre
+         * del archivo interno; la foto nunca se sube). Sin pérdida.
+         */
+        val MIGRACION_12_13 = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `fotos_evolucion` (" +
+                        "`id` TEXT NOT NULL, `userId` TEXT NOT NULL, " +
+                        "`fechaDia` TEXT NOT NULL, `vista` TEXT NOT NULL, " +
+                        "`nombreArchivo` TEXT NOT NULL, " +
+                        "`sincronizado` INTEGER NOT NULL, PRIMARY KEY(`id`))"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS " +
+                        "`index_fotos_evolucion_userId_fechaDia` " +
+                        "ON `fotos_evolucion` (`userId`, `fechaDia`)"
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: BaseDeDatosGYM? = null
 
@@ -259,7 +284,7 @@ abstract class BaseDeDatosGYM : RoomDatabase() {
                     .addMigrations(
                         MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8,
                         MIGRACION_8_9, MIGRACION_9_10, MIGRACION_10_11,
-                        MIGRACION_11_12
+                        MIGRACION_11_12, MIGRACION_12_13
                     )
                     .fallbackToDestructiveMigration()
                     .build()

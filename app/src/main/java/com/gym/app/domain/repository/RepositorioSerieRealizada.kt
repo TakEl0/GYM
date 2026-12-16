@@ -33,6 +33,9 @@ interface RepositorioSerieRealizada {
         ejercicioId: String
     ): List<SerieRealizada>
 
+    /** Historial completo de todas las series, por fecha (tests de rendimiento). */
+    suspend fun historialCompleto(): List<SerieRealizada>
+
     /** Historial completo de un ejercicio en todas las sesiones, por fecha. */
     suspend fun historialDeEjercicio(ejercicioId: String): List<SerieRealizada>
 }
