@@ -15,6 +15,7 @@ import android.media.ToneGenerator
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -539,10 +540,11 @@ private fun DialogoSustitucion(
                             is OpcionSustitucion.EjercicioSimilar -> opcion.ejercicio.nombre
                         }
                         Surface(
-                            onClick = { onElegir(opcion) },
                             shape = RoundedCornerShape(12.dp),
                             color = SuperficieElevada,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onElegir(opcion) }
                         ) {
                             Column(modifier = Modifier.padding(12.dp)) {
                                 Text(
