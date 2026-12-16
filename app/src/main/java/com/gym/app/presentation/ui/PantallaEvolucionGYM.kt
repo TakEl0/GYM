@@ -53,6 +53,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gym.app.data.repository.RepositorioFotosEvolucionRoom
@@ -87,13 +88,28 @@ fun PantallaEvolucionGYM(
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val contexto = LocalContext.current
 
+    // Calidad completa, app premium: la cámara escribe la foto a máxima
+    // resolución directamente en el archivo privado vía FileProvider.
+    var archivoCamara by remember { mutableStateOf<File?>(null) }
     val camara = rememberLauncherForActivityResult(
-        ActivityResultContracts.TakePicturePreview()
-    ) { bitmap ->
-        if (bitmap != null) {
-            val nombre = guardarBitmapEvolucion(contexto, bitmap)
-            if (nombre != null) viewModel.registrarFoto(nombre)
+        ActivityResultContracts.TakePicture()
+    ) { exito ->
+        val archivo = archivoCamara
+        if (exito && archivo != null && archivo.exists() && archivo.length() > 0) {
+            viewModel.registrarFoto(archivo.name)
+        } else {
+            archivo?.delete()
         }
+        archivoCamara = null
+    }
+    fun lanzarCamara() {
+        val carpeta = File(contexto.filesDir, "evolucion").apply { mkdirs() }
+        val archivo = File(carpeta, "evolucion-${System.currentTimeMillis()}.jpg")
+        archivoCamara = archivo
+        val uri = FileProvider.getUriForFile(
+            contexto, contexto.packageName + ".fileprovider", archivo
+        )
+        camara.launch(uri)
     }
     val galeria = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
@@ -146,7 +162,7 @@ fun PantallaEvolucionGYM(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
-                onClick = { camara.launch(null) },
+                onClick = { lanzarCamara() },
                 modifier = Modifier.weight(1f)
             ) { Text("Hacer foto") }
             OutlinedButton(
@@ -456,7 +472,7 @@ private fun guardarBitmapEvolucion(contexto: Context, bitmap: Bitmap): String? {
             RepositorioFotosEvolucionRoom.carpetaEvolucion(contexto), nombre
         )
         FileOutputStream(archivo).use { salida ->
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 90, salida)
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 100, salida)
         }
         nombre
     } catch (_: Exception) {

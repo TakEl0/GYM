@@ -234,7 +234,10 @@ Fases 3-4 (directo, entrenador conversacional, premium).
   tenemos», material suelto con cantidad (mancuernas, discos, barras,
   gomas, kettlebells, cuerdas, cajón, banco, rack, suspensión, balón).
   Rutina, guías y sustituciones usan solo lo seleccionado. En cola, pedido
-  por Manu el 2026-12-16: mapa de gimnasios por cadena y cercanía.)
+  por Manu el 2026-12-16: mapa de gimnasios por cadena y cercanía.
+  Calidad completa premium, pedido por Manu el 2026-12-16: fotos de
+  evolución a máxima resolución con FileProvider + TakePicture, sin
+  resolución reducida.)
 
 ### Evolución, tests y controles
 
