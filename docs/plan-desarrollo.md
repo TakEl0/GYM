@@ -158,7 +158,7 @@ y que Muse pueda registrar comidas en la app igual que desde la propia app.
    conteo por histéresis, pantalla de técnica con historial en Room
    —migración 11→12— y tests con poses sintéticas de varios patrones y del
    caso genérico. Adaptador MediaPipe para vídeo grabado incluido; el modelo
-   ligero se descarga en compilación a assets. Pendiente: análisis en
+   ligero se descarga una vez en el móvil y queda en local. Pendiente: análisis en
    directo con CameraX y validación con vídeos reales en el gimnasio.)
 2. **Entrenador IA:** capa de asesoramiento sobre los datos reales (rutina,
    sesiones, técnica, dieta, peso): qué ajustar, cuándo subir carga,

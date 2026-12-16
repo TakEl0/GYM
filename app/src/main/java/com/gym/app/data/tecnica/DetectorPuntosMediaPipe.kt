@@ -7,9 +7,10 @@
  * y pasa cada fotograma por Pose Landmarker en modo VIDEO. El vídeo nunca
  * sale del dispositivo y no se guarda copia alguna.
  *
- * El modelo `pose_landmarker_lite.task` se descarga en tiempo de compilación
- * a assets (ver app/build.gradle.kts); si no estuviera, [estaDisponible] es
- * falso y la pantalla lo dice en claro en vez de fingir un análisis.
+ * El modelo ligero oficial (~5,8 MB) se descarga una sola vez en el móvil
+ * la primera vez que se analiza un vídeo y queda guardado en local; a partir
+ * de ahí todo funciona sin conexión. Lo único que viaja por la red es el
+ * modelo de Google, nunca el vídeo del usuario.
  */
 package com.gym.app.data.tecnica
 
@@ -34,17 +35,37 @@ import kotlinx.coroutines.withContext
  */
 class DetectorPuntosMediaPipe(private val context: Context) : DetectorPuntosCorporales {
 
-    override val estaDisponible: Boolean
-        get() = runCatching {
-            context.assets.list("")?.contains(NOMBRE_MODELO) == true
-        }.getOrDefault(false)
+    /** Siempre disponible: el modelo se descarga en el primer análisis. */
+    override val estaDisponible: Boolean = true
+
+    /** Archivo local donde queda guardado el modelo tras descargarlo. */
+    private val archivoModelo: java.io.File
+        get() = java.io.File(context.filesDir, NOMBRE_MODELO)
+
+    /**
+     * Descarga el modelo oficial si aún no está en el móvil.
+     * @return Bytes del modelo listos para MediaPipe.
+     */
+    private fun obtenerModelo(): java.nio.ByteBuffer {
+        val archivo = archivoModelo
+        if (!archivo.exists() || archivo.length() == 0L) {
+            val url = java.net.URI(URL_MODELO).toURL()
+            url.openStream().use { entrada ->
+                archivo.outputStream().use { salida -> entrada.copyTo(salida) }
+            }
+        }
+        val bytes = archivo.readBytes()
+        return java.nio.ByteBuffer.allocateDirect(bytes.size).apply {
+            put(bytes)
+            flip()
+        }
+    }
 
     override suspend fun detectarEnVideo(uriVideo: String): List<FotogramaPose> =
         withContext(Dispatchers.Default) {
-            if (!estaDisponible) return@withContext emptyList()
             val opciones = PoseLandmarker.PoseLandmarkerOptions.builder()
                 .setBaseOptions(
-                    BaseOptions.builder().setModelAssetPath(NOMBRE_MODELO).build()
+                    BaseOptions.builder().setModelAssetBuffer(obtenerModelo()).build()
                 )
                 .setRunningMode(RunningMode.VIDEO)
                 .setNumPoses(1)
@@ -99,8 +120,13 @@ class DetectorPuntosMediaPipe(private val context: Context) : DetectorPuntosCorp
         }
 
     companion object {
-        /** Modelo ligero oficial de Pose Landmarker, en assets. */
+        /** Modelo ligero oficial de Pose Landmarker, guardado en local. */
         const val NOMBRE_MODELO: String = "pose_landmarker_lite.task"
+
+        /** URL oficial del modelo ligero en el almacenamiento de Google. */
+        const val URL_MODELO: String =
+            "https://storage.googleapis.com/mediapipe-models/pose_landmarker/" +
+                "pose_landmarker_lite/float16/1/pose_landmarker_lite.task"
 
         /** Muestreo del vídeo: ~10 fotogramas por segundo bastan para técnica. */
         const val INTERVALO_FOTOGRAMA_MS: Long = 100L

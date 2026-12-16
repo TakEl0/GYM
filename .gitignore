@@ -23,5 +23,3 @@ app/build/
 # Documentos personales de salud (informes InBody, dietas y planes del nutricionista)
 # Contienen datos sanitarios personales: NUNCA versionar en el repositorio.
 Documentacion/
-# Modelo MediaPipe descargado en compilación
-app/src/main/assets/pose_landmarker_lite.task
