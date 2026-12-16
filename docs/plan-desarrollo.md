@@ -178,6 +178,17 @@ Fases 3-4 (directo, entrenador conversacional, premium).
   patrón y músculo, sin perder el historial ni el tiempo de descanso.
 - El mapeo aprendido se recuerda por gimnasio: la próxima vez ya sale tu
   máquina.
+  (Hecho 2026-12-16: sustitución rápida en el entrenamiento en vivo. Botón
+  «Máquina ocupada» en cada ejercicio: un toque ofrece primero la misma
+  máquina de otra marca libre en tu gimnasio y después ejercicios similares
+  con el mismo músculo ejecutables ya (máquina libre o peso libre, tabla
+  Naturvitia primero), sin ofrecer máquinas no disponibles ni ausentes.
+  Aplicar conserva series, repeticiones y descanso del bloque y el descanso
+  en curso; las series ya hechas quedan en el historial con su ejercicio
+  real y siguen contando para el progreso. Si eliges la misma máquina de
+  otra marca, el mapeo se aprende y la preparación de la sesión lo usa
+  primero la próxima vez. Tests del cálculo y del ViewModel. Pendiente de
+  esta sección: guías descargables por maquinaria.)
 
 ### Evolución, tests y controles
 

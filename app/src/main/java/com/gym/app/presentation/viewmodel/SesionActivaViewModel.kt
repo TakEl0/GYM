@@ -11,9 +11,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.EjercicioConMaquina
+import com.gym.app.domain.model.OpcionSustitucion
 import com.gym.app.domain.model.Rutina
 import com.gym.app.domain.model.SerieRealizada
+import com.gym.app.domain.repository.RepositorioEjercicio
+import com.gym.app.domain.repository.RepositorioGimnasio
 import com.gym.app.domain.repository.RepositorioSerieRealizada
+import com.gym.app.domain.usecase.gimnasio.AprenderMapeoManualCasoUso
+import com.gym.app.domain.usecase.gimnasio.SugerirSustitucionesCasoUso
 import com.gym.app.domain.usecase.entrenamiento.CalcularCargaSugeridaCasoUso
 import com.gym.app.domain.usecase.entrenamiento.CalcularResumenSesionCasoUso
 import com.gym.app.domain.usecase.entrenamiento.EditarSerieCasoUso
@@ -31,6 +36,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -53,6 +59,10 @@ import kotlinx.coroutines.launch
  * @property finalizada Indica si la sesión se finalizó y se calculó el resumen.
  * @property resumen Resumen estadístico de la sesión (volumen, series y 1RM).
  * @property cargasSugeridas Carga sugerida por ejercicio para el diálogo de serie.
+ * @property sustitucionParaEjercicioId Ejercicio para el que se están ofreciendo
+ * sustituciones rápidas (máquina ocupada), o null si el diálogo está cerrado.
+ * @property opcionesSustitucion Opciones calculadas para ese ejercicio.
+ * @property consultandoSustituciones Indica si se están calculando las opciones.
  * @property error Mensaje de error si alguna operación falló (null en caso normal).
  */
 data class EstadoSesionActiva(
@@ -70,6 +80,9 @@ data class EstadoSesionActiva(
     val finalizada: Boolean = false,
     val resumen: ResumenSesion? = null,
     val cargasSugeridas: Map<String, Double> = emptyMap(),
+    val sustitucionParaEjercicioId: String? = null,
+    val opcionesSustitucion: List<OpcionSustitucion> = emptyList(),
+    val consultandoSustituciones: Boolean = false,
     val error: String? = null
 ) {
 
@@ -81,7 +94,7 @@ data class EstadoSesionActiva(
 
     /** Número de ejercicios que ya han completado todas sus series prescritas. */
     val ejerciciosCompletados: Int get() = ejercicios.count { ejercicio ->
-        series.count { it.ejercicioId == ejercicio.bloque.ejercicioId } >= ejercicio.bloque.serie
+        series.count { it.ejercicioId in ejercicio.idsParaSeries } >= ejercicio.bloque.serie
     }
 
     /** Número total de ejercicios de la sesión. */
@@ -119,6 +132,12 @@ data class EstadoSesionActiva(
  * @property calcularCargaSugeridaCasoUso Consulta del último kg usado por ejercicio.
  * @property calcularResumenSesionCasoUso Cálculo del resumen estadístico final.
  * @property repositorioSerieRealizada Puerto para observar las series en vivo.
+ * @property repositorioGimnasio Parque de máquinas para la sustitución rápida
+ * (opcional; sin él no se ofrecen sustituciones).
+ * @property repositorioEjercicio Catálogo de ejercicios para buscar similares.
+ * @property sugerirSustitucionesCasoUso Cálculo de opciones de sustitución.
+ * @property aprenderMapeoManualCasoUso Persiste la máquina elegida para que la
+ * próxima sesión ya salga esa máquina en este gimnasio.
  * @property userId Identificador del usuario autenticado (null en modo desarrollo).
  * @property dispatcher Dispatcher para las operaciones suspendidas (por defecto IO).
  */
@@ -132,6 +151,11 @@ class SesionActivaViewModel(
     private val calcularCargaSugeridaCasoUso: CalcularCargaSugeridaCasoUso,
     private val calcularResumenSesionCasoUso: CalcularResumenSesionCasoUso,
     private val repositorioSerieRealizada: RepositorioSerieRealizada,
+    private val repositorioGimnasio: RepositorioGimnasio? = null,
+    private val repositorioEjercicio: RepositorioEjercicio? = null,
+    private val sugerirSustitucionesCasoUso: SugerirSustitucionesCasoUso =
+        SugerirSustitucionesCasoUso(),
+    private val aprenderMapeoManualCasoUso: AprenderMapeoManualCasoUso? = null,
     private val userId: String? = null,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : ViewModel() {
@@ -153,6 +177,10 @@ class SesionActivaViewModel(
         calcularCargaSugeridaCasoUso = contenedor.calcularCargaSugeridaCasoUso,
         calcularResumenSesionCasoUso = contenedor.calcularResumenSesionCasoUso,
         repositorioSerieRealizada = contenedor.repositorioSerieRealizada,
+        repositorioGimnasio = contenedor.repositorioGimnasio,
+        repositorioEjercicio = contenedor.repositorioEjercicio,
+        sugerirSustitucionesCasoUso = contenedor.sugerirSustitucionesCasoUso,
+        aprenderMapeoManualCasoUso = contenedor.aprenderMapeoManualCasoUso,
         userId = contenedor.obtenerSesionActualCasoUso.ejecutar()?.user?.id
     )
 
@@ -351,6 +379,144 @@ class SesionActivaViewModel(
      */
     fun marcarDescansoVisto() {
         _estado.update { it.copy(descansoTerminado = false) }
+    }
+
+
+    /**
+     * @brief Pide las sustituciones rápidas para un ejercicio cuya máquina está
+     * ocupada o no existe en el gimnasio: misma máquina de otra marca libre o
+     * ejercicios similares con el mismo músculo, sin tocar la sesión ni el
+     * descanso en curso.
+     * @param ejercicioId Ejercicio (bloque) a sustituir.
+     */
+    fun pedirSustituciones(ejercicioId: String) {
+        val objetivo = _estado.value.ejercicios
+            .firstOrNull { it.bloque.ejercicioId == ejercicioId } ?: return
+        val repoGimnasio = repositorioGimnasio
+        val repoEjercicio = repositorioEjercicio
+        if (repoGimnasio == null || repoEjercicio == null) {
+            _estado.update { it.copy(error = MENSAJE_SIN_GIMNASIO) }
+            return
+        }
+        _estado.update {
+            it.copy(
+                sustitucionParaEjercicioId = ejercicioId,
+                opcionesSustitucion = emptyList(),
+                consultandoSustituciones = true,
+                error = null
+            )
+        }
+        viewModelScope.launch(dispatcher) {
+            runCatching {
+                val maquinas = repoGimnasio.observarGimnasio().first()?.maquinas.orEmpty()
+                val catalogo = repoEjercicio.observarEjercicios().first()
+                sugerirSustitucionesCasoUso.ejecutar(
+                    ejercicioActual = objetivo.ejercicio,
+                    maquinaActual = objetivo.maquina,
+                    maquinasGimnasio = maquinas,
+                    catalogoEjercicios = catalogo,
+                    ejerciciosEnSesionIds = _estado.value.ejercicios
+                        .map { it.bloque.ejercicioId }.toSet()
+                )
+            }.onSuccess { opciones ->
+                _estado.update {
+                    it.copy(opcionesSustitucion = opciones, consultandoSustituciones = false)
+                }
+            }.onFailure { excepcion ->
+                _estado.update {
+                    it.copy(
+                        consultandoSustituciones = false,
+                        error = excepcion.message ?: MENSAJE_SUSTITUCION_FALLIDA
+                    )
+                }
+            }
+        }
+    }
+
+    /** @brief Cierra el diálogo de sustitución sin cambiar nada. */
+    fun cerrarSustituciones() {
+        _estado.update {
+            it.copy(
+                sustitucionParaEjercicioId = null,
+                opcionesSustitucion = emptyList(),
+                consultandoSustituciones = false
+            )
+        }
+    }
+
+    /**
+     * @brief Aplica la opción elegida con un toque, sin perder nada:
+     * - Misma máquina de otra marca: solo cambia la máquina del bloque y el
+     *   mapeo ejercicio → máquina se aprende para este gimnasio, así la
+     *   próxima sesión ya sale esa máquina.
+     * - Ejercicio similar: el bloque pasa al ejercicio sustituto conservando
+     *   series, repeticiones, peso orientativo y descanso prescritos; las
+     *   series ya registradas quedan en el historial con su ejercicio real y
+     *   siguen contando para el progreso del bloque.
+     * El cronómetro de descanso en curso no se toca en ningún caso.
+     * @param opcion Opción elegida por el usuario.
+     */
+    fun aplicarSustitucion(opcion: OpcionSustitucion) {
+        val ejercicioId = _estado.value.sustitucionParaEjercicioId ?: return
+        val objetivo = _estado.value.ejercicios
+            .firstOrNull { it.bloque.ejercicioId == ejercicioId } ?: return
+
+        val actualizado = when (opcion) {
+            is OpcionSustitucion.MismaMaquinaOtraMarca ->
+                objetivo.copy(maquina = opcion.maquina)
+
+            is OpcionSustitucion.EjercicioSimilar -> objetivo.copy(
+                bloque = objetivo.bloque.copy(ejercicioId = opcion.ejercicio.id),
+                ejercicio = opcion.ejercicio,
+                maquina = opcion.maquina,
+                ejercicioOriginalId = objetivo.ejercicioOriginalId ?: objetivo.bloque.ejercicioId,
+                nombreOriginal = objetivo.nombreOriginal ?: objetivo.ejercicio.nombre
+            )
+        }
+
+        _estado.update { estado ->
+            estado.copy(
+                ejercicios = estado.ejercicios.map {
+                    if (it.bloque.ejercicioId == ejercicioId) actualizado else it
+                },
+                ejercicioActualId = if (estado.ejercicioActualId == ejercicioId) {
+                    actualizado.bloque.ejercicioId
+                } else {
+                    estado.ejercicioActualId
+                },
+                sustitucionParaEjercicioId = null,
+                opcionesSustitucion = emptyList(),
+                consultandoSustituciones = false,
+                error = null
+            )
+        }
+
+        // Aprender el mapeo solo cuando el ejercicio no cambia: si se cambia
+        // de ejercicio por estar ocupada hoy, mañana la máquina original
+        // puede estar libre y no debe quedar tapada por el sustituto.
+        if (opcion is OpcionSustitucion.MismaMaquinaOtraMarca) {
+            viewModelScope.launch(dispatcher) {
+                aprenderMapeoManualCasoUso?.ejecutar(
+                    nombreEjercicio = objetivo.ejercicio.nombre,
+                    maquinaId = opcion.maquina.id
+                )
+            }
+        }
+        if (opcion is OpcionSustitucion.EjercicioSimilar) {
+            cargarCargaSugeridaDe(opcion.ejercicio.id, actualizado.bloque.pesoKg)
+        }
+    }
+
+    /** Carga la carga sugerida de un ejercicio sustituto desde su historial. */
+    private fun cargarCargaSugeridaDe(ejercicioId: String, pesoBloque: Double?) {
+        viewModelScope.launch(dispatcher) {
+            val sugerida = runCatching {
+                calcularCargaSugeridaCasoUso.ejecutar(ejercicioId)
+            }.getOrNull() ?: pesoBloque ?: CARGA_SUGERIDA_DEFECTO
+            _estado.update {
+                it.copy(cargasSugeridas = it.cargasSugeridas + (ejercicioId to sugerida))
+            }
+        }
     }
 
     /**
@@ -561,6 +727,14 @@ class SesionActivaViewModel(
         /** Mensaje de error cuando la finalización de la sesión falla. */
         private const val MENSAJE_FINALIZACION_FALLIDA: String =
             "No se pudo finalizar la sesión."
+
+        /** Mensaje cuando no hay gimnasio configurado para sustituir. */
+        private const val MENSAJE_SIN_GIMNASIO: String =
+            "Configura tu gimnasio para poder ofrecerte sustituciones."
+
+        /** Mensaje de error cuando el cálculo de sustituciones falla. */
+        private const val MENSAJE_SUSTITUCION_FALLIDA: String =
+            "No se pudieron buscar sustituciones."
 
         /** Mensaje de error cuando el cálculo del resumen falla. */
         private const val MENSAJE_RESUMEN_FALLIDO: String =

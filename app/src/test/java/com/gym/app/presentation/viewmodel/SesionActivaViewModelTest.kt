@@ -10,9 +10,16 @@ package com.gym.app.presentation.viewmodel
 import com.gym.app.domain.model.BloqueRutina
 import com.gym.app.domain.model.Ejercicio
 import com.gym.app.domain.model.EjercicioConMaquina
+import com.gym.app.domain.model.Gimnasio
+import com.gym.app.domain.model.MapeoAprendido
+import com.gym.app.domain.model.Maquina
+import com.gym.app.domain.model.OpcionSustitucion
 import com.gym.app.domain.model.Rutina
 import com.gym.app.domain.model.SerieRealizada
+import com.gym.app.domain.repository.RepositorioEjercicio
+import com.gym.app.domain.repository.RepositorioGimnasio
 import com.gym.app.domain.repository.RepositorioSerieRealizada
+import com.gym.app.domain.usecase.gimnasio.AprenderMapeoManualCasoUso
 import com.gym.app.domain.usecase.entrenamiento.CalcularCargaSugeridaCasoUso
 import com.gym.app.domain.usecase.entrenamiento.CalcularResumenSesionCasoUso
 import com.gym.app.domain.usecase.entrenamiento.EditarSerieCasoUso
@@ -69,6 +76,9 @@ class SesionActivaViewModelTest {
     private val calcularCargaSugeridaCasoUso = mockk<CalcularCargaSugeridaCasoUso>()
     private val calcularResumenSesionCasoUso = mockk<CalcularResumenSesionCasoUso>()
     private val repositorioSerieRealizada = mockk<RepositorioSerieRealizada>()
+    private val repositorioGimnasio = mockk<RepositorioGimnasio>()
+    private val repositorioEjercicio = mockk<RepositorioEjercicio>()
+    private val aprenderMapeoManualCasoUso = mockk<AprenderMapeoManualCasoUso>(relaxed = true)
 
     /**
      * @brief Construye el ViewModel con todos los mocks y un dispatcher Unconfined
@@ -90,6 +100,9 @@ class SesionActivaViewModelTest {
         calcularCargaSugeridaCasoUso = calcularCargaSugeridaCasoUso,
         calcularResumenSesionCasoUso = calcularResumenSesionCasoUso,
         repositorioSerieRealizada = repositorioSerieRealizada,
+        repositorioGimnasio = repositorioGimnasio,
+        repositorioEjercicio = repositorioEjercicio,
+        aprenderMapeoManualCasoUso = aprenderMapeoManualCasoUso,
         userId = "usuario-1",
         dispatcher = UnconfinedTestDispatcher(TestCoroutineScheduler())
     )
@@ -285,6 +298,85 @@ class SesionActivaViewModelTest {
         assertEquals(listOf("serie-1"), viewModel.estado.value.series.map { it.id })
         assertEquals(1, viewModel.estado.value.seriesCompletadas)
         assertNull(viewModel.estado.value.error)
+    }
+
+
+    @Test
+    fun `sustituir por ejercicio similar conserva series descanso y progreso`() = runTest {
+        configurarInicioDeSesion()
+        val seriePrevia = SerieRealizada(
+            id = "serie-1", sesionId = "sesion-1", ejercicioId = "ej-1",
+            numeroSerie = 1, pesoKg = 80.0, repeticiones = 12, fecha = 0L
+        )
+        coEvery { repositorioSerieRealizada.observarPorSesion(any()) } returns
+            flowOf(listOf(seriePrevia))
+        coEvery {
+            registrarSerieCasoUso.ejecutar(any(), "ej-1", 80.0, 12)
+        } returns Result.success(seriePrevia)
+        coEvery { repositorioGimnasio.observarGimnasio() } returns flowOf(
+            Gimnasio(id = "gym-1", nombre = "Mi gimnasio", maquinas = emptyList())
+        )
+        coEvery { repositorioEjercicio.observarEjercicios() } returns flowOf(
+            listOf(
+                Ejercicio(
+                    id = "ej-similar", nombre = "Press con mancuernas",
+                    grupoMuscularPrincipal = "PECHO",
+                    equipamiento = Ejercicio.EQUIPAMIENTO_MANCUERNAS
+                )
+            )
+        )
+        coEvery { calcularCargaSugeridaCasoUso.ejecutar("ej-similar") } returns 30.0
+
+        val viewModel = crearViewModel()
+        viewModel.iniciarSesion("rutina-1")
+        viewModel.registrarSerie("ej-1", 80.0, 12)
+        viewModel.pedirSustituciones("ej-1")
+
+        val opcion = viewModel.estado.value.opcionesSustitucion
+            .filterIsInstance<OpcionSustitucion.EjercicioSimilar>().single()
+        viewModel.aplicarSustitucion(opcion)
+
+        val estado = viewModel.estado.value
+        val bloque = estado.ejercicios.first()
+        assertEquals("ej-similar", bloque.bloque.ejercicioId)
+        assertEquals(3, bloque.bloque.serie)
+        assertEquals(60, bloque.bloque.descansoSegundos)
+        assertEquals("ej-1", bloque.ejercicioOriginalId)
+        assertEquals("Press de banca", bloque.nombreOriginal)
+        // La serie ya hecha sigue contando y el descanso no se ha tocado.
+        assertTrue("ej-1" in bloque.idsParaSeries)
+        assertEquals(60, estado.descansoRestante)
+        assertNull(estado.sustitucionParaEjercicioId)
+    }
+
+    @Test
+    fun `misma maquina de otra marca se aprende para la proxima sesion`() = runTest {
+        configurarInicioDeSesion()
+        val otraMarca = Maquina(
+            id = "press-hammer", nombre = "Press de pecho Hammer Strength",
+            grupoMuscular = listOf("PECHO"), marca = "Hammer Strength",
+            sinonimos = listOf("Press de banca")
+        )
+        coEvery { repositorioGimnasio.observarGimnasio() } returns flowOf(
+            Gimnasio(id = "gym-1", nombre = "Mi gimnasio", maquinas = listOf(otraMarca))
+        )
+        coEvery { repositorioEjercicio.observarEjercicios() } returns flowOf(emptyList())
+        coEvery {
+            aprenderMapeoManualCasoUso.ejecutar("Press de banca", "press-hammer")
+        } returns Result.success(
+            MapeoAprendido(nombreNormalizado = "press de banca", maquinaId = "press-hammer", fecha = 0L)
+        )
+
+        val viewModel = crearViewModel()
+        viewModel.iniciarSesion("rutina-1")
+        viewModel.pedirSustituciones("ej-1")
+        val opcion = viewModel.estado.value.opcionesSustitucion
+            .filterIsInstance<OpcionSustitucion.MismaMaquinaOtraMarca>().single()
+        viewModel.aplicarSustitucion(opcion)
+
+        assertEquals("press-hammer", viewModel.estado.value.ejercicios.first().maquina?.id)
+        assertEquals("ej-1", viewModel.estado.value.ejercicios.first().bloque.ejercicioId)
+        coVerify { aprenderMapeoManualCasoUso.ejecutar("Press de banca", "press-hammer") }
     }
 
     @Test

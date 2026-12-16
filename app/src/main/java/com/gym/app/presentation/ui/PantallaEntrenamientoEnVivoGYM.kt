@@ -73,6 +73,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.EjercicioConMaquina
 import com.gym.app.domain.model.Maquina
+import com.gym.app.domain.model.OpcionSustitucion
 import com.gym.app.domain.model.SerieRealizada
 import com.gym.app.presentation.ui.theme.AzulPrimario
 import com.gym.app.presentation.ui.theme.AzulSecundario
@@ -217,7 +218,7 @@ fun PantallaEntrenamientoEnVivoGYM(
                 ) {
                     items(estado.ejercicios, key = { it.bloque.ejercicioId }) { ejercicio ->
                         val seriesDelEjercicio = estado.series.filter {
-                            it.ejercicioId == ejercicio.bloque.ejercicioId
+                            it.ejercicioId in ejercicio.idsParaSeries
                         }
                         TarjetaEjercicioEnVivo(
                             ejercicio = ejercicio,
@@ -225,7 +226,10 @@ fun PantallaEntrenamientoEnVivoGYM(
                             onRegistrar = {
                                 dialogoSerie = DialogoSerie.Registrar(ejercicio.bloque.ejercicioId)
                             },
-                            onEditarSerie = { serie -> dialogoSerie = DialogoSerie.Editar(serie) }
+                            onEditarSerie = { serie -> dialogoSerie = DialogoSerie.Editar(serie) },
+                            onMaquinaOcupada = {
+                                viewModel.pedirSustituciones(ejercicio.bloque.ejercicioId)
+                            }
                         )
                     }
                 }
@@ -267,6 +271,16 @@ fun PantallaEntrenamientoEnVivoGYM(
         }
 
         null -> Unit
+    }
+
+    // Sustitución rápida: máquina ocupada o ausente en el gimnasio.
+    if (estado.sustitucionParaEjercicioId != null) {
+        DialogoSustitucion(
+            opciones = estado.opcionesSustitucion,
+            consultando = estado.consultandoSustituciones,
+            onElegir = viewModel::aplicarSustitucion,
+            onCerrar = viewModel::cerrarSustituciones
+        )
     }
 
     // Confirmación al finalizar la sesión con ejercicios sin completar.
@@ -386,6 +400,8 @@ private fun CabeceraSesionEnVivo(
  * @param seriesDelEjercicio Series registradas de este ejercicio en la sesión.
  * @param onRegistrar Acción al pulsar "Registrar serie".
  * @param onEditarSerie Acción al pulsar un chip de serie (edición).
+ * @param onMaquinaOcupada Acción al pulsar "Máquina ocupada": pide la
+ * sustitución rápida (misma máquina de otra marca o ejercicio similar).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -393,7 +409,8 @@ private fun TarjetaEjercicioEnVivo(
     ejercicio: EjercicioConMaquina,
     seriesDelEjercicio: List<SerieRealizada>,
     onRegistrar: () -> Unit,
-    onEditarSerie: (SerieRealizada) -> Unit
+    onEditarSerie: (SerieRealizada) -> Unit,
+    onMaquinaOcupada: () -> Unit
 ) {
     val seriesPrescritas = ejercicio.bloque.serie
     val completado = seriesDelEjercicio.size >= seriesPrescritas
@@ -417,6 +434,13 @@ private fun TarjetaEjercicioEnVivo(
                         style = MaterialTheme.typography.bodySmall,
                         color = AzulSecundario
                     )
+                    ejercicio.nombreOriginal?.let { original ->
+                        Text(
+                            text = "Sustituido desde $original",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = CianAcento
+                        )
+                    }
                 }
                 if (completado) {
                     Icon(
@@ -459,6 +483,11 @@ private fun TarjetaEjercicioEnVivo(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (!completado) {
+                    TextButton(onClick = onMaquinaOcupada) {
+                        Text("Máquina ocupada", color = AzulSecundario)
+                    }
+                }
                 Button(
                     onClick = onRegistrar,
                     colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario),
@@ -471,6 +500,74 @@ private fun TarjetaEjercicioEnVivo(
             }
         }
     }
+}
+
+
+/**
+ * @brief Diálogo de sustitución rápida: un toque en una opción y a seguir
+ * entrenando, sin perder series ni descanso. Primero la misma máquina de
+ * otra marca libre y después ejercicios similares con el mismo músculo.
+ * @param opciones Opciones calculadas por el ViewModel.
+ * @param consultando Indica si las opciones se están calculando.
+ * @param onElegir Acción al elegir una opción.
+ * @param onCerrar Acción al cerrar sin sustituir.
+ */
+@Composable
+private fun DialogoSustitucion(
+    opciones: List<OpcionSustitucion>,
+    consultando: Boolean,
+    onElegir: (OpcionSustitucion) -> Unit,
+    onCerrar: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onCerrar,
+        title = { Text("Máquina ocupada") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                when {
+                    consultando -> Text("Buscando alternativas libres...")
+                    opciones.isEmpty() -> Text(
+                        "No hay alternativas libres en tu gimnasio ahora mismo. " +
+                            "Revisa tu gimnasio en la pestaña Gimnasio."
+                    )
+
+                    else -> opciones.forEach { opcion ->
+                        val titulo = when (opcion) {
+                            is OpcionSustitucion.MismaMaquinaOtraMarca ->
+                                descripcionMaquina(opcion.maquina)
+
+                            is OpcionSustitucion.EjercicioSimilar -> opcion.ejercicio.nombre
+                        }
+                        Surface(
+                            onClick = { onElegir(opcion) },
+                            shape = RoundedCornerShape(12.dp),
+                            color = SuperficieElevada,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Text(
+                                    text = titulo,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = opcion.motivo,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = AzulSecundario
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onCerrar) {
+                Text("Seguir esperando", color = AzulSecundario)
+            }
+        }
+    )
 }
 
 /**

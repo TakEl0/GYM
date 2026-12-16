@@ -21,9 +21,22 @@ package com.gym.app.domain.model
  * @property maquina Máquina real del gimnasio sobre la que se ejecuta el
  * ejercicio (marca · modelo), o `null` cuando se trata de peso libre o el
  * ejercicio no se pudo resolver contra el parque de maquinaria.
+ * @property ejercicioOriginalId Id del ejercicio prescrito antes de una
+ * sustitución rápida en vivo (máquina ocupada), o `null` si no se sustituyó.
+ * Las series ya registradas con ese id siguen contando para el progreso del
+ * bloque y quedan en el historial con su ejercicio real.
+ * @property nombreOriginal Nombre del ejercicio prescrito antes de la
+ * sustitución, para mostrar «Sustituido desde …» en la sesión.
  */
 data class EjercicioConMaquina(
     val bloque: BloqueRutina,
     val ejercicio: Ejercicio,
-    val maquina: Maquina?
-)
+    val maquina: Maquina?,
+    val ejercicioOriginalId: String? = null,
+    val nombreOriginal: String? = null
+) {
+
+    /** Ids cuyas series cuentan para este bloque (original + sustituto). */
+    val idsParaSeries: Set<String>
+        get() = setOfNotNull(bloque.ejercicioId, ejercicioOriginalId)
+}

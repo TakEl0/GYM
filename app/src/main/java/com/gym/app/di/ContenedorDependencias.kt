@@ -72,6 +72,7 @@ import com.gym.app.domain.usecase.entrenamiento.RegistrarSerieCasoUso
 import com.gym.app.domain.usecase.entrenamiento.RegistrarSesionEntrenamientoCasoUso
 import com.gym.app.domain.usecase.entrenamiento.SincronizarNutricionEntrenamientoCasoUso
 import com.gym.app.domain.usecase.gimnasio.AlternativasMaquinaCasoUso
+import com.gym.app.domain.usecase.gimnasio.SugerirSustitucionesCasoUso
 import com.gym.app.domain.usecase.gimnasio.AprenderMapeoManualCasoUso
 import com.gym.app.domain.usecase.gimnasio.GuardarGimnasioCasoUso
 import com.gym.app.domain.usecase.gimnasio.MotorMapeoEjercicioAMaquina
@@ -309,6 +310,11 @@ class ContenedorDependencias(private val context: Context) {
         AlternativasMaquinaCasoUso(repositorioGimnasio)
     }
 
+    /** Sustitución rápida en vivo: misma máquina de otra marca o ejercicio similar. */
+    val sugerirSustitucionesCasoUso: SugerirSustitucionesCasoUso by lazy {
+        SugerirSustitucionesCasoUso()
+    }
+
     val construirRutinaCasoUso: ConstruirRutinaCasoUso by lazy {
         ConstruirRutinaCasoUso(alternativasMaquinaCasoUso)
     }
@@ -343,7 +349,7 @@ class ContenedorDependencias(private val context: Context) {
 
     /** Prepara los ejercicios de la sesión activa resolviendo cada bloque a su máquina real. */
     val prepararSesionActivaCasoUso: PrepararSesionActivaCasoUso by lazy {
-        PrepararSesionActivaCasoUso(repositorioEjercicio, repositorioGimnasio)
+        PrepararSesionActivaCasoUso(repositorioEjercicio, repositorioGimnasio, repositorioMapeoAprendido)
     }
 
     /** Registra una serie realizada en la sesión en vivo (numeración automática). */

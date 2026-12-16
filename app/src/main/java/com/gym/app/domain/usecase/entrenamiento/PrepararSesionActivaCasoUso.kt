@@ -15,6 +15,7 @@ import com.gym.app.domain.model.Maquina
 import com.gym.app.domain.model.Rutina
 import com.gym.app.domain.repository.RepositorioEjercicio
 import com.gym.app.domain.repository.RepositorioGimnasio
+import com.gym.app.domain.repository.RepositorioMapeoAprendido
 import com.gym.app.domain.usecase.gimnasio.MotorMapeoEjercicioAMaquina
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -57,11 +58,16 @@ data class ResultadoPreparacionSesion(
  *
  * @property repositorioEjercicio Puerto del catálogo de ejercicios.
  * @property repositorioGimnasio Puerto del gimnasio y su maquinaria.
+ * @property repositorioMapeoAprendido Mapeos ejercicio → máquina aprendidos
+ * de elecciones anteriores del usuario en su gimnasio (sustitución rápida o
+ * corrección manual). Si existe uno y la máquina sigue en el gimnasio, manda
+ * sobre cualquier resolución automática: la próxima vez ya sale su máquina.
  * @property dispatcher Dispatcher sobre el que se ejecuta la preparación (por defecto IO).
  */
 class PrepararSesionActivaCasoUso(
     private val repositorioEjercicio: RepositorioEjercicio,
     private val repositorioGimnasio: RepositorioGimnasio,
+    private val repositorioMapeoAprendido: RepositorioMapeoAprendido? = null,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
 
@@ -122,17 +128,25 @@ class PrepararSesionActivaCasoUso(
      * @brief Resuelve la máquina real sobre la que se ejecuta un ejercicio.
      *
      * Estrategia en cascada:
-     * 1. Si el ejercicio declara `maquinaId`, se busca directamente en el parque
+     * 1. Mapeo aprendido de una elección anterior del usuario en este gimnasio
+     *    (sustitución rápida o corrección manual), si la máquina sigue en el
+     *    parque: es la máquina que el usuario ya eligió para este ejercicio.
+     * 2. Si el ejercicio declara `maquinaId`, se busca directamente en el parque
      *    del gimnasio (vínculo explícito creado durante la importación Naturvitia).
-     * 2. Si no, se delega en [MotorMapeoEjercicioAMaquina.resolver] contra el
+     * 3. Si no, se delega en [MotorMapeoEjercicioAMaquina.resolver] contra el
      *    nombre del ejercicio y, si el motor propone una máquina, se usa.
-     * 3. Si no hay resolución, devuelve `null` (peso libre o sin mapear).
+     * 4. Si no hay resolución, devuelve `null` (peso libre o sin mapear).
      *
      * @param ejercicio Ejercicio a resolver.
      * @param maquinas Parque de máquinas candidatas del gimnasio.
      * @return La [Maquina] real resuelta, o `null` si no se encontró.
      */
-    private fun resolverMaquina(ejercicio: Ejercicio, maquinas: List<Maquina>): Maquina? {
+    private suspend fun resolverMaquina(ejercicio: Ejercicio, maquinas: List<Maquina>): Maquina? {
+        repositorioMapeoAprendido
+            ?.buscar(MotorMapeoEjercicioAMaquina.normalizar(ejercicio.nombre))
+            ?.let { aprendido ->
+                maquinas.firstOrNull { it.id == aprendido.maquinaId }?.let { return it }
+            }
         ejercicio.maquinaId?.let { maquinaId ->
             maquinas.firstOrNull { it.id == maquinaId }?.let { return it }
         }
