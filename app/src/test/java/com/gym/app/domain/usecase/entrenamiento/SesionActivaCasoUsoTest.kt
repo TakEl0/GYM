@@ -271,7 +271,7 @@ class SesionActivaCasoUsoTest {
         val casoUso = PrepararSesionActivaCasoUso(
             repositorioEjercicio,
             repositorioGimnasio,
-            Dispatchers.Unconfined
+            dispatcher = Dispatchers.Unconfined
         )
 
         val resultado = casoUso.ejecutar(rutina).getOrThrow()
