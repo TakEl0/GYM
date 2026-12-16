@@ -109,6 +109,11 @@ listos para pegar.
 - Sin credenciales, la pantalla de Salud explica que falta la aprobación y
   ofrece la alternativa del puente Health Sync. Nada se finge.
 
+## Estado
+
+Conector construido y subido el 2026-12-16; pendiente solo la aprobación de
+Huawei y poner las credenciales en `local.properties`.
+
 ## Riesgos conocidos
 
 - Si Huawei rechaza la cuenta particular (nivel básico), vías: publicar la
