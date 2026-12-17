@@ -81,6 +81,7 @@ fun SeccionMapaGimnasios(
 ) {
     val contexto = LocalContext.current
     var cadenaFiltro by remember { mutableStateOf<String?>(null) }
+    var ambitoFiltro by remember { mutableStateOf<String?>(null) }
     var ubicacion by remember { mutableStateOf<GeoPoint?>(null) }
     var clubSeleccionado by remember { mutableStateOf<ClubGimnasio?>(null) }
     var avisoUbicacion by remember { mutableStateOf<String?>(null) }
@@ -99,7 +100,7 @@ fun SeccionMapaGimnasios(
     }
 
     val visibles = CatalogoClubesGimnasio.ordenar(
-        CatalogoClubesGimnasio.filtrar(cadena = cadenaFiltro),
+        CatalogoClubesGimnasio.filtrar(cadena = cadenaFiltro, ambito = ambitoFiltro),
         ubicacion?.latitude, ubicacion?.longitude
     )
 
@@ -110,8 +111,9 @@ fun SeccionMapaGimnasios(
             fontWeight = FontWeight.SemiBold
         )
         Text(
-            "Clubes de cadena verificados en Elche, provincia de Alicante y Valencia. " +
-                "Toca un pin y ponlo como tu gimnasio: se aplica su preset de máquinas y material.",
+            "${CatalogoClubesGimnasio.clubes.size} clubes de cadena verificados en Elche, " +
+                "provincia de Alicante, Valencia y Castellón. Toca un pin y ponlo como tu " +
+                "gimnasio: se aplica su preset de máquinas y material.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -132,6 +134,29 @@ fun SeccionMapaGimnasios(
                 )
             }
         }
+        Spacer(Modifier.height(4.dp))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            item {
+                FilterChip(
+                    selected = ambitoFiltro == null,
+                    onClick = { ambitoFiltro = null },
+                    label = { Text("Toda la Comunidad") }
+                )
+            }
+            items(CatalogoClubesGimnasio.ambitos()) { ambito ->
+                FilterChip(
+                    selected = ambitoFiltro == ambito,
+                    onClick = { ambitoFiltro = if (ambitoFiltro == ambito) null else ambito },
+                    label = { Text(ambito) }
+                )
+            }
+        }
+        Text(
+            "Mostrando ${visibles.size} de ${CatalogoClubesGimnasio.clubes.size} clubes",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp)
+        )
         Spacer(Modifier.height(8.dp))
 
         val mapa = remember {

@@ -303,8 +303,18 @@ y crece en las Fases 3-4 (entrenador conversacional, premium).
   exacta. Filtro por cadena, «Cerca de mí» con ubicación aproximada
   opcional (nunca obligatoria) y orden por distancia; tocar un club lo pone
   como tu gimnasio aplicando el preset de su cadena y conservando el
-  material suelto marcado. Pendiente ampliar cobertura a toda la Comunidad
-  Valenciana y España con entradas verificadas; la estructura ya lo permite.
+  material suelto marcado. Ampliado el 2026-12-17 a las tres provincias de
+  la Comunidad Valenciana: 25 clubes verificados (7 en Elche, 6 en provincia
+  de Alicante, 12 en Valencia y Castellón de la Plana —Fitness Park Aqua,
+  Camí de Montcada y El Cid, VivaGym Tres Forques y Clariano, Synergym
+  Castellón Av. Valencia/Parque Ribalta/Universidad, VivaGym Castellón
+  Estaciones y Basic-Fit Castellón Tàrrega Monteblanco y Avinguda de
+  Barcelona—, cada uno con dirección, horario, coordenada exacta y ficha
+  oficial comprobados ese día; sin coordenada verificada, un club no entra).
+  El mapa filtra por cadena y por ámbito (Elche / Provincia de Alicante /
+  Comunidad Valenciana) y enseña cuántos clubes se están mostrando.
+  Pendiente ampliar a España entera con entradas verificadas, ciudad a
+  ciudad; la estructura ya lo permite.
   Calidad completa premium, pedido por Manu el 2026-12-16: fotos de
   evolución a máxima resolución con FileProvider + TakePicture, sin
   resolución reducida.)

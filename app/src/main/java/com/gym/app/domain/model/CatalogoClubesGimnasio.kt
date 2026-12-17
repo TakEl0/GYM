@@ -3,11 +3,12 @@
  * @brief Clubes de cadenas con ubicación verificada para el mapa de gimnasios.
  *
  * Solo entran clubes cuya dirección, horario y coordenadas constan en fuentes
- * públicas consultadas el 2026-12-16 (webs oficiales de cada cadena y fichas
- * públicas de los clubes). No se inventan clubes ni coordenadas: donde no se
+ * públicas consultadas el 2026-12-16 y el 2026-12-17 (webs oficiales de cada
+ * cadena y fichas públicas de los clubes con coordenada exacta). No se inventan clubes ni coordenadas: donde no se
  * pudo verificar la coordenada exacta, el club no aparece todavía en el mapa.
- * Cobertura de esta primera versión: Elche, Alicante y San Vicente del
- * Raspeig (provincia de Alicante) y Valencia. La estructura ([ClubGimnasio]
+ * Cobertura: Elche, Alicante y San Vicente del Raspeig (provincia de
+ * Alicante), Valencia y Castellón de la Plana: las tres provincias de la
+ * Comunidad Valenciana, con 25 clubes verificados. La estructura ([ClubGimnasio]
  * con ámbito y preset) está preparada para ampliar a toda la Comunidad
  * Valenciana y a España añadiendo entradas verificadas.
  *
@@ -155,11 +156,100 @@ object CatalogoClubesGimnasio {
             "Xirivella (Valencia)", AMBITO_COMUNIDAD, "C.C. Gran Turia de Valencia, Xirivella",
             "L-V 6:00-23:00 · S 8:00-20:00 · D 8:00-15:00", 39.465554, -0.413051,
             "dreamfit", "https://www.dreamfit.es/centros/valencia"
+        ),
+        // Verificados el 2026-12-17 en fichas públicas con coordenada exacta.
+        ClubGimnasio(
+            "fitness-park-valencia-aqua", "Fitness Park", "Fitness Park Valencia - Aqua",
+            "Valencia", AMBITO_COMUNIDAD, "Carrer de Menorca, 19, 46023 Valencia",
+            "Todos los días 6:00-1:00", 39.456699, -0.345922,
+            "fitness-park", "https://www.fitnesspark.es/club/valencia-aqua/"
+        ),
+        ClubGimnasio(
+            "fitness-park-valencia-cami-montcada", "Fitness Park",
+            "Fitness Park Valencia - Camí de Montcada",
+            "Valencia", AMBITO_COMUNIDAD, "Camí de Montcada, 85, 46019 Valencia",
+            "Todos los días 6:00-1:00", 39.493593, -0.380502,
+            "fitness-park", "https://www.fitnesspark.es/club/valencia-cami-de-montcada"
+        ),
+        ClubGimnasio(
+            "fitness-park-valencia-cid", "Fitness Park", "Fitness Park Valencia - El Cid",
+            "Valencia", AMBITO_COMUNIDAD, "Av. del Cid, 75-77, 46014 Valencia",
+            "Todos los días 6:00-1:00", 39.469267, -0.411893,
+            "fitness-park", "https://www.fitnesspark.es/club/valencia-cid/"
+        ),
+        ClubGimnasio(
+            "vivagym-valencia-tres-forques", "VivaGym", "VivaGym Valencia Tres Forques",
+            "Valencia", AMBITO_COMUNIDAD, "C. de les Tres Forques, 36, Valencia",
+            "L-V 6:00-23:00 · S-D 8:00-21:00", 39.464253, -0.391985,
+            "vivagym", "https://www.vivagym.com/es-es/gimnasios/valencia/capital/tres-forques/"
+        ),
+        ClubGimnasio(
+            "vivagym-valencia-clariano", "VivaGym", "VivaGym Valencia Clariano",
+            "Valencia", AMBITO_COMUNIDAD, "C. del Clariano, 36, Valencia",
+            "L-V 6:00-23:00 · S-D 8:00-21:00", 39.47783, -0.351111,
+            "vivagym", "https://www.vivagym.com/es-es/gimnasios/valencia/capital/clariano/"
+        ),
+        ClubGimnasio(
+            "synergym-castellon-avenida-valencia", "Synergym",
+            "Synergym Castellón Av. Valencia",
+            "Castellón de la Plana", AMBITO_COMUNIDAD,
+            "Av. de València, 108, 12006 Castellón de la Plana",
+            "L-V 6:00-23:00 · S 9:00-18:00 · D 9:00-14:00", 39.974923, -0.049928,
+            "synergym", "https://synergym.es/castellon-avenida-valencia/"
+        ),
+        ClubGimnasio(
+            "synergym-castellon-parque-ribalta", "Synergym",
+            "Synergym Castellón Parque Ribalta",
+            "Castellón de la Plana", AMBITO_COMUNIDAD,
+            "Passeig de Ribalta, 18, 12004 Castellón de la Plana",
+            "L-V 6:00-23:00 · S 9:00-18:00 · D 9:00-14:00", 39.988852, -0.044322,
+            "synergym", "https://synergym.es/castellon-parc-ribalta/"
+        ),
+        ClubGimnasio(
+            "synergym-castellon-universidad", "Synergym",
+            "Synergym Castellón Universidad",
+            "Castellón de la Plana", AMBITO_COMUNIDAD,
+            "Carrer de Botànic Cavanilles, 16, 12006 Castellón de la Plana",
+            "L-V 6:00-23:00 · S 9:00-18:00 · D 9:00-14:00", 39.992904, -0.060831,
+            "synergym", "https://synergym.es/castellon-universidad/"
+        ),
+        ClubGimnasio(
+            "vivagym-castellon-estaciones", "VivaGym", "VivaGym Castellón Estaciones",
+            "Castellón de la Plana", AMBITO_COMUNIDAD,
+            "Carrer de la Vall d'Uixó, 28, Castellón de la Plana",
+            "L-V 6:00-23:00 · S-D 8:30-14:00 y 17:00-20:30", 39.992336, -0.04791,
+            "vivagym",
+            "https://www.vivagym.com/es-es/gimnasios/castellon/capital/castellon-estaciones/"
+        ),
+        ClubGimnasio(
+            "basic-fit-castellon-tarrega-monteblanco", "Basic-Fit",
+            "Basic-Fit Castellón Gran Vía Tàrrega Monteblanco",
+            "Castellón de la Plana", AMBITO_COMUNIDAD,
+            "Gran Vía de Tàrrega Monteblanco, 71-73, Castellón de la Plana",
+            "Consulta el horario en la ficha del club", 39.977419, -0.054589,
+            "basic-fit",
+            "https://www.basic-fit.com/en-es/clubs/basic-fit-castellon-de-la-plana-gran-via-tarrega-monteblanco-d8aa83d31265450fb4e78c5b001ab740.html"
+        ),
+        ClubGimnasio(
+            "basic-fit-castellon-avinguda-barcelona", "Basic-Fit",
+            "Basic-Fit Castellón Avinguda de Barcelona",
+            "Castellón de la Plana", AMBITO_COMUNIDAD,
+            "Avinguda de Barcelona, 37, Castellón de la Plana",
+            "L-V 7:00-22:30 · S-D 8:00-21:00", 39.992915, -0.04299,
+            "basic-fit",
+            "https://www.basic-fit.com/en-es/clubs/basic-fit-castello-de-la-plana-avinguda-de-barcelona-322c8219482a4c0c913c0ec9c9363f76.html"
         )
     )
 
     /** Cadenas presentes en el catálogo, en orden de aparición. */
     fun cadenas(): List<String> = clubes.map { it.cadena }.distinct()
+
+    /** Ámbitos presentes, de más cercano a Manu a más amplio. */
+    fun ambitos(): List<String> =
+        clubes.map { it.ambito }.distinct().sortedBy { ordenAmbito(it) }
+
+    /** Ciudades con clubes verificados, en orden alfabético. */
+    fun ciudades(): List<String> = clubes.map { it.ciudad }.distinct().sorted()
 
     /** Preset de equipamiento que aplica un club, si existe en el catálogo de presets. */
     fun presetDe(club: ClubGimnasio): PresetCadena? =
@@ -172,11 +262,13 @@ object CatalogoClubesGimnasio {
      */
     fun filtrar(
         cadena: String? = null,
+        ambito: String? = null,
         latitudUsuario: Double? = null,
         longitudUsuario: Double? = null,
         distanciaMaximaKm: Double? = null
     ): List<ClubGimnasio> = clubes.filter { club ->
         (cadena == null || club.cadena == cadena) &&
+            (ambito == null || club.ambito == ambito) &&
             (distanciaMaximaKm == null || latitudUsuario == null || longitudUsuario == null ||
                 distanciaKm(latitudUsuario, longitudUsuario, club.latitud, club.longitud) <= distanciaMaximaKm)
     }

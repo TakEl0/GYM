@@ -79,4 +79,41 @@ class CatalogoClubesGimnasioTest {
         assertEquals(CatalogoClubesGimnasio.AMBITO_ELCHE, sinUbicacion.first().ambito)
         assertEquals(CatalogoClubesGimnasio.AMBITO_COMUNIDAD, sinUbicacion.last().ambito)
     }
+
+    @Test
+    fun `cobertura de las tres provincias con 25 clubes verificados`() {
+        assertEquals(25, CatalogoClubesGimnasio.clubes.size)
+        val ciudades = CatalogoClubesGimnasio.ciudades()
+        assertTrue(ciudades.containsAll(listOf("Elche", "Alicante", "Valencia", "Castellón de la Plana")))
+        assertEquals(
+            listOf(
+                CatalogoClubesGimnasio.AMBITO_ELCHE,
+                CatalogoClubesGimnasio.AMBITO_PROVINCIA,
+                CatalogoClubesGimnasio.AMBITO_COMUNIDAD
+            ),
+            CatalogoClubesGimnasio.ambitos()
+        )
+        // Ningún club sin ficha oficial de su cadena.
+        CatalogoClubesGimnasio.clubes.forEach { club ->
+            assertTrue(club.nombre, club.fuenteUrl.startsWith("https://"))
+        }
+    }
+
+    @Test
+    fun `filtro por ambito y combinado con cadena`() {
+        val comunidad = CatalogoClubesGimnasio.filtrar(
+            ambito = CatalogoClubesGimnasio.AMBITO_COMUNIDAD
+        )
+        assertEquals(12, comunidad.size)
+        assertTrue(comunidad.all { it.ambito == CatalogoClubesGimnasio.AMBITO_COMUNIDAD })
+        val synergymCastellon = CatalogoClubesGimnasio.filtrar(
+            cadena = "Synergym", ambito = CatalogoClubesGimnasio.AMBITO_COMUNIDAD
+        )
+        assertEquals(3, synergymCastellon.size)
+        assertTrue(synergymCastellon.all { it.ciudad == "Castellón de la Plana" })
+        assertEquals(
+            7,
+            CatalogoClubesGimnasio.filtrar(ambito = CatalogoClubesGimnasio.AMBITO_ELCHE).size
+        )
+    }
 }
