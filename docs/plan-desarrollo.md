@@ -551,3 +551,44 @@ fuente va en base64 en `app/src/main/icono/` porque la subida a
 GitHub de Muse no admite binarios, y una tarea de Gradle la
 decodifica a recurso generado al compilar. El nombre sigue siendo
 MMG Performance.
+
+### Rediseño premium como la maqueta (2026-12-17 por la noche)
+
+Manu instaló el APK, comparó la app real con la maqueta ilustrativa que
+se le había enseñado y pidió verla así de verdad. Rediseño aplicado sin
+tocar datos ni funcionalidad, con la paleta de Manu en claro y oscuro
+(oscuro azul mar casi negro `#06121E`, tarjetas `#0B1E30` con borde fino
+`#1D3A52`, chocolate y verde militar de acento):
+
+- Sistema visual compartido `DisenoPremiumGYM.kt`: cabecera de marca
+  MMG PERFORMANCE, tarjetas premium, anillos y barras de progreso,
+  chips y títulos de sección.
+- Inicio: marca, saludo grande, hero con degradado marino-chocolate,
+  métricas con icono en caja y barra semanal, accesos destacados
+  chocolate/verde y herramientas con icono en caja.
+- Entrenamiento en vivo: cabecera «Entrenamiento en vivo» con chip
+  EN CURSO y cronómetro, héroe del ejercicio con grupo muscular y
+  acceso a la guía (sin foto real de la máquina no se inventa ninguna:
+  degradado de la paleta con la máquina real escrita), tabla de series
+  serie/peso/reps/RPE con marca verde, botón «Máquina ocupada» marrón
+  chocolate y descanso grande con anillo, pausa circular y ±15 s.
+- Nutrición: marca y título grande, agua con anillo de porcentaje,
+  cifra con miles (1.750 de 2.500 ml), restantes y botones +250/+500;
+  tomas con icono por comida, kcal y proteína, y adherencia de colores
+  (Cumple verde militar, Libre chocolate, No cumple rojo); macros con
+  cifras grandes de kcal/proteína/grasa y barras redondeadas.
+- Evolución: marca y título, comparador con etiquetas ANTES/DESPUÉS y
+  fecha y peso sobre la foto, gráfica de peso corporal entre controles
+  con su cambio, tarjetas de medidas actuales (cintura, pecho, brazo)
+  con cambio frente al control anterior y tarjeta chocolate de mejor
+  marca (1RM estimado). Solo datos reales: sin controles o sin series
+  no se muestra nada inventado.
+- La pantalla de acceso ya llevaba el escudo chocolate y dorado y la
+  marca MMG Performance desde el commit `bc133b3`.
+
+Verificación: commit `4c898ad`, CI
+https://github.com/TakEl0/GYM/actions/runs/50149484365 con tests
+unitarios, compilación del APK y artefacto `GYM-debug-apk` (51,8 MB)
+en verde; el paso de emulador sigue rojo por timeout sin KVM, como
+antes. Esto es compilación y tests, no prueba en móvil real: lo que
+Manu vea al instalar este APK manda sobre la maqueta.
