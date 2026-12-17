@@ -474,6 +474,17 @@ Manu puede pegar, la app de Muse no tiene permiso de workflows):
           sudo udevadm trigger --name-match=kvm
 ```
 
+Verificación del 2026-12-17 por la noche (commit `380f3b6`, mapa de la
+Comunidad Valenciana, run 50107658229): la ejecución cerró en rojo solo
+por el paso «Tests instrumentados en emulador» (17:02–17:13 UTC,
+timeout de arranque sin KVM). Los pasos anteriores quedaron en verde y
+demostrados en la API de GitHub: «Tests unitarios» success,
+«Compilar APK debug» success y «Subir APK» success, con artefacto
+`GYM-debug-apk` publicado (54,2 MB). Es decir: el bloque del mapa
+compila, pasa los unitarios y genera APK; lo único sin ejecutar sigue
+siendo el emulador hasta que Manu pegue el paso KVM de arriba. No hay
+corrección de código pendiente por este rojo.
+
 ### Paso que Manu tiene que añadir a mano (una sola vez, 2 minutos)
 
 1. Abre https://github.com/TakEl0/GYM/edit/muse/ci-android/.github/workflows/android.yml
