@@ -99,7 +99,7 @@ Cada módulo se prueba en el gimnasio real antes de pasar al siguiente.
   ComponentesNutricionGYM, ComponentesTomasNutricionGYM y
   ComponentesResumenNutricionGYM; y PantallaEntrenamientoEnVivoGYM en
   ~348 con ComponentesEntrenamientoEnVivoGYM. Quedan por trocear, entre
-  otras, Rutinas, Dashboard y Gimnasio. La actualización de stack se
+  otras, Rutinas, Dashboard y Gimnasio. Verificado el 2026-12-17: tests unitarios, compilación de APK y artefacto GYM-debug-apk (51,7 MB) en verde en la CI del commit b3252b8; rojo solo en el paso de emulador por timeout sin KVM. La actualización de stack se
   deja para después de la prueba del lunes 21: cambiar SDK/librerías
   a tres días de probarla en el gimnasio es el riesgo que no toca.)
 
