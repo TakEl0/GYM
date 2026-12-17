@@ -28,6 +28,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DinnerDining
+import androidx.compose.material.icons.filled.FreeBreakfast
+import androidx.compose.material.icons.filled.LunchDining
+import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.RestaurantMenu
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -87,7 +94,7 @@ internal fun TarjetaToma(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(RadioTarjetaPremium),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -95,6 +102,23 @@ internal fun TarjetaToma(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .background(
+                            MaterialTheme.colorScheme.secondaryContainer,
+                            RoundedCornerShape(14.dp)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = iconoToma(toma.tipoIngesta),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.size(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = tipoIngestaLegible(toma.tipoIngesta),
@@ -103,8 +127,13 @@ internal fun TarjetaToma(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = toma.horaSugerida?.let { "Hora sugerida: $it" }
-                            ?: "${redondear1(toma.kcal)} kcal",
+                        text = buildString {
+                            toma.horaSugerida?.let { append("$it · ") }
+                            append("${redondear1(toma.kcal)} kcal")
+                            if (toma.proteinasG > 0) {
+                                append(" · ${redondear1(toma.proteinasG)} g P")
+                            }
+                        },
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -161,21 +190,40 @@ internal fun TarjetaTomaFija(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(RadioTarjetaPremium),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .background(
+                            MaterialTheme.colorScheme.secondaryContainer,
+                            RoundedCornerShape(14.dp)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = iconoToma(tipoIngesta),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.size(12.dp))
+                Text(
                 text = if (tipoIngesta == Toma.TIPO_MEDIA_MAÑANA) {
                     "Almuerzo"
                 } else {
                     tipoIngestaLegible(tipoIngesta)
                 },
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.SemiBold
-            )
-            Spacer(modifier = Modifier.height(8.dp))
+                fontWeight = FontWeight.Bold
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = "¿Cómo ha ido?",
                 style = MaterialTheme.typography.labelMedium,
@@ -207,18 +255,30 @@ internal fun FilaBotonesAdherencia(
         BotonAdherencia(
             etiqueta = "Cumple",
             seleccionado = adherencia == EstadoAdherencia.CUMPLE,
+            colorSeleccionado = MaterialTheme.colorScheme.tertiaryContainer,
+            colorTextoSeleccionado = MaterialTheme.colorScheme.onTertiaryContainer,
+            colorBorde = MaterialTheme.colorScheme.tertiary,
+            icono = Icons.Filled.Check,
             modifier = Modifier.weight(1f),
             onClick = { onMarcarAdherencia(EstadoAdherencia.CUMPLE) }
         )
         BotonAdherencia(
             etiqueta = "Libre",
             seleccionado = adherencia == EstadoAdherencia.LIBRE,
+            colorSeleccionado = MaterialTheme.colorScheme.secondaryContainer,
+            colorTextoSeleccionado = MaterialTheme.colorScheme.onSecondaryContainer,
+            colorBorde = MaterialTheme.colorScheme.secondary,
+            icono = null,
             modifier = Modifier.weight(1f),
             onClick = { onMarcarAdherencia(EstadoAdherencia.LIBRE) }
         )
         BotonAdherencia(
             etiqueta = "No cumple",
             seleccionado = adherencia == EstadoAdherencia.NO_CUMPLE,
+            colorSeleccionado = MaterialTheme.colorScheme.errorContainer,
+            colorTextoSeleccionado = MaterialTheme.colorScheme.onErrorContainer,
+            colorBorde = MaterialTheme.colorScheme.error,
+            icono = Icons.Filled.Close,
             modifier = Modifier.weight(1f),
             onClick = { onMarcarAdherencia(EstadoAdherencia.NO_CUMPLE) }
         )
@@ -226,9 +286,14 @@ internal fun FilaBotonesAdherencia(
 }
 
 /**
- * @brief Botón de un estado de adherencia: relleno si está marcado, con borde si no.
+ * @brief Botón de un estado de adherencia con su color: verde militar para
+ * Cumple, chocolate para Libre y rojo para No cumple, como en la maqueta.
  * @param etiqueta Texto visible (Cumple, Libre o No cumple).
  * @param seleccionado Si este estado es el marcado para la toma.
+ * @param colorSeleccionado Fondo cuando está marcado.
+ * @param colorTextoSeleccionado Texto cuando está marcado.
+ * @param colorBorde Borde y texto cuando no está marcado.
+ * @param icono Icono opcional junto al texto.
  * @param modifier Modificador de layout (peso dentro de la fila).
  * @param onClick Acción al pulsarlo.
  */
@@ -236,19 +301,73 @@ internal fun FilaBotonesAdherencia(
 internal fun BotonAdherencia(
     etiqueta: String,
     seleccionado: Boolean,
+    colorSeleccionado: Color,
+    colorTextoSeleccionado: Color,
+    colorBorde: Color,
+    icono: androidx.compose.ui.graphics.vector.ImageVector?,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     if (seleccionado) {
-        Button(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(12.dp)) {
-            Text(text = etiqueta, maxLines = 1)
+        Button(
+            onClick = onClick,
+            modifier = modifier,
+            shape = RoundedCornerShape(12.dp),
+            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                containerColor = colorSeleccionado,
+                contentColor = colorTextoSeleccionado
+            ),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                horizontal = 6.dp, vertical = 8.dp
+            )
+        ) {
+            if (icono != null) {
+                Icon(
+                    imageVector = icono,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.size(4.dp))
+            }
+            Text(text = etiqueta, maxLines = 1, fontWeight = FontWeight.Bold)
         }
     } else {
-        OutlinedButton(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(12.dp)) {
-            Text(text = etiqueta, maxLines = 1)
+        OutlinedButton(
+            onClick = onClick,
+            modifier = modifier,
+            shape = RoundedCornerShape(12.dp),
+            border = androidx.compose.foundation.BorderStroke(
+                1.dp, colorBorde.copy(alpha = 0.7f)
+            ),
+            colors = androidx.compose.material3.ButtonDefaults
+                .outlinedButtonColors(contentColor = colorBorde),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                horizontal = 6.dp, vertical = 8.dp
+            )
+        ) {
+            if (icono != null) {
+                Icon(
+                    imageVector = icono,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.size(4.dp))
+            }
+            Text(text = etiqueta, maxLines = 1, fontWeight = FontWeight.SemiBold)
         }
     }
 }
+
+/** Icono representativo de cada toma, como las miniaturas de la maqueta. */
+internal fun iconoToma(tipoIngesta: String): androidx.compose.ui.graphics.vector.ImageVector =
+    when (tipoIngesta) {
+        Toma.TIPO_DESAYUNO -> Icons.Filled.FreeBreakfast
+        Toma.TIPO_MEDIA_MAÑANA -> Icons.Filled.Restaurant
+        Toma.TIPO_COMIDA -> Icons.Filled.LunchDining
+        Toma.TIPO_MERIENDA -> Icons.Filled.RestaurantMenu
+        Toma.TIPO_CENA -> Icons.Filled.Bedtime
+        else -> Icons.Filled.DinnerDining
+    }
 
 /**
  * @brief Fila con un ingrediente de la toma (nombre, gramaje y pesaje).
@@ -297,7 +416,7 @@ internal fun FilaIngrediente(ingrediente: IngredienteToma) {
 internal fun SeccionProgresoMacros(resumen: ResumenNutricional) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(RadioTarjetaPremium),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -307,7 +426,31 @@ internal fun SeccionProgresoMacros(resumen: ResumenNutricional) {
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.SemiBold
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                DatoMacroGrande(
+                    etiqueta = "Kcal",
+                    valor = redondear1(resumen.kcalConsumidas).toString(),
+                    objetivo = "/ ${redondear1(resumen.kcalObjetivo)}",
+                    modifier = Modifier.weight(1f)
+                )
+                DatoMacroGrande(
+                    etiqueta = "Proteína",
+                    valor = "${redondear1(resumen.proteinasConsumidasG)} g",
+                    objetivo = "/ ${redondear1(resumen.proteinasObjetivoG)} g",
+                    modifier = Modifier.weight(1f)
+                )
+                DatoMacroGrande(
+                    etiqueta = "Grasa",
+                    valor = "${redondear1(resumen.grasasConsumidasG)} g",
+                    objetivo = "/ ${redondear1(resumen.grasasObjetivoG)} g",
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Spacer(modifier = Modifier.height(16.dp))
             BarraMacro(
                 etiqueta = "Energía",
                 consumido = resumen.kcalConsumidas,
@@ -375,14 +518,10 @@ internal fun BarraMacro(
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
-        Spacer(modifier = Modifier.height(4.dp))
-        LinearProgressIndicator(
-            progress = progreso(consumido = consumido, objetivo = objetivo),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(8.dp),
-            color = colorBarra,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant
+        Spacer(modifier = Modifier.height(6.dp))
+        BarraProgresoPremium(
+            progreso = progreso(consumido = consumido, objetivo = objetivo),
+            color = colorBarra
         )
     }
 }
@@ -437,7 +576,7 @@ internal fun BotonRebalanceo(rebalanceando: Boolean, onClick: () -> Unit) {
 internal fun ResultadosRebalanceo(ajustes: List<AjusteToma>, onCerrar: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(RadioTarjetaPremium),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -562,4 +701,48 @@ internal fun formatearFechaNutricion(fecha: LocalDate): String {
     val formateador = DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", Locale("es", "ES"))
     val texto = fecha.format(formateador)
     return texto.replaceFirstChar { if (it.isLowerCase()) it.uppercase() else it.toString() }
+}
+
+/**
+ * @brief Cifra grande de macro (kcal, proteína, grasa) como en la maqueta.
+ * @param etiqueta Nombre del macro.
+ * @param valor Cantidad consumida formateada.
+ * @param objetivo Objetivo formateado con su barra inicial.
+ * @param modifier Modificador de layout.
+ */
+@Composable
+internal fun DatoMacroGrande(
+    etiqueta: String,
+    valor: String,
+    objetivo: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .background(
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                RoundedCornerShape(14.dp)
+            )
+            .padding(12.dp)
+    ) {
+        Text(
+            text = etiqueta,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = valor,
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Black,
+            maxLines = 1
+        )
+        Text(
+            text = objetivo,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
+    }
 }

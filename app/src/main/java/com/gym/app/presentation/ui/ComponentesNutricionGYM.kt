@@ -85,7 +85,7 @@ internal fun RevisionDietaImportada(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(RadioTarjetaPremium),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -182,22 +182,12 @@ internal fun formatearGramos(gramos: Double): String =
 @Composable
 internal fun CabeceraNutricion() {
     Column {
-        Text(
-            text = "Nutrición",
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            fontWeight = FontWeight.SemiBold
-        )
-        Text(
-            text = "Tu plan y progreso de hoy",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = formatearFechaNutricion(LocalDate.now()),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.secondary
+        CabeceraMarcaMMG()
+        Spacer(modifier = Modifier.height(16.dp))
+        TituloPantallaPremium(
+            titulo = "Nutrición",
+            subtitulo = "Hoy, " + formatearFechaNutricion(LocalDate.now()) +
+                " · tu plan y progreso"
         )
     }
 }
@@ -210,7 +200,7 @@ internal fun CabeceraNutricion() {
 internal fun EstadoVacioPlan(onImportarDieta: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(RadioTarjetaPremium),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(
@@ -272,7 +262,7 @@ internal fun EstadoVacioPlan(onImportarDieta: () -> Unit) {
 internal fun CabeceraObjetivosDia(plan: PlanComida, resumen: ResumenNutricional?) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(RadioTarjetaPremium),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
@@ -332,7 +322,7 @@ internal fun DatoObjetivo(
 ) {
     Column(
         modifier = modificador
-            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
             .padding(12.dp)
     ) {
         Text(

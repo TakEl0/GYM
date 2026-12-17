@@ -51,43 +51,25 @@ import java.util.Locale
  */
 @Composable
 internal fun CabeceraBienvenida(nombreUsuario: String?) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column {
-            Text(
-                text = if (nombreUsuario.isNullOrBlank()) {
-                    "¡Hola!"
-                } else {
-                    "¡Hola! $nombreUsuario"
-                },
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = formatearFechaActual(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        if (!nombreUsuario.isNullOrBlank()) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(MaterialTheme.colorScheme.primary, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = nombreUsuario.take(1).uppercase(),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
+    Column {
+        CabeceraMarcaMMG(inicialAvatar = nombreUsuario)
+        Spacer(modifier = Modifier.height(18.dp))
+        Text(
+            text = if (nombreUsuario.isNullOrBlank()) {
+                "¡Hola!"
+            } else {
+                "¡Hola! $nombreUsuario"
+            },
+            style = MaterialTheme.typography.headlineLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            fontWeight = FontWeight.Black
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = formatearFechaActual(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -101,17 +83,23 @@ internal fun CabeceraBienvenida(nombreUsuario: String?) {
 internal fun TarjetaResumenDiario() {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+        shape = RoundedCornerShape(RadioTarjetaPremium),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+        )
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
                     Brush.linearGradient(
-                        colors = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
+                        colors = listOf(
+                            MaterialTheme.colorScheme.primaryContainer,
+                            MaterialTheme.colorScheme.secondaryContainer
+                        )
                     ),
-                    RoundedCornerShape(20.dp)
+                    RoundedCornerShape(RadioTarjetaPremium)
                 )
                 .padding(20.dp)
         ) {
@@ -124,32 +112,32 @@ internal fun TarjetaResumenDiario() {
                     Text(
                         text = "Resumen de hoy",
                         style = MaterialTheme.typography.labelMedium,
-                        color = Color.White.copy(alpha = 0.85f)
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "Sin datos de nutrición todavía",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color.White,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "Registra tus comidas o importa tu dieta",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.9f)
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
                     )
                 }
                 Box(
                     modifier = Modifier
                         .size(52.dp)
-                        .background(Color.White.copy(alpha = 0.14f), CircleShape),
+                        .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.14f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Restaurant,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -185,7 +173,12 @@ internal fun FilaMetricasSemana(
             icono = Icons.Filled.TrendingUp,
             titulo = "Esta semana",
             valor = "$sesionesCompletadas/$totalSesiones",
-            colorIcono = MaterialTheme.colorScheme.secondary,
+            colorIcono = MaterialTheme.colorScheme.tertiary,
+            progreso = if (totalSesiones > 0) {
+                sesionesCompletadas.toFloat() / totalSesiones
+            } else {
+                0f
+            },
             modifier = Modifier.weight(1f)
         )
     }
@@ -205,21 +198,28 @@ private fun TarjetaMetrica(
     titulo: String,
     valor: String,
     colorIcono: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    progreso: Float? = null
 ) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Icon(
-                imageVector = icono,
-                contentDescription = titulo,
-                tint = colorIcono,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.height(8.dp))
+    TarjetaPremium(modifier = modifier) {
+        Column {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(
+                        MaterialTheme.colorScheme.surfaceVariant,
+                        RoundedCornerShape(12.dp)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icono,
+                    contentDescription = titulo,
+                    tint = colorIcono,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = titulo,
                 style = MaterialTheme.typography.labelMedium,
@@ -228,10 +228,18 @@ private fun TarjetaMetrica(
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = valor,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
             )
+            if (progreso != null) {
+                Spacer(modifier = Modifier.height(10.dp))
+                BarraProgresoPremium(
+                    progreso = progreso,
+                    color = MaterialTheme.colorScheme.tertiary
+                )
+            }
         }
     }
 }

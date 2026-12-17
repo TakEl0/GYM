@@ -159,12 +159,7 @@ fun PantallaNutricionGYM(
                     Spacer(modifier = Modifier.height(16.dp))
                     // Sin dieta importada también se puede marcar cómo ha ido
                     // cada toma fija del día; se guarda igual que con plan.
-                    Text(
-                        text = "Tomas del día",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    TituloSeccionPremium(texto = "Tomas del día")
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "Marca cómo ha ido cada comida, aunque no tengas dieta importada.",
@@ -192,12 +187,7 @@ fun PantallaNutricionGYM(
                     Spacer(modifier = Modifier.height(16.dp))
                 }
 
-                Text(
-                    text = "Tomas del día",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontWeight = FontWeight.SemiBold
-                )
+                TituloSeccionPremium(texto = "Tomas del día")
                 Spacer(modifier = Modifier.height(8.dp))
                 // Las tomas se ordenan según su orden ordinal del plan (1 = desayuno ...).
                 plan.tomas.sortedBy { it.orden }.forEach { toma ->

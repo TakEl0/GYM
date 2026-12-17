@@ -152,24 +152,15 @@ fun PantallaEvolucionGYM(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            text = "Evolución",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = "Fotos de control y tests de rendimiento. Las fotos se " +
-                "guardan solo en tu móvil: nunca se suben sin cuenta y " +
-                "sin tu consentimiento. La app muestra cambios, no " +
-                "dictamina salud.",
-            style = MaterialTheme.typography.bodyMedium
+        CabeceraMarcaMMG()
+        TituloPantallaPremium(
+            titulo = "Evolución",
+            subtitulo = "Fotos de control y tests de rendimiento. Las " +
+                "fotos se guardan solo en tu móvil: nunca se suben sin " +
+                "cuenta y sin tu consentimiento."
         )
 
-        Text(
-            text = "Nuevo control de hoy",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
+        TituloSeccionPremium(texto = "Nuevo control de hoy")
         Text(
             text = "Misma postura y misma luz en cada control: frente, " +
                 "perfil y espalda. Registra también tu peso y medidas " +
@@ -209,11 +200,12 @@ fun PantallaEvolucionGYM(
             alAnalizarEstructural = viewModel::analizarComparacionEstructural
         )
 
-        Text(
-            text = "Controles",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
+        ResumenEvolucionPremium(
+            controles = estado.controles,
+            rendimiento = estado.rendimiento
         )
+
+        TituloSeccionPremium(texto = "Controles")
         if (estado.controles.isEmpty()) {
             Text(
                 text = "Todavía no hay fotos de control. Haz la primera " +
@@ -229,11 +221,7 @@ fun PantallaEvolucionGYM(
             }
         }
 
-        Text(
-            text = "Tests de rendimiento",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
+        TituloSeccionPremium(texto = "Tests de rendimiento")
         Text(
             text = "Desde tus series efectivas registradas: 1RM real si " +
                 "has hecho una serie de 1 repetición, 1RM estimado y " +
@@ -253,11 +241,7 @@ fun PantallaEvolucionGYM(
         }
 
         if (estado.rendimientoPorGrupo.isNotEmpty()) {
-            Text(
-                text = "Rendimiento por grupo muscular",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
+            TituloSeccionPremium(texto = "Rendimiento por grupo muscular")
             Text(
                 text = "Volumen efectivo (kg × repeticiones) y mejor 1RM " +
                     "estimado por grupo principal, con la evolución del " +

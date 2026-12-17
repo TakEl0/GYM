@@ -15,6 +15,8 @@ import android.media.ToneGenerator
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,6 +40,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -64,6 +73,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -105,6 +116,8 @@ internal fun CabeceraSesionEnVivo(
     onFinalizar: () -> Unit
 ) {
     Column {
+        CabeceraMarcaMMG()
+        Spacer(modifier = Modifier.height(14.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = alVolver) {
                 Icon(
@@ -113,48 +126,63 @@ internal fun CabeceraSesionEnVivo(
                     tint = MaterialTheme.colorScheme.onBackground
                 )
             }
-            Spacer(modifier = Modifier.size(4.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = nombreRutina.ifBlank { "Sesión de entrenamiento" },
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = formatearCronometro(segundos),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.tertiary,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace
-                )
-            }
-            Button(
-                onClick = onFinalizar,
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                shape = RoundedCornerShape(10.dp),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-            ) {
-                Text("Finalizar", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.SemiBold)
-            }
+            Text(
+                text = "Entrenamiento en vivo",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                fontWeight = FontWeight.Black,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            ChipPremium(
+                texto = "EN CURSO",
+                colorFondo = MaterialTheme.colorScheme.errorContainer,
+                colorTexto = MaterialTheme.colorScheme.onErrorContainer
+            )
         }
         Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = nombreRutina.ifBlank { "Sesión de entrenamiento" },
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            ChipPremium(
+                texto = formatearCronometro(segundos),
+                colorFondo = MaterialTheme.colorScheme.primaryContainer,
+                colorTexto = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+            Button(
+                onClick = onFinalizar,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                ),
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+            ) {
+                Text("Finalizar", fontWeight = FontWeight.Bold)
+            }
+        }
+        Spacer(modifier = Modifier.height(12.dp))
         val progreso = if (seriesTotales > 0) {
             seriesCompletadas.toFloat() / seriesTotales
         } else {
             0f
         }
-        LinearProgressIndicator(
-            progress = { progreso },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(6.dp),
-            color = MaterialTheme.colorScheme.tertiary,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant
+        BarraProgresoPremium(
+            progreso = progreso,
+            color = MaterialTheme.colorScheme.tertiary
         )
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = "Series $seriesCompletadas/$seriesTotales",
             style = MaterialTheme.typography.labelMedium,
@@ -173,7 +201,6 @@ internal fun CabeceraSesionEnVivo(
  * @param onMaquinaOcupada Acción al pulsar "Máquina ocupada": pide la
  * sustitución rápida (misma máquina de otra marca o ejercicio similar).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TarjetaEjercicioEnVivo(
     ejercicio: EjercicioConMaquina,
@@ -188,24 +215,99 @@ internal fun TarjetaEjercicioEnVivo(
     val efectivas = seriesDelEjercicio.count { !it.esCalentamiento }
     val completado = efectivas >= seriesPrescritas
 
-    Card(
+    TarjetaPremium(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        relleno = PaddingValues(0.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
+        Column {
+            // Héroe del ejercicio: sin foto real de la máquina no se inventa
+            // ninguna; degradado de la paleta, grupo muscular y guía encima.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(132.dp)
+                    .clip(
+                        RoundedCornerShape(
+                            topStart = RadioTarjetaPremium,
+                            topEnd = RadioTarjetaPremium
+                        )
+                    )
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(
+                                MaterialTheme.colorScheme.primaryContainer,
+                                MaterialTheme.colorScheme.secondaryContainer
+                            )
+                        )
+                    )
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.FitnessCenter,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        .copy(alpha = 0.18f),
+                    modifier = Modifier
+                        .size(150.dp)
+                        .align(Alignment.CenterEnd)
+                        .padding(end = 8.dp)
+                )
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ChipPremium(
+                        texto = ejercicio.ejercicio.grupoMuscularPrincipal
+                            .lowercase()
+                            .replaceFirstChar { it.uppercase() },
+                        colorFondo = MaterialTheme.colorScheme.surface
+                            .copy(alpha = 0.85f),
+                        colorTexto = MaterialTheme.colorScheme.onSurface
+                    )
+                    if (completado) {
+                        ChipPremium(
+                            texto = "Completado",
+                            colorFondo = MaterialTheme.colorScheme.tertiaryContainer,
+                            colorTexto = MaterialTheme.colorScheme.onTertiaryContainer,
+                            icono = Icons.Filled.CheckCircle
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(14.dp)
+                ) {
+                    ChipPremium(
+                        texto = "Guía",
+                        colorFondo = MaterialTheme.colorScheme.surface
+                            .copy(alpha = 0.85f),
+                        colorTexto = MaterialTheme.colorScheme.onSurface,
+                        icono = Icons.Filled.MenuBook,
+                        onClick = onVerGuia
+                    )
+                }
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                ) {
                     Text(
                         text = ejercicio.ejercicio.nombre,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        fontWeight = FontWeight.Black,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = descripcionMaquina(ejercicio.maquina),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.secondary
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                            .copy(alpha = 0.85f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     ejercicio.nombreOriginal?.let { original ->
                         Text(
@@ -215,80 +317,241 @@ internal fun TarjetaEjercicioEnVivo(
                         )
                     }
                 }
-                if (completado) {
-                    Icon(
-                        imageVector = Icons.Filled.CheckCircle,
-                        contentDescription = "Ejercicio completado",
-                        tint = MaterialTheme.colorScheme.tertiary,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
             }
 
-            if (seriesDelEjercicio.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(10.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Text(
+                        text = "Series",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "$efectivas/$seriesPrescritas series",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+
+                if (seriesDelEjercicio.isEmpty()) {
+                    Text(
+                        text = buildString {
+                            append(
+                                "Objetivo: $seriesPrescritas series × " +
+                                    "${ejercicio.bloque.repeticiones} repeticiones"
+                            )
+                            ejercicio.bloque.pesoKg?.let {
+                                append(" · ${formatearKgEnVivo(it)} kg")
+                            }
+                            append(
+                                " · descanso ${ejercicio.bloque.descansoSegundos} s"
+                            )
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    // Tabla de series como en la maqueta: serie, peso,
+                    // repeticiones, RPE y marca de hecha. Tocar edita.
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "SERIE",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.width(52.dp)
+                        )
+                        Text(
+                            "PESO",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            "REPS",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.width(52.dp)
+                        )
+                        Text(
+                            "RPE",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.width(44.dp)
+                        )
+                        Spacer(modifier = Modifier.width(28.dp))
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
                     seriesDelEjercicio.forEach { serie ->
-                        SuggestionChip(
-                            onClick = { onEditarSerie(serie) },
-                            label = {
-                                val prefijo = if (serie.esCalentamiento) {
-                                    "C${serie.numeroSerie}"
-                                } else {
-                                    "${serie.numeroSerie}"
-                                }
-                                val rpe = serie.rpe?.let { " · RPE ${formatearKgEnVivo(it)}" } ?: ""
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(
+                                    if (serie.esCalentamiento) {
+                                        MaterialTheme.colorScheme.surfaceVariant
+                                            .copy(alpha = 0.55f)
+                                    } else {
+                                        MaterialTheme.colorScheme.secondaryContainer
+                                            .copy(alpha = 0.45f)
+                                    }
+                                )
+                                .clickable { onEditarSerie(serie) }
+                                .padding(horizontal = 8.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .width(44.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(
+                                        if (serie.esCalentamiento) {
+                                            MaterialTheme.colorScheme.surfaceVariant
+                                        } else {
+                                            MaterialTheme.colorScheme.secondaryContainer
+                                        }
+                                    )
+                                    .padding(vertical = 4.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
                                 Text(
-                                    text = "$prefijo · ${formatearKgEnVivo(serie.pesoKg)} kg " +
-                                        "× ${serie.repeticiones}$rpe"
+                                    text = if (serie.esCalentamiento) {
+                                        "C${serie.numeroSerie}"
+                                    } else {
+                                        "${serie.numeroSerie}"
+                                    },
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme
+                                        .onSecondaryContainer,
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "${formatearKgEnVivo(serie.pesoKg)} kg",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = "${serie.repeticiones}",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.width(52.dp)
+                            )
+                            Text(
+                                text = serie.rpe?.let { formatearKgEnVivo(it) }
+                                    ?: "—",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.width(44.dp)
+                            )
+                            Icon(
+                                imageVector = Icons.Filled.CheckCircle,
+                                contentDescription = "Serie registrada",
+                                tint = MaterialTheme.colorScheme.tertiary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (!completado) {
+                        Button(
+                            onClick = onMaquinaOcupada,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme
+                                    .secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme
+                                    .onSecondaryContainer
+                            ),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(50.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Person,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                "Máquina ocupada",
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                    Button(
+                        onClick = onRegistrar,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(50.dp)
+                    ) {
+                        Text(
+                            "Registrar serie",
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
                         )
                     }
                 }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "$efectivas/$seriesPrescritas series",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                TextButton(onClick = onVerGuia) {
-                    Text("Guía", color = MaterialTheme.colorScheme.tertiary)
-                }
-                if (!completado) {
-                    TextButton(onClick = onMaquinaOcupada) {
-                        Text("Máquina ocupada", color = MaterialTheme.colorScheme.secondary)
-                    }
-                }
-                if (efectivas > 0) {
-                    TextButton(onClick = onRepetirUltima) {
-                        Text("Repetir última", color = MaterialTheme.colorScheme.tertiary)
-                    }
-                }
-                Button(
-                    onClick = onRegistrar,
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                    modifier = Modifier.height(36.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text("Registrar serie", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.SemiBold)
+                    TextButton(onClick = onVerGuia) {
+                        Icon(
+                            imageVector = Icons.Filled.MenuBook,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            "Guía",
+                            color = MaterialTheme.colorScheme.tertiary
+                        )
+                    }
+                    if (efectivas > 0) {
+                        TextButton(onClick = onRepetirUltima) {
+                            Icon(
+                                imageVector = Icons.Filled.Replay,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                "Repetir última",
+                                color = MaterialTheme.colorScheme.tertiary
+                            )
+                        }
+                    }
                 }
             }
         }
     }
 }
-
 
 /**
  * @brief Diálogo de sustitución rápida: un toque en una opción y a seguir
@@ -394,81 +657,127 @@ internal fun BarraDescanso(
 
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 8.dp
+        shadowElevation = 8.dp,
+        modifier = Modifier.border(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+        )
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
             if (descansoTerminado) {
                 Text(
                     text = "¡Siguiente serie!",
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.tertiary,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Black
                 )
                 Spacer(modifier = Modifier.height(8.dp))
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier.size(56.dp),
-                    contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AnilloProgresoPremium(
+                    progreso = if (descansoTotal > 0) {
+                        descansoRestante.toFloat() / descansoTotal
+                    } else {
+                        0f
+                    },
+                    modifier = Modifier.size(104.dp),
+                    grosor = 10.dp,
+                    color = if (descansoTerminado) {
+                        MaterialTheme.colorScheme.tertiary
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    }
                 ) {
-                    CircularProgressIndicator(
-                        progress = {
-                            if (descansoTotal > 0) {
-                                descansoRestante.toFloat() / descansoTotal
-                            } else {
-                                0f
-                            }
-                        },
-                        modifier = Modifier.fillMaxSize(),
-                        color = if (descansoTerminado) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                        strokeWidth = 5.dp
-                    )
-                    Text(
-                        text = formatearMinutosSegundos(descansoRestante.toLong()),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace
-                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "DESCANSO",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = formatearCronometro(descansoRestante.toLong()),
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Black,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
                 }
-                Spacer(modifier = Modifier.size(12.dp))
-                Column {
-                    Text(
-                        text = "Descanso",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                Spacer(modifier = Modifier.width(16.dp))
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = nombreEjercicio ?: "Siguiente ejercicio",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.secondary,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ChipPremium(
+                            texto = "−15 s",
+                            onClick = { onAjustar(-SEGUNDOS_AJUSTE) }
+                        )
+                        ChipPremium(
+                            texto = "+15 s",
+                            onClick = { onAjustar(SEGUNDOS_AJUSTE) }
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    TextButton(onClick = onSaltar) {
+                        Text(
+                            "Saltar",
+                            color = MaterialTheme.colorScheme.secondary,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
-            }
-            Spacer(modifier = Modifier.height(4.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = onSaltar) {
-                    Text("Saltar", color = MaterialTheme.colorScheme.secondary)
-                }
-                TextButton(onClick = { onAjustar(-SEGUNDOS_AJUSTE) }) {
-                    Text("−15 s", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                TextButton(onClick = { onAjustar(SEGUNDOS_AJUSTE) }) {
-                    Text("+15 s", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                TextButton(onClick = onPausarReanudar) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(
+                        modifier = Modifier
+                            .size(58.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(MaterialTheme.colorScheme.primary)
+                            .clickable(onClick = onPausarReanudar),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (descansoActivo) {
+                                Icons.Filled.Pause
+                            } else {
+                                Icons.Filled.PlayArrow
+                            },
+                            contentDescription = if (descansoActivo) {
+                                "Pausar"
+                            } else {
+                                "Reanudar"
+                            },
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = if (descansoActivo) "Pausar" else "Reanudar",
-                        color = MaterialTheme.colorScheme.secondary
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    IconButton(onClick = onSaltar) {
+                        Icon(
+                            imageVector = Icons.Filled.SkipNext,
+                            contentDescription = "Saltar descanso",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }

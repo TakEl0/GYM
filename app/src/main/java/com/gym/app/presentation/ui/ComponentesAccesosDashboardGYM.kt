@@ -66,16 +66,16 @@ internal fun AccesosRapidos(onNavegar: (String) -> Unit) {
         TarjetaAcceso(
             icono = Icons.Filled.FitnessCenter,
             titulo = "Entrenamiento",
-            colorFondo = MaterialTheme.colorScheme.primary,
-            colorContenido = MaterialTheme.colorScheme.onPrimary,
+            colorFondo = MaterialTheme.colorScheme.secondaryContainer,
+            colorContenido = MaterialTheme.colorScheme.onSecondaryContainer,
             onClick = { onNavegar(RutasSegundoNivelGYM.RUTINAS) },
             modifier = Modifier.weight(1f)
         )
         TarjetaAcceso(
             icono = Icons.Filled.Restaurant,
             titulo = "Nutrición",
-            colorFondo = MaterialTheme.colorScheme.tertiary,
-            colorContenido = MaterialTheme.colorScheme.onTertiary,
+            colorFondo = MaterialTheme.colorScheme.tertiaryContainer,
+            colorContenido = MaterialTheme.colorScheme.onTertiaryContainer,
             onClick = { onNavegar(DestinoGYM.NUTRICION.ruta) },
             modifier = Modifier.weight(1f)
         )
@@ -89,12 +89,7 @@ internal fun AccesosRapidos(onNavegar: (String) -> Unit) {
  */
 @Composable
 internal fun AccesosAvanzados(onNavegar: (String) -> Unit) {
-    Text(
-        text = "Herramientas",
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onBackground,
-        fontWeight = FontWeight.SemiBold
-    )
+    TituloSeccionPremium(texto = "Herramientas")
     Spacer(modifier = Modifier.height(10.dp))
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -221,7 +216,7 @@ internal fun TarjetaSaludInicio(
         } else {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(RadioTarjetaPremium),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface
                 )
@@ -273,32 +268,55 @@ private fun TarjetaAcceso(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val esDestacada = colorContenido != Color.Unspecified
+    val colorTexto = if (esDestacada) {
+        colorContenido
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
     Card(
         modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = colorFondo)
+        shape = RoundedCornerShape(RadioTarjetaPremium),
+        colors = CardDefaults.cardColors(containerColor = colorFondo),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val colorTexto = if (colorContenido == Color.Unspecified) {
-                MaterialTheme.colorScheme.onSurface
-            } else {
-                colorContenido
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(
+                        if (esDestacada) {
+                            colorTexto.copy(alpha = 0.16f)
+                        } else {
+                            MaterialTheme.colorScheme.primaryContainer
+                        },
+                        RoundedCornerShape(12.dp)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icono,
+                    contentDescription = titulo,
+                    tint = if (esDestacada) {
+                        colorTexto
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
+                    modifier = Modifier.size(22.dp)
+                )
             }
-            Icon(
-                imageVector = icono,
-                contentDescription = titulo,
-                tint = colorTexto,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.size(8.dp))
+            Spacer(modifier = Modifier.size(10.dp))
             Text(
                 text = titulo,
                 style = MaterialTheme.typography.titleMedium,
                 color = colorTexto,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Bold
             )
         }
     }
@@ -312,7 +330,7 @@ private fun TarjetaAcceso(
 internal fun TarjetaProximaRutina(entrenamiento: Entrenamiento) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(RadioTarjetaPremium),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -335,13 +353,9 @@ internal fun TarjetaProximaRutina(entrenamiento: Entrenamiento) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(12.dp))
-            LinearProgressIndicator(
-                progress = entrenamiento.progresoPorcentaje / 100f,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant
+            BarraProgresoPremium(
+                progreso = entrenamiento.progresoPorcentaje / 100f,
+                color = MaterialTheme.colorScheme.tertiary
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
@@ -362,7 +376,7 @@ internal fun TarjetaProximaRutina(entrenamiento: Entrenamiento) {
 internal fun TarjetaProximasComidas() {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(RadioTarjetaPremium),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {

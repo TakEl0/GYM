@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RestaurantMenu
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -85,7 +86,7 @@ import kotlin.math.round
 internal fun TarjetaResumenSemanalAdherencia(resumen: ResumenSemanalAdherencia) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(RadioTarjetaPremium),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -123,9 +124,8 @@ internal fun TarjetaResumenSemanalAdherencia(resumen: ResumenSemanalAdherencia) 
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                LinearProgressIndicator(
-                    progress = { (porcentaje / 100f).coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth(),
+                BarraProgresoPremium(
+                    progreso = (porcentaje / 100f).coerceIn(0f, 1f),
                     color = MaterialTheme.colorScheme.tertiary
                 )
             }
@@ -260,31 +260,110 @@ internal fun ConteoAdherencia(etiqueta: String, cantidad: Int, modifier: Modifie
 
 @Composable
 internal fun TarjetaAgua(aguaHoyMl: Int, objetivoMl: Int, onAnadir: (Int) -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    val progreso = if (objetivoMl > 0) {
+        (aguaHoyMl.toFloat() / objetivoMl).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    val porcentaje = (progreso * 100).toInt()
+    val restantes = (objetivoMl - aguaHoyMl).coerceAtLeast(0)
+    TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
+        Column {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .background(
+                            MaterialTheme.colorScheme.primaryContainer,
+                            CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.WaterDrop,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.size(14.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Agua de hoy",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(
+                            text = formatearMiles(aguaHoyMl),
+                            style = MaterialTheme.typography.headlineLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Black
+                        )
+                        Spacer(modifier = Modifier.size(6.dp))
+                        Text(
+                            text = "de ${formatearMiles(objetivoMl)} ml",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 6.dp)
+                        )
+                    }
+                }
+                AnilloProgresoPremium(
+                    progreso = progreso,
+                    modifier = Modifier.size(76.dp),
+                    grosor = 8.dp
+                ) {
+                    Text(
+                        text = "$porcentaje%",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Black
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(14.dp))
+            BarraProgresoPremium(progreso = progreso)
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Agua de hoy",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
+                text = if (restantes > 0) {
+                    "${formatearMiles(restantes)} ml restantes · " +
+                        "$porcentaje% de tu objetivo"
+                } else {
+                    "Objetivo de agua cumplido"
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "$aguaHoyMl / $objetivoMl ml",
-                style = MaterialTheme.typography.bodyLarge
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            LinearProgressIndicator(
-                progress = { (aguaHoyMl.toFloat() / objetivoMl).coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { onAnadir(250) }) { Text("+250 ml") }
-                Button(onClick = { onAnadir(500) }) { Text("+500 ml") }
+            Spacer(modifier = Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(
+                    onClick = { onAnadir(250) },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                ) {
+                    Text("+250 ml", fontWeight = FontWeight.Bold)
+                }
+                Button(
+                    onClick = { onAnadir(500) },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = androidx.compose.material3.ButtonDefaults
+                        .buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                ) {
+                    Text("+500 ml", fontWeight = FontWeight.Bold)
+                }
             }
         }
     }
