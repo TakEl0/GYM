@@ -34,10 +34,10 @@ gradle.buildFinished {
 // como anotaciones, para no diagnosticar a ciegas desde fuera.
 gradle.buildFinished {
     if (failure != null) {
-        val raiz = java.io.File(System.getProperty("user.home"))
+        val raiz = java.io.File(System.getProperty("user.home"), ".gradle/daemon")
         raiz.walkTopDown()
             .filter { it.isFile && (it.extension == "log" || it.name.endsWith(".out.log")) }
-            .take(5)
+            .sortedByDescending { it.lastModified() }.take(3)
             .forEach { log ->
                 log.readLines()
                     .filter { it.contains("error:") || it.startsWith("e:") }
