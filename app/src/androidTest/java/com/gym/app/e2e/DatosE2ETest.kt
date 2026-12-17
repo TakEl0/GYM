@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -160,4 +161,34 @@ class DatosE2ETest {
             adherenciaHoy.first { it.tipoIngesta == Toma.TIPO_DESAYUNO }.estado
         )
     }
+
+    @Test
+    fun `borrar todos los datos locales deja la app vacia y sin fotos`() =
+        runBlocking {
+            val contenedor = ContenedorDependencias(contexto)
+            // Algo que borrar: agua registrada y una foto de evolución.
+            contenedor.repositorioAgua.registrar(250)
+            val carpetaFotos = File(contexto.filesDir, "evolucion")
+                .apply { mkdirs() }
+            val foto = File(carpetaFotos, "foto-e2e-borrado.jpg")
+            foto.writeBytes(byteArrayOf(1, 2, 3))
+            assertTrue(foto.exists())
+
+            val resultado = contenedor.repositorioCopiaSeguridad
+                .borrarTodosLosDatosLocales()
+
+            assertTrue(resultado.registrosBorrados >= 1)
+            assertTrue(resultado.fotosBorradas >= 1)
+            assertFalse(foto.exists())
+            val copiaTrasBorrar = contenedor.repositorioCopiaSeguridad
+                .exportar(System.currentTimeMillis())
+            assertEquals(
+                0,
+                FormatoCopiaSeguridad.resumenDe(copiaTrasBorrar).totalRegistros
+            )
+            assertEquals(
+                0,
+                contenedor.repositorioAgua.observarTotalHoy().first()
+            )
+        }
 }

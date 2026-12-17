@@ -18,6 +18,7 @@ package com.gym.app.data.repository
 
 import android.content.Context
 import androidx.room.withTransaction
+import com.gym.app.data.local.dao.DaoCopiaSeguridad
 import com.gym.app.data.local.BaseDeDatosGYM
 import com.gym.app.data.local.entidad.EntidadPerfilUsuario
 import com.gym.app.data.local.entidad.EntidadEjercicio
@@ -69,13 +70,18 @@ import com.gym.app.domain.model.CopiaItemListaCompra
 import com.gym.app.domain.model.CopiaAnalisisTecnica
 import com.gym.app.domain.model.CopiaFotoEvolucion
 import com.gym.app.domain.model.CopiaResultadoTestTiempo
+import com.gym.app.domain.model.ResultadoBorradoDatosLocales
 import com.gym.app.domain.repository.RepositorioCopiaSeguridad
+import java.io.File
 
 /**
  * @brief Implementación Room de la copia de seguridad local.
  * @param context Contexto para obtener la base de datos.
  */
 class RepositorioCopiaSeguridadRoom(context: Context) : RepositorioCopiaSeguridad {
+
+    /** Contexto de aplicación, para borrar también las fotos internas. */
+    private val contextoAplicacion: Context = context.applicationContext
 
     private val db = BaseDeDatosGYM.obtenerInstancia(context)
 
@@ -122,31 +128,7 @@ class RepositorioCopiaSeguridadRoom(context: Context) : RepositorioCopiaSegurida
     override suspend fun restaurar(copia: CopiaSeguridad) {
         val dao = db.daoCopiaSeguridad()
         db.withTransaction {
-            // Vaciar de hijos a padres.
-            dao.borrarResultadosTestTiempo()
-            dao.borrarFotosEvolucion()
-            dao.borrarAnalisisTecnica()
-            dao.borrarItemsListaCompra()
-            dao.borrarListasCompra()
-            dao.borrarMapeosAprendidos()
-            dao.borrarMaquinas()
-            dao.borrarGimnasios()
-            dao.borrarMedidas()
-            dao.borrarPesos()
-            dao.borrarAgua()
-            dao.borrarAdherencia()
-            dao.borrarIngestas()
-            dao.borrarIngredientesToma()
-            dao.borrarTomas()
-            dao.borrarPlanesComida()
-            dao.borrarComidas()
-            dao.borrarEntrenamientos()
-            dao.borrarSeries()
-            dao.borrarSesiones()
-            dao.borrarBloquesRutina()
-            dao.borrarRutinas()
-            dao.borrarEjercicios()
-            dao.borrarPerfiles()
+            vaciarTodasLasTablas(dao)
             // Insertar de padres a hijos. Si una inserción choca (p. ej.
             // un índice único), la transacción entera se revierte.
             dao.insertarPerfiles(copia.perfiles.map { it.aEntidad() })
@@ -174,6 +156,71 @@ class RepositorioCopiaSeguridadRoom(context: Context) : RepositorioCopiaSegurida
             dao.insertarFotosEvolucion(copia.fotosEvolucion.map { it.aEntidad() })
             dao.insertarResultadosTestTiempo(copia.resultadosTestTiempo.map { it.aEntidad() })
         }
+    }
+
+    override suspend fun borrarTodosLosDatosLocales(): ResultadoBorradoDatosLocales {
+        val dao = db.daoCopiaSeguridad()
+        // Contar y vaciar dentro de la misma transacción: el número que
+        // se enseña al usuario es el que de verdad se borró, y si algo
+        // falla a mitad no queda nada a medias.
+        val registros = db.withTransaction {
+            val total = dao.obtenerPerfiles().size + dao.obtenerEjercicios().size +
+                dao.obtenerRutinas().size + dao.obtenerBloquesRutina().size +
+                dao.obtenerSesiones().size + dao.obtenerSeries().size +
+                dao.obtenerEntrenamientos().size + dao.obtenerComidas().size +
+                dao.obtenerPlanesComida().size + dao.obtenerTomas().size +
+                dao.obtenerIngredientesToma().size + dao.obtenerIngestas().size +
+                dao.obtenerAdherencia().size + dao.obtenerAgua().size +
+                dao.obtenerPesos().size + dao.obtenerMedidas().size +
+                dao.obtenerGimnasios().size + dao.obtenerMaquinas().size +
+                dao.obtenerMapeosAprendidos().size + dao.obtenerListasCompra().size +
+                dao.obtenerItemsListaCompra().size + dao.obtenerAnalisisTecnica().size +
+                dao.obtenerFotosEvolucion().size + dao.obtenerResultadosTestTiempo().size
+            vaciarTodasLasTablas(dao)
+            total
+        }
+        // Las fotos viven como archivos internos (carpeta «evolucion»):
+        // borrar el registro sin la imagen no sería borrar de verdad.
+        val carpetaFotos = File(contextoAplicacion.filesDir, "evolucion")
+        var fotos = 0
+        if (carpetaFotos.exists()) {
+            carpetaFotos.walkBottomUp().forEach { archivo ->
+                val eraArchivo = archivo.isFile
+                if (archivo.delete() && eraArchivo) fotos++
+            }
+        }
+        return ResultadoBorradoDatosLocales(
+            registrosBorrados = registros,
+            fotosBorradas = fotos
+        )
+    }
+
+    /** Vacía las 24 tablas de hijos a padres (dentro de transacción). */
+    private suspend fun vaciarTodasLasTablas(dao: DaoCopiaSeguridad) {
+        dao.borrarResultadosTestTiempo()
+        dao.borrarFotosEvolucion()
+        dao.borrarAnalisisTecnica()
+        dao.borrarItemsListaCompra()
+        dao.borrarListasCompra()
+        dao.borrarMapeosAprendidos()
+        dao.borrarMaquinas()
+        dao.borrarGimnasios()
+        dao.borrarMedidas()
+        dao.borrarPesos()
+        dao.borrarAgua()
+        dao.borrarAdherencia()
+        dao.borrarIngestas()
+        dao.borrarIngredientesToma()
+        dao.borrarTomas()
+        dao.borrarPlanesComida()
+        dao.borrarComidas()
+        dao.borrarEntrenamientos()
+        dao.borrarSeries()
+        dao.borrarSesiones()
+        dao.borrarBloquesRutina()
+        dao.borrarRutinas()
+        dao.borrarEjercicios()
+        dao.borrarPerfiles()
     }
 }
 

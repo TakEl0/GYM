@@ -100,6 +100,9 @@ object RutasSegundoNivelGYM {
 
     /** Ruta de copia de seguridad local: exportar e importar en JSON. */
     const val COPIA_SEGURIDAD: String = "copia_seguridad"
+
+    /** Ruta de datos y privacidad: conteos, CSV y borrado total local. */
+    const val PRIVACIDAD_DATOS: String = "privacidad_datos"
 }
 
 /**
@@ -307,6 +310,12 @@ private fun ContenidoAutenticado(contenedor: ContenedorDependencias) {
             }
             composable(RutasSegundoNivelGYM.COPIA_SEGURIDAD) {
                 PantallaCopiaSeguridadGYM(
+                    contenedor = contenedor,
+                    alVolver = { controlador.popBackStack() }
+                )
+            }
+            composable(RutasSegundoNivelGYM.PRIVACIDAD_DATOS) {
+                PantallaPrivacidadDatosGYM(
                     contenedor = contenedor,
                     alVolver = { controlador.popBackStack() }
                 )

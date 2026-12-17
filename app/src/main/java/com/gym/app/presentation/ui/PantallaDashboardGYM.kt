@@ -27,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.FitnessCenter
@@ -476,7 +477,13 @@ private fun AccesosAvanzados(onNavegar: (String) -> Unit) {
             onClick = { onNavegar(RutasSegundoNivelGYM.COPIA_SEGURIDAD) },
             modifier = Modifier.weight(1f)
         )
-        Spacer(modifier = Modifier.weight(1f))
+        TarjetaAcceso(
+            icono = Icons.Filled.PrivacyTip,
+            titulo = "Tus datos y privacidad",
+            colorFondo = MaterialTheme.colorScheme.surface,
+            onClick = { onNavegar(RutasSegundoNivelGYM.PRIVACIDAD_DATOS) },
+            modifier = Modifier.weight(1f)
+        )
     }
 }
 

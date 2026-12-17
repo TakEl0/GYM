@@ -452,3 +452,14 @@ data class ResumenCopiaSeguridad(
     val totalRegistros: Int,
     val fotosSoloMetadatos: Int
 )
+
+/**
+ * @brief Resultado de borrar todos los datos locales de GYM.
+ * @property registrosBorrados Filas borradas de todas las tablas.
+ * @property fotosBorradas Archivos de foto de evolución borrados del
+ * almacenamiento interno (la imagen, no solo el registro).
+ */
+data class ResultadoBorradoDatosLocales(
+    val registrosBorrados: Int,
+    val fotosBorradas: Int
+)

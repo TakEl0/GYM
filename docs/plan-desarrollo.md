@@ -124,6 +124,21 @@ pantalla cada vez, comparando antes/después con capturas.
 - Comunidad: perfiles, publicaciones, reacciones, retos; moderación y
   denuncia desde el primer día.
 - Privacidad: política clara, borrado de cuenta y de datos, RGPD.
+  (Adelantado en local el 2026-12-17: pantalla «Tus datos y privacidad»
+  en Herramientas con la explicación en lenguaje llano de dónde vive
+  todo, qué sale del móvil —hoy ningún dato personal; Supabase y Huawei
+  inactivos sin credenciales—, conteos reales por tipo de dato,
+  exportación legible en CSV (peso, medidas, agua, adherencia, sesiones,
+  series, comidas, rutinas, tests y técnica; separador «;» y coma
+  decimal para Excel en español) y borrado total local con confirmación
+  fuerte —escribir BORRAR—: las 24 tablas en una transacción, los
+  archivos de foto de evolución y el onboarding reiniciado conservando
+  el tema, diciendo en claro qué no borra (Health Connect, Huawei,
+  copias guardadas, permisos, sesión). Tests unitarios del CSV y la
+  confirmación e instrumentado de borrado real en emulador. Política en
+  `docs/privacidad.md`, pendiente de responsable y contacto que decida
+  Manu antes de publicarla. Pendiente de esta fase: borrado de cuenta y
+  de datos en servidor cuando exista cuenta.)
 
 Cómo: esquema y RLS versionados en el repo antes de tocar la app; la
 comunidad no se abre hasta que moderación y privacidad estén listas.
@@ -436,6 +451,18 @@ corrigieron los tests sin debilitarlos: el login pulsaba la pestaña en
 vez del botón, «Añadir rutina» es descripción de icono y no texto, con
 catálogo vacío el editor abre directo en ejercicio nuevo, y la
 navegación ya no enseña el dashboard un instante antes del onboarding.
+La siguiente ejecución (run 50012552550) ya compiló todo, pero el
+emulador no arrancó: «Timeout waiting for emulator to boot». Falta
+habilitar KVM en el workflow antes del paso de emulador (paso que solo
+Manu puede pegar, la app de Muse no tiene permiso de workflows):
+
+```yaml
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+```
 
 ### Paso que Manu tiene que añadir a mano (una sola vez, 2 minutos)
 
