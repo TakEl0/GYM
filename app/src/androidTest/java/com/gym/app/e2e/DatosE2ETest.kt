@@ -86,10 +86,16 @@ class DatosE2ETest {
 
         // El borrador llega tras leer el PDF en segundo plano.
         withTimeout(20_000) {
-            while (viewModel.estado.value.borradoresDietaImportada.isEmpty()) {
+            while (viewModel.estado.value.borradoresDietaImportada.isEmpty() &&
+                viewModel.estado.value.error == null
+            ) {
                 delay(200)
             }
         }
+        assertTrue(
+            "Importación PDF falló: ${viewModel.estado.value.error}",
+            viewModel.estado.value.error == null
+        )
         val borrador = viewModel.estado.value.borradoresDietaImportada.first()
         assertEquals(5, borrador.tomas.size)
 

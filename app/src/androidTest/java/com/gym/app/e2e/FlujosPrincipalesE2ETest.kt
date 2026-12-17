@@ -11,7 +11,14 @@
  */
 package com.gym.app.e2e
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasRole
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodes
+import androidx.compose.ui.test.onNode
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -41,6 +48,15 @@ class FlujosPrincipalesE2ETest {
         reglaCompose.waitUntil(timeoutMillis = 15_000) {
             reglaCompose.onAllNodesWithText(texto).fetchSemanticsNodes().isNotEmpty()
         }
+    }
+
+    /** Pulsa el botón (rol Button) con ese texto, no pestañas ni etiquetas. */
+    private fun pulsarBotonTexto(texto: String) {
+        esperarTexto(texto)
+        val nodo = reglaCompose.onNode(hasText(texto) and hasRole(Role.Button))
+        try { nodo.performScrollTo() } catch (sinScroll: AssertionError) { }
+        nodo.performClick()
+        reglaCompose.waitForIdle()
     }
 
     /** Pulsa el primer nodo con ese texto, desplazándose hasta él si hace falta. */
@@ -73,7 +89,7 @@ class FlujosPrincipalesE2ETest {
             .performTextInput("manu@ejemplo.com")
         reglaCompose.onNodeWithTag("campoPassword")
             .performTextInput("contrasena123")
-        pulsarTexto("Iniciar sesión")
+        pulsarBotonTexto("Iniciar sesión")
 
         // --- Onboarding de primera vez, si aparece ---
         reglaCompose.waitUntil(timeoutMillis = 15_000) {
@@ -102,26 +118,41 @@ class FlujosPrincipalesE2ETest {
         esperarTexto("Agua de hoy")
         pulsarTexto("+250 ml")
         // Sin pauta importada hay tomas fijas con botones de adherencia.
-        pulsarTexto("Cumple")
+        reglaCompose.onAllNodes(hasText("Cumple") and hasClickAction())[0].performScrollTo()
+        reglaCompose.onAllNodes(hasText("Cumple") and hasClickAction())[0].performClick()
+        reglaCompose.waitForIdle()
 
         // --- Rutinas: crear una a mano con un ejercicio nuevo ---
         pulsarTexto("Inicio")
         pulsarTexto("Rutinas")
         esperarTexto("Mis rutinas")
-        reglaCompose.onNodeWithText("Añadir rutina", useUnmergedTree = true)
+        reglaCompose.onNodeWithContentDescription("Añadir rutina")
             .performClick()
+        reglaCompose.waitForIdle()
         pulsarTexto("Crear a mano")
         esperarTexto("Nombre de la rutina")
         reglaCompose.onNodeWithText("P. ej. Empuje A").performTextInput("Empuje E2E")
-        // Elegir ejercicio: desplegable y opción de ejercicio nuevo.
-        pulsarTexto("Ejercicio")
-        pulsarTexto("＋ Ejercicio nuevo…")
-        esperarTexto("Nombre del ejercicio nuevo")
+        // Elegir ejercicio: con catálogo vacío el editor abre directo en
+        // ejercicio nuevo; con catálogo, desplegable y opción de nuevo.
+        reglaCompose.waitUntil(timeoutMillis = 15_000) {
+            reglaCompose.onAllNodesWithText("Nombre del ejercicio nuevo")
+                .fetchSemanticsNodes().isNotEmpty() ||
+                reglaCompose.onAllNodesWithText("Ejercicio")
+                    .fetchSemanticsNodes().isNotEmpty()
+        }
+        if (reglaCompose.onAllNodesWithText("Nombre del ejercicio nuevo")
+                .fetchSemanticsNodes().isEmpty()
+        ) {
+            pulsarTexto("Ejercicio")
+            pulsarTexto("＋ Ejercicio nuevo…")
+            esperarTexto("Nombre del ejercicio nuevo")
+        }
         reglaCompose.onNodeWithText("P. ej. Press inclinado con mancuernas")
             .performTextInput("Press banca E2E")
         pulsarTexto("Crear y elegir")
         pulsarTexto("Guardar rutina")
         esperarTexto("Empuje E2E")
+        reglaCompose.onNodeWithText("Empuje E2E").performScrollTo()
         reglaCompose.onNodeWithText("Empuje E2E").assertIsDisplayed()
 
         // --- Entreno en vivo: registrar una serie y finalizar ---
@@ -139,7 +170,13 @@ class FlujosPrincipalesE2ETest {
         if (reglaCompose.onAllNodesWithText("¿Finalizar de todos modos?", substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         ) {
-            pulsarTexto("Finalizar")
+            val botones = reglaCompose.onAllNodes(
+                hasText("Finalizar") and hasClickAction()
+            ).fetchSemanticsNodes()
+            reglaCompose.onAllNodes(hasText("Finalizar") and hasClickAction())[
+                botones.lastIndex
+            ].performClick()
+            reglaCompose.waitForIdle()
         }
         esperarTexto("¡Sesión completada!")
         // Resumen de la sesión o vuelta a rutinas: el flujo cerró sin caer.

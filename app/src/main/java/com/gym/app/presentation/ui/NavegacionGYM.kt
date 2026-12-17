@@ -150,6 +150,12 @@ private fun ContenidoAutenticado(contenedor: ContenedorDependencias) {
         .observarSesiones(LocalDate.now().minusYears(5), LocalDate.now().plusYears(1))
         .collectAsStateWithLifecycle(initialValue = null)
     val alcance = rememberCoroutineScope()
+    // Hasta que Room emite no se decide: enseñar el dashboard y sustituirlo
+    // por el onboarding un instante después es un flash para el usuario.
+    if (rutinas == null || sesiones == null) {
+        PantallaCargandoGYM()
+        return
+    }
     val mostrarOnboarding = rutinas != null && sesiones != null &&
         preferencias.debeMostrarOnboarding(
             tieneRutinas = rutinas!!.isNotEmpty(),

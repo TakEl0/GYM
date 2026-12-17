@@ -428,10 +428,14 @@ o solo que compila, y aprobó montar tests instrumentados. Hecho:
   SQLite real con datos antiguos (perfil duplicado fusionado, orden de
   bloques, series antiguas como efectivas sin RPE, tablas nuevas).
 
-La CI actual compila estos tests en cada `assembleDebug`
-(`compileDebugAndroidTestKotlin` enganchado en `app/build.gradle.kts`),
-pero **no los ejecuta**: ejecutarlos exige un emulador en GitHub Actions
-y la app de Muse no tiene permiso para editar `.github/workflows/*`.
+La CI compila estos tests en cada `assembleDebug`
+(`compileDebugAndroidTestKotlin` enganchado en `app/build.gradle.kts`).
+Manu añadió el paso de emulador el 2026-12-17 (commit `7e640cb`); la
+primera ejecución en emulador (run 50002788111) salió roja y se
+corrigieron los tests sin debilitarlos: el login pulsaba la pestaña en
+vez del botón, «Añadir rutina» es descripción de icono y no texto, con
+catálogo vacío el editor abre directo en ejercicio nuevo, y la
+navegación ya no enseña el dashboard un instante antes del onboarding.
 
 ### Paso que Manu tiene que añadir a mano (una sola vez, 2 minutos)
 
