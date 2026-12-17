@@ -253,3 +253,42 @@ tasks.withType<Test>().configureEach {
 tasks.matching { it.name == "assembleDebug" }.configureEach {
     dependsOn("compileDebugAndroidTestKotlin")
 }
+
+// ---------------------------------------------------------------------
+// Icono del lanzador (escudo MMG chocolate y dorado, elegido 2026-12-17)
+// ---------------------------------------------------------------------
+// La imagen fuente se versiona en base64 (app/src/main/icono/) porque la
+// vía de subida a GitHub de Muse solo admite archivos de texto UTF-8 y
+// no binarios. Esta tarea la decodifica a un recurso drawable generado
+// antes de fusionar recursos, así el APK lleva el PNG real. Cuando se
+// pueda subir el binario, basta mover el PNG a res/drawable-xxxhdpi/
+// y retirar esta tarea y el .b64.
+val iconoLanzadorGenerado = layout.buildDirectory.dir("generated/iconoLanzador/res")
+val generarIconoLanzador = tasks.register("generarIconoLanzador") {
+    val fuente = layout.projectDirectory.file(
+        "src/main/icono/ic_launcher_foreground.png.b64"
+    )
+    inputs.file(fuente)
+    outputs.dir(iconoLanzadorGenerado)
+    doLast {
+        val destino = iconoLanzadorGenerado.get().asFile
+            .resolve("drawable-xxxhdpi/ic_launcher_foreground.png")
+        destino.parentFile.mkdirs()
+        destino.writeBytes(
+            java.util.Base64.getMimeDecoder()
+                .decode(fuente.asFile.readText())
+        )
+    }
+}
+android {
+    sourceSets {
+        getByName("main") {
+            res.srcDir(iconoLanzadorGenerado)
+        }
+    }
+}
+tasks.matching {
+    it.name.startsWith("merge") && it.name.endsWith("Resources")
+}.configureEach {
+    dependsOn(generarIconoLanzador)
+}

@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    @file ic_launcher.xml
+    @brief Icono adaptativo del lanzador: escudo MMG dorado con pesa rusa
+    sobre fondo marrón chocolate, elegido por Manu el 2026-12-17.
+    El primer plano lleva el escudo dentro de la zona segura y sirve
+    también como icono monocromo para temas del sistema.
+-->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_background"/>
-    <foreground android:drawable="@drawable/ic_mmg_logo_foreground"/>
+    <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+    <monochrome android:drawable="@drawable/ic_launcher_foreground"/>
 </adaptive-icon>

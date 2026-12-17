@@ -540,3 +540,14 @@ En claro: ni con emulador se prueba su móvil real (cámara en directo con
 su cuerpo, Health Connect con su reloj, luz del gimnasio). Eso se valida
 el lunes 2026-12-21 en Fitness Park Aljub; el emulador caza antes las
 roturas de navegación, guardado y migraciones.
+
+### Icono de la app (2026-12-17)
+
+Manu eligió el icono chocolate y dorado: escudo MMG con pesa rusa.
+Sustituye al vector anterior con icono adaptativo (fondo marrón
+chocolate `#2F150E`, primer plano y monocromo con el escudo en la
+zona segura; minSdk 26, no hacen falta mipmaps legacy). La imagen
+fuente va en base64 en `app/src/main/icono/` porque la subida a
+GitHub de Muse no admite binarios, y una tarea de Gradle la
+decodifica a recurso generado al compilar. El nombre sigue siendo
+MMG Performance.
