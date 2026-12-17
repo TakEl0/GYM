@@ -30,3 +30,21 @@ gradle.buildFinished {
         causa = causa.cause
     }
 }
+// Diagnóstico: vuelca las primeras líneas de error del compilador Kotlin
+// como anotaciones, para no diagnosticar a ciegas desde fuera.
+gradle.buildFinished {
+    if (failure != null) {
+        val raiz = rootProject.projectDir
+        raiz.walkTopDown()
+            .filter { it.isFile && it.extension == "log" && it.path.contains("kotlin") }
+            .take(5)
+            .forEach { log ->
+                log.readLines()
+                    .filter { it.contains("error:") || it.startsWith("e:") }
+                    .take(10)
+                    .forEach { linea ->
+                        println("::error::GYM CI detalle: " + linea.replace("\n", "%0A"))
+                    }
+            }
+    }
+}
