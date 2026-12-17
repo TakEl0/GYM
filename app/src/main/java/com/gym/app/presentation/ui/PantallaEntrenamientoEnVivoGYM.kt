@@ -272,7 +272,7 @@ fun PantallaEntrenamientoEnVivoGYM(
             val cargaSugerida = viewModel.cargaSugeridaDe(dialogo.ejercicioId)
             DialogoSerieEntrenamiento(
                 titulo = "Registrar serie",
-                pesoInicial = cargaSugerida?.let(::formatearKg) ?: "",
+                pesoInicial = cargaSugerida?.let(::formatearKgEnVivo) ?: "",
                 repeticionesInicial = ejercicio?.bloque?.repeticiones?.toString() ?: "",
                 textoAyuda = cargaSugerida?.let { "Sugerido: ${formatearKgEnVivo(it)} kg" },
                 onGuardar = { peso, repeticiones, tipo, rpe ->
