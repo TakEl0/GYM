@@ -6,6 +6,7 @@
  * se inyectan mediante `local.properties` (excluido del control de versiones) y se
  * exponen a la aplicación a través de campos de BuildConfig.
  */
+import java.util.Base64
 import java.util.Properties
 
 // Lectura segura de secretos de configuración local (local.properties).
@@ -275,7 +276,7 @@ val generarIconoLanzador = tasks.register("generarIconoLanzador") {
             .resolve("drawable-xxxhdpi/ic_launcher_foreground.png")
         destino.parentFile.mkdirs()
         destino.writeBytes(
-            java.util.Base64.getMimeDecoder()
+            Base64.getMimeDecoder()
                 .decode(fuente.asFile.readText())
         )
     }
