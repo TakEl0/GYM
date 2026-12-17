@@ -11,14 +11,7 @@
  */
 package com.gym.app.e2e
 
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onAllNodes
-import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -51,10 +44,15 @@ class FlujosPrincipalesE2ETest {
         }
     }
 
-    /** Pulsa el botón (rol Button) con ese texto, no pestañas ni etiquetas. */
+    /**
+     * Pulsa el botón principal con ese texto. En la pantalla de acceso hay
+     * dos nodos «Iniciar sesión»: la pestaña del selector (primera) y el
+     * botón principal (segundo); pulsar la pestaña no autentica.
+     */
     private fun pulsarBotonTexto(texto: String) {
         esperarTexto(texto)
-        val nodo = reglaCompose.onNode(hasText(texto) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        val nodos = reglaCompose.onAllNodesWithText(texto)
+        val nodo = nodos[if (nodos.fetchSemanticsNodes().size > 1) 1 else 0]
         try { nodo.performScrollTo() } catch (sinScroll: AssertionError) { }
         nodo.performClick()
         reglaCompose.waitForIdle()
@@ -119,8 +117,8 @@ class FlujosPrincipalesE2ETest {
         esperarTexto("Agua de hoy")
         pulsarTexto("+250 ml")
         // Sin pauta importada hay tomas fijas con botones de adherencia.
-        reglaCompose.onAllNodes(hasText("Cumple") and hasClickAction())[0].performScrollTo()
-        reglaCompose.onAllNodes(hasText("Cumple") and hasClickAction())[0].performClick()
+        reglaCompose.onAllNodesWithText("Cumple")[1].performScrollTo()
+        reglaCompose.onAllNodesWithText("Cumple")[1].performClick()
         reglaCompose.waitForIdle()
 
         // --- Rutinas: crear una a mano con un ejercicio nuevo ---
@@ -171,10 +169,9 @@ class FlujosPrincipalesE2ETest {
         if (reglaCompose.onAllNodesWithText("¿Finalizar de todos modos?", substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         ) {
-            val botones = reglaCompose.onAllNodes(
-                hasText("Finalizar") and hasClickAction()
-            ).fetchSemanticsNodes()
-            reglaCompose.onAllNodes(hasText("Finalizar") and hasClickAction())[
+            val botones = reglaCompose.onAllNodesWithText("Finalizar")
+                .fetchSemanticsNodes()
+            reglaCompose.onAllNodesWithText("Finalizar")[
                 botones.lastIndex
             ].performClick()
             reglaCompose.waitForIdle()
