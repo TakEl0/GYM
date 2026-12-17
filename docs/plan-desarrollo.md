@@ -98,8 +98,26 @@ Cada módulo se prueba en el gimnasio real antes de pasar al siguiente.
   ComponentesHistorialTestsTiempoGYM; PantallaNutricionGYM en ~238 con
   ComponentesNutricionGYM, ComponentesTomasNutricionGYM y
   ComponentesResumenNutricionGYM; y PantallaEntrenamientoEnVivoGYM en
-  ~348 con ComponentesEntrenamientoEnVivoGYM. Quedan por trocear, entre
-  otras, Rutinas, Dashboard y Gimnasio. Verificado el 2026-12-17: tests unitarios, compilación de APK y artefacto GYM-debug-apk (51,7 MB) en verde en la CI del commit b3252b8; rojo solo en el paso de emulador por timeout sin KVM. La actualización de stack se
+  ~348 con ComponentesEntrenamientoEnVivoGYM. Verificado el 2026-12-17: tests unitarios, compilación de APK y artefacto GYM-debug-apk (51,7 MB) en verde en la CI del commit b3252b8; rojo solo en el paso de emulador por timeout sin KVM.
+  Hecho el 2026-12-17 por la noche el troceo de las tres siguientes
+  (commit 046ce08), mismo patrón y sin cambiar textos ni comportamiento
+  —solo mover código a componentes por sección en el mismo paquete,
+  visibilidad internal solo donde la pantalla llama al componente e
+  imports podados por archivo—: PantallaRutinasGYM de 788 a 330 líneas
+  con ComponentesRutinasGYM (cabecera, calculadora de 1RM y estado
+  vacío) y ComponentesTarjetaRutinaGYM (tarjeta, días, bloques y
+  diálogo de construcción); PantallaDashboardGYM de 725 a 115 con
+  ComponentesDashboardGYM (cabecera, resumen diario y métricas) y
+  ComponentesAccesosDashboardGYM (accesos, salud, próxima rutina y
+  comidas); y PantallaGimnasioGYM de 721 a 148 con
+  ComponentesGimnasioGYM (cabecera, formulario, info y máquinas) y
+  ComponentesCatalogoGimnasioGYM (importar catálogo y alternativas).
+  Verificado paso a paso en la CI de ese commit (ejecución
+  50138474616): «Tests unitarios» success, «Compilar APK debug»
+  success, «Subir APK» success y artefacto GYM-debug-apk publicado
+  (54,2 MB); el paso de emulador sigue rojo por falta de KVM, que no
+  es fallo de este bloque. Con esto la tarea de troceo queda hecha.
+  La actualización de stack se
   deja para después de la prueba del lunes 21: cambiar SDK/librerías
   a tres días de probarla en el gimnasio es el riesgo que no toca.)
 
