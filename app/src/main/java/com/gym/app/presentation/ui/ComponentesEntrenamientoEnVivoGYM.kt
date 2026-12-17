@@ -679,16 +679,16 @@ internal fun formatearKgEnVivo(valor: Double): String {
 }
 
 /** Segundos que tiene un minuto (para el cronómetro y la duración). */
-private const val SEGUNDOS_POR_MINUTO: Long = 60L
+internal const val SEGUNDOS_POR_MINUTO: Long = 60L
 
 /** Ajuste rápido del descanso en segundos (+15 / −15). */
-private const val SEGUNDOS_AJUSTE: Int = 15
+internal const val SEGUNDOS_AJUSTE: Int = 15
 
 /** Duración de la vibración de aviso en milisegundos. */
-private const val DURACION_VIBRACION_MS: Long = 300L
+internal const val DURACION_VIBRACION_MS: Long = 300L
 
 /** Duración del tono de aviso en milisegundos. */
-private const val DURACION_TONO_MS: Int = 150
+internal const val DURACION_TONO_MS: Int = 150
 
 /** Volumen del tono de aviso (1-100). */
-private const val VOLUMEN_TONO: Int = 80
+internal const val VOLUMEN_TONO: Int = 80
