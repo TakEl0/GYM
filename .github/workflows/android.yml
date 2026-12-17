@@ -26,3 +26,10 @@ jobs:
           name: GYM-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 30
+      - name: Tests instrumentados en emulador
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          script: sh gradlew connectedDebugAndroidTest --stacktrace
