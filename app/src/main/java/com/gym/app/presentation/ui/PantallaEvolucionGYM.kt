@@ -99,9 +99,6 @@ import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.delay
 
-private val formatoFechaEvolucion: DateTimeFormatter =
-    DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.getDefault())
-
 /**
  * @brief Pantalla de evolución con fotos y tests de rendimiento.
  * @param contenedor Contenedor de dependencias.
