@@ -289,7 +289,8 @@ android {
     }
 }
 tasks.matching {
-    it.name.startsWith("merge") && it.name.endsWith("Resources")
+    (it.name.startsWith("merge") && it.name.endsWith("Resources")) ||
+        it.name.contains("SourceSetPaths")
 }.configureEach {
     dependsOn(generarIconoLanzador)
 }
