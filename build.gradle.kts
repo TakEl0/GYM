@@ -34,9 +34,9 @@ gradle.buildFinished {
 // como anotaciones, para no diagnosticar a ciegas desde fuera.
 gradle.buildFinished {
     if (failure != null) {
-        val raiz = rootProject.projectDir
+        val raiz = java.io.File(System.getProperty("user.home"))
         raiz.walkTopDown()
-            .filter { it.isFile && it.extension == "log" && it.path.contains("kotlin") }
+            .filter { it.isFile && (it.extension == "log" || it.name.endsWith(".out.log")) }
             .take(5)
             .forEach { log ->
                 log.readLines()
