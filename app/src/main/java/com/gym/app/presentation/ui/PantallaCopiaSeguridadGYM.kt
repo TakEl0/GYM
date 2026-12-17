@@ -145,7 +145,7 @@ fun PantallaCopiaSeguridadGYM(
             if (texto == null) {
                 viewModel.falloAlGuardar(
                     "No se pudo leer ese archivo (o es demasiado grande " +
-                        "para ser una copia de GYM). No se ha tocado " +
+                        "para ser una copia de MMG Performance). No se ha tocado " +
                         "ningún dato."
                 )
             } else {
@@ -177,7 +177,7 @@ fun PantallaCopiaSeguridadGYM(
         }
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = "Todos tus datos de GYM en un único archivo tuyo: " +
+            text = "Todos tus datos de MMG Performance en un único archivo tuyo: " +
                 "perfil, rutinas, sesiones y series, comidas y planes, " +
                 "agua, peso y medidas, gimnasio y máquinas, lista de la " +
                 "compra y análisis de técnica. Sin cuenta y sin " +
@@ -301,7 +301,7 @@ fun PantallaCopiaSeguridadGYM(
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = "Elige un archivo de copia creado por GYM. Primero se " +
+            text = "Elige un archivo de copia creado por MMG Performance. Primero se " +
                 "comprueba que es válido y se te enseña lo que contiene; " +
                 "no se toca nada hasta que confirmes.",
             style = MaterialTheme.typography.bodyMedium,
@@ -599,7 +599,7 @@ private fun compartirCopia(contexto: Context, textoJson: String) {
     val envio = Intent(Intent.ACTION_SEND).apply {
         type = "application/json"
         putExtra(Intent.EXTRA_STREAM, uri)
-        putExtra(Intent.EXTRA_SUBJECT, "Copia de seguridad de GYM")
+        putExtra(Intent.EXTRA_SUBJECT, "Copia de seguridad de MMG Performance")
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     contexto.startActivity(

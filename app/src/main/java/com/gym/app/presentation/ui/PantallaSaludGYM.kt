@@ -98,7 +98,7 @@ fun PantallaSaludGYM(
             EstadoHealthConnect.NO_DISPONIBLE -> TarjetaAvisoSalud(
                 titulo = "Health Connect no está disponible en este móvil",
                 texto = "Necesita Android 8 o superior con la app Health Connect " +
-                    "(en Android 14 ya viene integrada). GYM funciona igual sin " +
+                    "(en Android 14 ya viene integrada). MMG Performance funciona igual sin " +
                     "él: tus entrenos, dieta y peso se guardan en el móvil."
             )
 
@@ -106,7 +106,7 @@ fun PantallaSaludGYM(
                 TarjetaAvisoSalud(
                     titulo = "Health Connect necesita actualizarse",
                     texto = "Instala o actualiza Health Connect desde Play Store y " +
-                        "vuelve aquí para conectar. Mientras tanto, GYM funciona " +
+                        "vuelve aquí para conectar. Mientras tanto, MMG Performance funciona " +
                         "igual sin él."
                 )
                 Spacer(modifier = Modifier.height(12.dp))
@@ -133,10 +133,10 @@ fun PantallaSaludGYM(
                 if (estado.permisosConcedidos.isEmpty()) {
                     TarjetaAvisoSalud(
                         titulo = "Conecta tu salud",
-                        texto = "Al conectar, Android te enseñará qué datos pide GYM " +
+                        texto = "Al conectar, Android te enseñará qué datos pide MMG Performance " +
                             "(sueño, pasos, pulsaciones, peso y entrenamientos) y " +
                             "podrás aceptar solo los que quieras. Tus sesiones de " +
-                            "GYM se escribirán en Health Connect para que aparezcan " +
+                            "MMG Performance se escribirán en Health Connect para que aparezcan " +
                             "en tu sistema de salud."
                     )
                     Spacer(modifier = Modifier.height(12.dp))
@@ -171,21 +171,21 @@ fun PantallaSaludGYM(
         when (estado.estadoHuawei) {
             EstadoHuawei.SIN_CREDENCIALES -> TarjetaAvisoSalud(
                 titulo = "Reloj Huawei: conector en preparación",
-                texto = "GYM ya trae el conector oficial Huawei Health Service " +
+                texto = "MMG Performance ya trae el conector oficial Huawei Health Service " +
                     "Kit para leer pasos, calorías, distancia, pulso, SpO2, " +
                     "estrés, peso y sueño de tu reloj sin puentes de pago. " +
                     "Falta la aprobación de Huawei a la solicitud de la app: " +
                     "en cuanto llegue, aquí aparecerá el botón para vincular " +
                     "tu cuenta. Mientras tanto, la vía que funciona hoy es un " +
                     "puente de terceros, por ejemplo Health Sync: Huawei " +
-                    "Health -> Health Sync -> Health Connect -> GYM. Es de " +
+                    "Health -> Health Sync -> Health Connect -> MMG Performance. Es de " +
                     "pago tras la prueba y es decisión tuya."
             )
 
             EstadoHuawei.SIN_CONECTAR -> {
                 TarjetaAvisoSalud(
                     titulo = "Conecta tu reloj Huawei",
-                    texto = "Vincula tu cuenta HUAWEI ID y GYM leerá pasos, " +
+                    texto = "Vincula tu cuenta HUAWEI ID y MMG Performance leerá pasos, " +
                         "calorías, distancia, pulso, SpO2, estrés, peso y " +
                         "sueño de Huawei Health, solo lectura. En claro: " +
                         "Huawei solo comparte los datos generados después de " +

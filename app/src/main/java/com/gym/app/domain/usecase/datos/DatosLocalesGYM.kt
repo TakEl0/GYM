@@ -56,7 +56,7 @@ object DatosLocalesGYM {
                 "compra, análisis de técnica, tests de tiempo y las " +
                 "fotos de evolución (en el almacenamiento interno de " +
                 "la app). La copia automática de Android está " +
-                "desactivada para GYM, así que tampoco suben por ahí."
+                "desactivada para MMG Performance, así que tampoco suben por ahí."
         ),
         ApartadoPrivacidad(
             titulo = "¿Qué sale del móvil?",
@@ -131,7 +131,7 @@ object DatosLocalesGYM {
     ): String {
         val nombreEjercicio = copia.ejercicios.associate { it.id to it.nombre }
         val lineas = mutableListOf<String>()
-        lineas += "# GYM - Tus datos exportados"
+        lineas += "# MMG Performance - Tus datos exportados"
         lineas += "# Exportado el ${fechaHora(copia.cabecera.fechaExportacionEpochMs, zona)}"
         lineas += "# Archivo legible para Excel/LibreOffice. Para restaurar " +
             "la app usa la copia de seguridad JSON."

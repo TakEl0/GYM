@@ -8,7 +8,9 @@ package com.gym.app.presentation.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.presentation.viewmodel.AutenticacionViewModel
@@ -45,6 +47,9 @@ class PantallaAutenticacionGYMTest {
             )
         }
 
+        reglaCompose.onNodeWithContentDescription("Logotipo de MMG Performance")
+            .assertIsDisplayed()
+        reglaCompose.onNodeWithText("MMG Performance").assertIsDisplayed()
         reglaCompose.onNodeWithTag("campoEmail").assertIsDisplayed()
         reglaCompose.onNodeWithTag("campoPassword").assertIsDisplayed()
     }

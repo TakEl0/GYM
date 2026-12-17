@@ -139,7 +139,7 @@ fun PantallaPrivacidadDatosGYM(
         }
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = "Sin letra pequeña: qué guarda GYM, dónde, qué sale " +
+            text = "Sin letra pequeña: qué guarda MMG Performance, dónde, qué sale " +
                 "del móvil y cómo llevártelo o borrarlo todo.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -262,7 +262,7 @@ fun PantallaPrivacidadDatosGYM(
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = "Borra perfil, rutinas, sesiones, comidas, peso, " +
-                "medidas, fotos de evolución y todo lo demás que GYM " +
+                "medidas, fotos de evolución y todo lo demás que MMG Performance " +
                 "guarda aquí. No hay vuelta atrás: si quieres conservar " +
                 "algo, crea antes la copia de seguridad. Lo que vive " +
                 "fuera de la app (Health Connect, Huawei, copias que " +

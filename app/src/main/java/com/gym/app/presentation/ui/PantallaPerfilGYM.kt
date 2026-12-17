@@ -350,7 +350,7 @@ private fun TarjetaDatosUsuario(
                     )
                 } else {
                     Text(
-                        text = nombreUsuario ?: "Usuario GYM",
+                        text = nombreUsuario ?: "Usuario MMG Performance",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.SemiBold

@@ -1,14 +1,12 @@
 /**
  * @file PantallaAutenticacionGYM.kt
- * @brief Pantalla de autenticación de la aplicación GYM en Jetpack Compose.
+ * @brief Pantalla de autenticación de MMG Performance en Jetpack Compose.
  * Ofrece dos modos conmutables (iniciar sesión y registro) con campos de correo,
  * contraseña y nombre, indicador de carga y manejo de errores visible, todo ello
  * coherente con el tema oscuro azulado de la aplicación (TemaGYM).
  */
 package com.gym.app.presentation.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,7 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.AlternateEmail
@@ -46,7 +43,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -61,7 +57,7 @@ import com.gym.app.presentation.viewmodel.EstadoAutenticacion
 import com.gym.app.presentation.viewmodel.ModoAutenticacion
 
 /**
- * @brief Pantalla de autenticación de GYM.
+ * @brief Pantalla de autenticación de MMG Performance.
  * Crea el [AutenticacionViewModel] a partir del [ContenedorDependencias] y
  * muestra el formulario correspondiente al modo activo (inicio de sesión o
  * registro), junto con el estado reactivo de carga y errores.
@@ -114,29 +110,18 @@ fun PantallaAutenticacionGYM(
 }
 
 /**
- * @brief Cabecera con el logotipo textual y el eslogan de la aplicación.
- * Utiliza únicamente iconos vectoriales e texto, sin imágenes externas.
+ * @brief Cabecera con el escudo y el nombre de MMG Performance.
+ * Usa el mismo logotipo chocolate y dorado del icono del lanzador.
  */
 @Composable
 private fun CabeceraMarca() {
-    Box(
-        modifier = Modifier
-            .size(72.dp)
-            .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(20.dp)),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = Icons.Filled.FitnessCenter,
-            contentDescription = "Logotipo de GYM",
-            tint = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.size(36.dp)
-        )
-    }
+    LogotipoMMG(tamano = 112.dp)
     Spacer(modifier = Modifier.height(16.dp))
     Text(
-        text = "GYM",
-        style = MaterialTheme.typography.headlineLarge,
-        color = MaterialTheme.colorScheme.onBackground
+        text = "MMG Performance",
+        style = MaterialTheme.typography.headlineMedium,
+        color = MaterialTheme.colorScheme.onBackground,
+        fontWeight = FontWeight.Bold
     )
     Spacer(modifier = Modifier.height(4.dp))
     Text(

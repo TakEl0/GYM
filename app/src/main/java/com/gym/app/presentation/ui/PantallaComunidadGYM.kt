@@ -60,7 +60,7 @@ fun PantallaComunidadGYM(contenedor: ContenedorDependencias) {
                 .padding(16.dp)
         ) {
             Text(
-                text = "Comunidad GYM",
+                text = "Comunidad MMG Performance",
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onBackground,
                 fontWeight = FontWeight.Bold

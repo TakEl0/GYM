@@ -4,13 +4,13 @@
  *
  * Lógica pura, sin Android ni Room, para poder probarla con tests
  * unitarios: convertir la copia a texto JSON, leer un texto y decidir si
- * es una copia válida de GYM antes de tocar ningún dato, y contar lo que
+ * es una copia válida de MMG Performance antes de tocar ningún dato, y contar lo que
  * contiene para enseñárselo al usuario antes de restaurar.
  *
  * Reglas de validación, en orden:
  * 1. El texto tiene que ser JSON con la estructura exacta de la copia
  *    (claves desconocidas o tablas ausentes = archivo no válido).
- * 2. La cabecera tiene que declarar el formato de GYM.
+ * 2. La cabecera tiene que declarar el formato de MMG Performance.
  * 3. La versión del formato y la de la base de datos no pueden ser de una
  *    versión futura de la app: esta app no sabe restaurar lo que aún no
  *    conoce, y lo dice en claro en vez de intentarlo a medias.
@@ -106,19 +106,19 @@ object FormatoCopiaSeguridad {
     ): ResultadoLecturaCopia {
         if (texto.isBlank()) {
             return ResultadoLecturaCopia.Invalida(
-                "El archivo está vacío: no es una copia de seguridad de GYM."
+                "El archivo está vacío: no es una copia de seguridad de MMG Performance."
             )
         }
         val copia = try {
             json.decodeFromString<CopiaSeguridad>(texto)
         } catch (error: SerializationException) {
             return ResultadoLecturaCopia.Invalida(
-                "Este archivo no es una copia de seguridad de GYM o está " +
+                "Este archivo no es una copia de seguridad de MMG Performance o está " +
                     "dañado. No se ha tocado ningún dato."
             )
         } catch (error: IllegalArgumentException) {
             return ResultadoLecturaCopia.Invalida(
-                "Este archivo no es una copia de seguridad de GYM o está " +
+                "Este archivo no es una copia de seguridad de MMG Performance o está " +
                     "dañado. No se ha tocado ningún dato."
             )
         }
@@ -139,13 +139,13 @@ object FormatoCopiaSeguridad {
     fun validar(copia: CopiaSeguridad, versionBaseDatosActual: Int): String? {
         val cabecera: CabeceraCopiaSeguridad = copia.cabecera
         if (cabecera.formato != FORMATO_COPIA_SEGURIDAD) {
-            return "Este archivo no es una copia de seguridad de GYM. " +
+            return "Este archivo no es una copia de seguridad de MMG Performance. " +
                 "No se ha tocado ningún dato."
         }
         if (cabecera.versionFormato < 1 ||
             cabecera.versionFormato > VERSION_FORMATO_COPIA_SEGURIDAD
         ) {
-            return "Esta copia se creó con una versión más nueva de GYM " +
+            return "Esta copia se creó con una versión más nueva de MMG Performance " +
                 "(formato ${cabecera.versionFormato}) y esta app todavía " +
                 "no sabe restaurarla. Actualiza la app y vuelve a " +
                 "intentarlo. No se ha tocado ningún dato."
@@ -154,7 +154,7 @@ object FormatoCopiaSeguridad {
             cabecera.versionBaseDatos > versionBaseDatosActual
         ) {
             return "Esta copia viene de una versión más nueva de los " +
-                "datos de GYM y esta app todavía no sabe restaurarla. " +
+                "datos de MMG Performance y esta app todavía no sabe restaurarla. " +
                 "Actualiza la app y vuelve a intentarlo. No se ha tocado " +
                 "ningún dato."
         }

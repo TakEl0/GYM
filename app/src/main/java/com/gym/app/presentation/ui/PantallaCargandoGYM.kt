@@ -1,6 +1,6 @@
 /**
  * @file PantallaCargandoGYM.kt
- * @brief Pantalla de carga (splash) de la aplicación GYM en Jetpack Compose.
+ * @brief Pantalla de carga (splash) de MMG Performance en Jetpack Compose.
  * Se muestra mientras el estado de sesión es `EstadoSesion.CARGANDO` (por
  * ejemplo, durante la restauración de una sesión persistida), ofreciendo un
  * indicador de progreso circular centrado y coherente con el tema azulado.
@@ -24,8 +24,8 @@ import androidx.compose.ui.unit.dp
 
 /**
  * @brief Pantalla de carga simple de la aplicación.
- * Muestra un indicador de progreso circular centrado junto con el texto
- * "Cargando…" para informar al usuario de que la sesión se está restaurando.
+ * Muestra el escudo de MMG Performance, su nombre y un indicador de
+ * progreso circular mientras la sesión se está restaurando.
  */
 @Composable
 fun PantallaCargandoGYM() {
@@ -36,6 +36,14 @@ fun PantallaCargandoGYM() {
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            LogotipoMMG(tamano = 104.dp)
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = "MMG Performance",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Spacer(modifier = Modifier.height(24.dp))
             CircularProgressIndicator(
                 modifier = Modifier.size(56.dp),
                 color = MaterialTheme.colorScheme.primary,

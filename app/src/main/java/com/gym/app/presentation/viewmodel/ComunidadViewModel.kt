@@ -68,7 +68,7 @@ class ComunidadViewModel(
     // Nombre público: se prefiere el alias del perfil y, si no, el nombre real;
     // último recurso el correo de la sesión. Nunca un valor fijo.
     private val nombreUsuario: String =
-        contenedor.obtenerSesionActualCasoUso.ejecutar()?.user?.email?.substringBefore("@") ?: "Usuario GYM"
+        contenedor.obtenerSesionActualCasoUso.ejecutar()?.user?.email?.substringBefore("@") ?: "Usuario MMG Performance"
 
     private val _estado = MutableStateFlow(EstadoComunidad())
     val estado: StateFlow<EstadoComunidad> = _estado.asStateFlow()
