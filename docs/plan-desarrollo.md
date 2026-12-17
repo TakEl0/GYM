@@ -404,3 +404,57 @@ si Health Connect no está disponible o necesita actualización, y aviso en
 claro de que Huawei Health no sincroniza oficialmente y la vía es un puente
 de terceros tipo Health Sync, sin prometer sincronización directa. minSdk
 sube a 26, mínimo que exige Health Connect.)
+
+## Tests instrumentados de punta a punta (añadido 2026-12-17)
+
+Manu preguntó si se comprueba el funcionamiento de la app de punta a punta
+o solo que compila, y aprobó montar tests instrumentados. Hecho:
+
+- `app/src/androidTest/java/com/gym/app/e2e/ArranqueAppE2ETest.kt`: la
+  app real (MainActivity) abre en emulador y llega a acceso, onboarding
+  o inicio sin caerse.
+- `FlujosPrincipalesE2ETest.kt`: viaje completo tocando la interfaz real
+  (navegación, ViewModels y Room reales; solo la autenticación es la
+  simulada de desarrollo sin Supabase): entrar, onboarding, pantallas
+  principales (Inicio, Calendario, Nutrición, Peso, Comunidad, Perfil),
+  registrar agua (+250 ml) y adherencia (Cumple), crear una rutina a
+  mano con un ejercicio nuevo, entreno en vivo registrando una serie de
+  60 kg y finalizar hasta el resumen «¡Sesión completada!».
+- `DatosE2ETest.kt`: importar una dieta desde un PDF real generado en el
+  test (revisar borrador de 5 tomas y guardar), copia de seguridad
+  exportar → codificar → decodificar → restaurar → volver a exportar sin
+  perder registros, y agua y adherencia persistiendo en Room.
+- `MigracionesRoomE2ETest.kt`: cadena completa de migraciones 5→14 sobre
+  SQLite real con datos antiguos (perfil duplicado fusionado, orden de
+  bloques, series antiguas como efectivas sin RPE, tablas nuevas).
+
+La CI actual compila estos tests en cada `assembleDebug`
+(`compileDebugAndroidTestKotlin` enganchado en `app/build.gradle.kts`),
+pero **no los ejecuta**: ejecutarlos exige un emulador en GitHub Actions
+y la app de Muse no tiene permiso para editar `.github/workflows/*`.
+
+### Paso que Manu tiene que añadir a mano (una sola vez, 2 minutos)
+
+1. Abre https://github.com/TakEl0/GYM/edit/muse/ci-android/.github/workflows/android.yml
+2. Pega este paso al final del archivo, tal cual, con la misma sangría
+   que los demás pasos (6 espacios antes de `- name:`):
+
+```yaml
+      - name: Tests instrumentados en emulador
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          script: sh gradlew connectedDebugAndroidTest --stacktrace
+```
+
+3. Pulsa «Commit changes» y acepta. Desde entonces cada subida ejecuta
+   también los tests de punta a punta en un emulador Android 14, gratis
+   (repo público), y el verde significará compilación + tests unitarios
+   + flujos reales en emulador.
+
+En claro: ni con emulador se prueba su móvil real (cámara en directo con
+su cuerpo, Health Connect con su reloj, luz del gimnasio). Eso se valida
+el lunes 2026-12-21 en Fitness Park Aljub; el emulador caza antes las
+roturas de navegación, guardado y migraciones.

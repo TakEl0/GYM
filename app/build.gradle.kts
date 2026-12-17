@@ -245,3 +245,11 @@ tasks.withType<Test>().configureEach {
         }
     })
 }
+
+// Los tests instrumentados (app/src/androidTest) se ejecutan en emulador
+// (ver docs/plan-desarrollo.md, paso de workflow pendiente de añadir a mano).
+// Mientras tanto, que la CI actual al menos los compile en cada assemble:
+// así un test roto se detecta en verde/rojo sin esperar al emulador.
+tasks.matching { it.name == "assembleDebug" }.configureEach {
+    dependsOn("compileDebugAndroidTestKotlin")
+}
