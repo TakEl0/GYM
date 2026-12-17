@@ -288,9 +288,10 @@ android {
         }
     }
 }
+// Dependencia explícita general: varias tareas de AGP leen el directorio
+// de recursos generado y Gradle exige declararla en cada una.
 tasks.matching {
-    it.name != "generarIconoLanzador" &&
-        (it.name.contains("Resources") || it.name.contains("SourceSetPaths"))
+    it.name != "generarIconoLanzador"
 }.configureEach {
     dependsOn(generarIconoLanzador)
 }
