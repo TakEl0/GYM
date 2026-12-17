@@ -250,10 +250,19 @@ class FormatoCopiaSeguridadTest {
         val textoActual = FormatoCopiaSeguridad.codificar(copiaVacia())
         val textoAntiguo = textoActual
             .replace("\"versionBaseDatos\": 14", "\"versionBaseDatos\": 13")
-            .replace(Regex(",\\s*\"resultadosTestTiempo\": \\[\\]"), "")
-        assertTrue(!textoAntiguo.contains("resultadosTestTiempo"))
+            .replace(
+                Regex(",\\s*\"resultadosTestTiempo\": \\[\\s*\\]"), ""
+            )
+        assertTrue(
+            "la clave debe desaparecer del texto antiguo",
+            !textoAntiguo.contains("resultadosTestTiempo")
+        )
         val resultado = FormatoCopiaSeguridad.decodificar(textoAntiguo, 14)
-        assertTrue(resultado is ResultadoLecturaCopia.Valida)
+        assertTrue(
+            "una copia antigua sin tests de tiempo debe ser válida: " +
+                "$resultado",
+            resultado is ResultadoLecturaCopia.Valida
+        )
         val valida = resultado as ResultadoLecturaCopia.Valida
         assertTrue(valida.copia.resultadosTestTiempo.isEmpty())
         assertEquals(13, valida.copia.cabecera.versionBaseDatos)
