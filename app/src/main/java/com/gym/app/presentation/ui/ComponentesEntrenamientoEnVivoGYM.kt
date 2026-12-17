@@ -85,16 +85,6 @@ import com.gym.app.presentation.viewmodel.SesionActivaViewModel
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
-/** Estado del diálogo de serie: registro de una nueva serie o edición de una existente. */
-private sealed interface DialogoSerie {
-
-    /** Registro de una serie para el ejercicio indicado. */
-    data class Registrar(val ejercicioId: String) : DialogoSerie
-
-    /** Edición de una serie ya registrada. */
-    data class Editar(val serie: SerieRealizada) : DialogoSerie
-}
-
 /**
  * @brief Cabecera de la sesión en vivo con el nombre de la rutina, el cronómetro
  * total en `mm:ss`, la barra de progreso de series y el botón de finalizar.
