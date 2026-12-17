@@ -14,7 +14,8 @@ package com.gym.app.e2e
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasRole
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.onNode
@@ -53,7 +54,7 @@ class FlujosPrincipalesE2ETest {
     /** Pulsa el botón (rol Button) con ese texto, no pestañas ni etiquetas. */
     private fun pulsarBotonTexto(texto: String) {
         esperarTexto(texto)
-        val nodo = reglaCompose.onNode(hasText(texto) and hasRole(Role.Button))
+        val nodo = reglaCompose.onNode(hasText(texto) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
         try { nodo.performScrollTo() } catch (sinScroll: AssertionError) { }
         nodo.performClick()
         reglaCompose.waitForIdle()
