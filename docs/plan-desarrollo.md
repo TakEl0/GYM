@@ -90,6 +90,18 @@ Cada módulo se prueba en el gimnasio real antes de pasar al siguiente.
   (Hecho el 2026-12-16: tres preguntas de un toque, saltable, solo para
   quien empieza de cero; con rutinas o sesiones ya guardadas nunca bloquea.)
 - Pantallas monolíticas troceadas en componentes reutilizables.
+  (Avance 2026-12-17: las tres pantallas más grandes —Evolución
+  1.245 líneas, Nutrición 1.241 y Entrenamiento en vivo 945— troceadas
+  en componentes por sección en el mismo paquete, sin cambiar
+  comportamiento ni textos: PantallaEvolucionGYM queda en ~283 líneas
+  con ComponentesEvolucionGYM, ComponentesTestsTiempoGYM y
+  ComponentesHistorialTestsTiempoGYM; PantallaNutricionGYM en ~238 con
+  ComponentesNutricionGYM, ComponentesTomasNutricionGYM y
+  ComponentesResumenNutricionGYM; y PantallaEntrenamientoEnVivoGYM en
+  ~348 con ComponentesEntrenamientoEnVivoGYM. Quedan por trocear, entre
+  otras, Rutinas, Dashboard y Gimnasio. La actualización de stack se
+  deja para después de la prueba del lunes 21: cambiar SDK/librerías
+  a tres días de probarla en el gimnasio es el riesgo que no toca.)
 
 **Prueba en gimnasio real: lunes 2026-12-21.** Manu vuelve al gym ese día
 y prueba la app en el flujo completo: abrir, crear/importar rutina, entreno
