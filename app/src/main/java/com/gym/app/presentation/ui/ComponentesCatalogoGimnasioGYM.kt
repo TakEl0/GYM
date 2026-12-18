@@ -347,3 +347,119 @@ internal fun DialogoAlternativas(
         }
     )
 }
+
+/**
+ * @brief Diálogo «Ver alternativas» de una máquina del catálogo.
+ *
+ * Enseña solo alternativas reales con el parque marcado como «la tenemos»:
+ * primero la misma máquina de otra marca libre en su gimnasio y después
+ * ejercicios similares del mismo músculo ejecutables con sus máquinas o su
+ * material. Si no hay ninguna, lo dice en claro y explica cómo conseguirlas
+ * (marcar máquinas y material), sin inventar marcas ni máquinas.
+ *
+ * @param nombreMaquina Nombre de la máquina del catálogo consultada.
+ * @param opciones Opciones calculadas por el caso de uso del catálogo.
+ * @param onCerrar Acción de cierre del diálogo.
+ */
+@Composable
+internal fun DialogoAlternativasCatalogo(
+    nombreMaquina: String,
+    opciones: List<com.gym.app.domain.model.OpcionSustitucion>,
+    onCerrar: () -> Unit
+) {
+    val mismas = opciones.filterIsInstance<
+        com.gym.app.domain.model.OpcionSustitucion.MismaMaquinaOtraMarca>()
+    val similares = opciones.filterIsInstance<
+        com.gym.app.domain.model.OpcionSustitucion.EjercicioSimilar>()
+    AlertDialog(
+        onDismissRequest = onCerrar,
+        shape = RoundedCornerShape(RadioTarjetaPremium),
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = {
+            Column {
+                Text(
+                    text = "Alternativas reales",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = "En vez de: $nombreMaquina",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        text = {
+            if (opciones.isEmpty()) {
+                AvisoPremium(
+                    texto = "Sin alternativas con tu parque actual. Marca las máquinas " +
+                        "y el material que tengáis de verdad («la tenemos») y vuelve " +
+                        "a mirar: solo te ofreceré lo que puedas hacer ya en tu gimnasio.",
+                    tipo = TipoAvisoPremium.INFO
+                )
+            } else {
+                LazyColumn {
+                    if (mismas.isNotEmpty()) {
+                        item {
+                            TituloSeccionPremium(texto = "Misma máquina, otra marca")
+                        }
+                        items(mismas, key = { it.maquina.id }) { opcion ->
+                            FilaAlternativaCatalogo(
+                                titulo = listOfNotNull(
+                                    opcion.maquina.nombre, opcion.maquina.marca
+                                ).distinct().joinToString(" · "),
+                                motivo = opcion.motivo
+                            )
+                        }
+                    }
+                    if (similares.isNotEmpty()) {
+                        item {
+                            TituloSeccionPremium(texto = "Ejercicios similares")
+                        }
+                        items(similares, key = { it.ejercicio.id }) { opcion ->
+                            FilaAlternativaCatalogo(
+                                titulo = opcion.ejercicio.nombre,
+                                motivo = opcion.motivo
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onCerrar) {
+                Text("Cerrar", color = MaterialTheme.colorScheme.secondary)
+            }
+        }
+    )
+}
+
+/** Fila de una alternativa del catálogo: título y motivo en lenguaje llano. */
+@Composable
+private fun FilaAlternativaCatalogo(titulo: String, motivo: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Filled.FitnessCenter,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.tertiary,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(modifier = Modifier.size(8.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = titulo,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = motivo,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}

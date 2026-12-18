@@ -16,10 +16,12 @@ import com.gym.app.domain.model.ClubGimnasio
 import com.gym.app.domain.model.Ejercicio
 import com.gym.app.domain.model.Gimnasio
 import com.gym.app.domain.model.MaterialSuelto
+import com.gym.app.domain.model.OpcionSustitucion
 import com.gym.app.domain.model.PresetCadena
 import com.gym.app.domain.model.PresetsCadenaGimnasio
 import com.gym.app.domain.repository.RepositorioEjercicio
 import com.gym.app.domain.repository.RepositorioGimnasio
+import com.gym.app.domain.usecase.gimnasio.AlternativasCatalogoCasoUso
 import com.gym.app.domain.usecase.gimnasio.AlternativasMaquinaCasoUso
 import com.gym.app.domain.usecase.gimnasio.GuardarGimnasioCasoUso
 import java.util.UUID
@@ -40,6 +42,11 @@ import kotlinx.coroutines.launch
  * @property alternativas Ejercicios alternativos sugeridos para la máquina
  * seleccionada (lista vacía si aún no se ha consultado).
  * @property consultandoAlternativas Indica si la consulta de alternativas está en curso.
+ * @property alternativasCatalogo Opciones reales para la máquina del catálogo
+ * consultada con «Ver alternativas» (otra marca en el parque o ejercicios
+ * similares ejecutables con lo marcado).
+ * @property maquinaAlternativasNombre Nombre de la máquina del catálogo cuyas
+ * alternativas se están enseñando (null si el diálogo está cerrado).
  * @property cargando Indica si los datos están en proceso de carga.
  * @property error Mensaje de error si alguna operación falló (null en caso normal).
  * @property mensajeGuardado Confirmación visible de la última acción guardada
@@ -50,6 +57,8 @@ data class EstadoGimnasio(
     val ejercicios: List<Ejercicio> = emptyList(),
     val alternativas: List<Ejercicio> = emptyList(),
     val consultandoAlternativas: Boolean = false,
+    val alternativasCatalogo: List<OpcionSustitucion> = emptyList(),
+    val maquinaAlternativasNombre: String? = null,
     val cargando: Boolean = true,
     val error: String? = null,
     val mensajeGuardado: String? = null
@@ -81,6 +90,9 @@ class GimnasioViewModel(
 
     /** Caso de uso de alternativas de máquina, sobre el repositorio inyectado. */
     private val alternativasMaquinaCasoUso = AlternativasMaquinaCasoUso(repositorioGimnasio, dispatcherOperaciones)
+
+    /** Caso de uso de alternativas del catálogo según el parque marcado. */
+    private val alternativasCatalogoCasoUso = AlternativasCatalogoCasoUso()
 
     /**
      * @brief Constructor secundario que resuelve las dependencias reales desde
@@ -355,6 +367,43 @@ class GimnasioViewModel(
      */
     fun cerrarAlternativas() {
         _estado.update { it.copy(alternativas = emptyList()) }
+    }
+
+    /**
+     * @brief «Ver alternativas» de una máquina del catálogo: misma máquina de
+     * otra marca libre en el parque marcado y ejercicios similares del mismo
+     * músculo ejecutables con las máquinas o el material marcados. La
+     * respuesta siempre se ve: el diálogo se abre con el resultado, aunque
+     * sea «sin alternativas con tu parque actual».
+     * @param idCatalogo Identificador de la entrada del catálogo consultada.
+     */
+    fun verAlternativasCatalogo(idCatalogo: String) {
+        val entrada = CatalogoMaquinaria.maquinas.firstOrNull { it.id == idCatalogo }
+        if (entrada == null) {
+            _estado.update {
+                it.copy(error = "Esa máquina ya no está en el catálogo; vuelve a abrir Gimnasio.")
+            }
+            return
+        }
+        val opciones = alternativasCatalogoCasoUso.ejecutar(
+            entrada = entrada,
+            parque = _estado.value.gimnasio?.maquinas.orEmpty(),
+            catalogoEjercicios = _estado.value.ejercicios
+        )
+        _estado.update {
+            it.copy(
+                alternativasCatalogo = opciones,
+                maquinaAlternativasNombre = entrada.nombre,
+                error = null
+            )
+        }
+    }
+
+    /** Cierra el diálogo de alternativas del catálogo. */
+    fun cerrarAlternativasCatalogo() {
+        _estado.update {
+            it.copy(alternativasCatalogo = emptyList(), maquinaAlternativasNombre = null)
+        }
     }
 
     /**

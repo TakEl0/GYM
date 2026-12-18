@@ -78,6 +78,7 @@ fun SeccionCatalogoGimnasio(
     onAlternarMaquina: (String, Boolean) -> Unit,
     onGuardarMaterial: (MaterialSuelto, Int) -> Unit,
     onVerGuia: (Maquina) -> Unit,
+    onVerAlternativas: (String) -> Unit = {},
     onPonerClubComoMiGimnasio: (ClubGimnasio) -> Unit = {}
 ) {
     var marcaFiltro by remember { mutableStateOf<String?>(null) }
@@ -181,8 +182,28 @@ fun SeccionCatalogoGimnasio(
                             },
                             icono = if (tenemos) Icons.Filled.Check else null
                         )
-                        TextButton(onClick = { onVerGuia(CatalogoMaquinaria.aMaquina(entrada)) }) {
-                            Text("Ver guía de la máquina")
+                        Row {
+                            TextButton(
+                                onClick = { onVerGuia(CatalogoMaquinaria.aMaquina(entrada)) },
+                                modifier = Modifier.semantics {
+                                    contentDescription = "Ver guía de ${entrada.nombre}"
+                                }
+                            ) {
+                                Text("Ver guía")
+                            }
+                            TextButton(
+                                onClick = { onVerAlternativas(entrada.id) },
+                                modifier = Modifier.semantics {
+                                    contentDescription =
+                                        "Ver alternativas a ${entrada.nombre} con tu parque"
+                                }
+                            ) {
+                                Text(
+                                    "Ver alternativas",
+                                    color = MaterialTheme.colorScheme.secondary,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
                         }
                     }
                     Switch(

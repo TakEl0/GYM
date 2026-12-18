@@ -152,6 +152,7 @@ fun PantallaGimnasioGYM(contenedor: ContenedorDependencias) {
                         onPreset = viewModel::aplicarPresetCadena,
                         onAlternarMaquina = viewModel::alternarMaquinaCatalogo,
                         onGuardarMaterial = viewModel::guardarMaterial,
+                        onVerAlternativas = viewModel::verAlternativasCatalogo,
                         onPonerClubComoMiGimnasio = viewModel::aplicarClub,
                         onVerGuia = { maquina ->
                             guiaVisible = CatalogoGuiasMaquinaria.paraMaquina(maquina)
@@ -175,6 +176,14 @@ fun PantallaGimnasioGYM(contenedor: ContenedorDependencias) {
 
     guiaVisible?.let { guia ->
         DialogoGuiaMaquina(guia = guia, onCerrar = { guiaVisible = null })
+    }
+
+    estado.maquinaAlternativasNombre?.let { nombreMaquina ->
+        DialogoAlternativasCatalogo(
+            nombreMaquina = nombreMaquina,
+            opciones = estado.alternativasCatalogo,
+            onCerrar = viewModel::cerrarAlternativasCatalogo
+        )
     }
 
     if (estado.alternativas.isNotEmpty() || estado.consultandoAlternativas) {

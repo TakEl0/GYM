@@ -733,3 +733,13 @@ prueba en móvil real ni en emulador: lo que Manu vea al instalar este
 APK manda. Hasta que Manu cree el secreto
 `GYM_DEBUG_KEYSTORE_BASE64` y pegue el bloque `env`, esta instalación
 puede pedir desinstalar una vez más en vez de actualizar encima.
+
+- Botón «Ver alternativas» en el catálogo de máquinas (pedido por Manu
+  el 2026-12-18): cada tarjeta del catálogo enseña, reutilizando el
+  motor de sustitución del entrenamiento en vivo, la misma máquina de
+  otra marca libre en el parque marcado como «la tenemos» y ejercicios
+  similares del mismo músculo ejecutables con las máquinas o el material
+  marcados (barra/mancuernas exigen su material; peso corporal siempre).
+  Sin marcas ni máquinas inventadas: si no hay alternativas con el
+  parque actual, el diálogo lo dice y explica que marque lo que tengan.
+  Tests unitarios nuevos del caso de uso del catálogo.
