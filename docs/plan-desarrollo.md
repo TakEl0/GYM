@@ -721,9 +721,15 @@ bloque de la mañana (Agenda, Peso, Comunidad y Perfil ya estaban):
   silencio. Tests unitarios nuevos de los ViewModels de Gimnasio,
   Sesiones, Entrenador y Técnica para estas confirmaciones y errores.
 
-Verificación: pendiente de CI y de móvil. En local no se pudo compilar
+Verificación: commit `25cfbe4`, CI
+https://github.com/TakEl0/GYM/actions/runs/50336294799 con tests
+unitarios, compilación del APK y artefacto `GYM-debug-apk` (51,9 MB)
+en verde; el paso de emulador sigue rojo por «Timeout waiting for
+emulator to boot» sin KVM, como antes. En local no se pudo compilar
 (no hay dependencias de Gradle en caché y la descarga de la
-distribución falla), así que solo constan comprobaciones estáticas
-(`git diff --check`, balance de llaves/paréntesis, imports sin uso y
-referencias cruzadas). No se afirma CI verde: lo que la CI compruebe
-al subir y lo que Manu vea al instalar el APK manda.
+distribución falla), así que antes de subir solo constaban
+comprobaciones estáticas. Esto es compilación y tests unitarios, no
+prueba en móvil real ni en emulador: lo que Manu vea al instalar este
+APK manda. Hasta que Manu cree el secreto
+`GYM_DEBUG_KEYSTORE_BASE64` y pegue el bloque `env`, esta instalación
+puede pedir desinstalar una vez más en vez de actualizar encima.
