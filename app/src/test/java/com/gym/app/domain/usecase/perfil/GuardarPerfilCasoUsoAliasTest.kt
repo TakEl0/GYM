@@ -132,4 +132,37 @@ class GuardarPerfilCasoUsoAliasTest {
         assertTrue(resultado.isSuccess)
         coVerify(exactly = 1) { repositorio.guardarPerfil(match { it.alias == "ana_gym" }) }
     }
+
+    @Test
+    fun `alias se guarda aunque falten los datos de objetivos`() = runTest {
+        // El perfil que crea el registro nace sin peso, altura, edad, sexo,
+        // factor ni objetivo: eso no puede bloquear guardar nombre y alias.
+        val perfilIncompleto = PerfilUsuario(
+            id = "perfil-1",
+            email = "usuario@correo.com",
+            nombre = "Manu",
+            alias = "manu_gym"
+        )
+
+        val resultado = casoUso.ejecutar(perfilIncompleto)
+
+        assertTrue(resultado.isSuccess)
+        coVerify(exactly = 1) {
+            repositorio.guardarPerfil(match { it.alias == "manu_gym" && it.pesoObjetivoKg == null })
+        }
+    }
+
+    @Test
+    fun `dato de objetivos informado pero invalido sigue rechazado`() = runTest {
+        val resultado = casoUso.ejecutar(
+            crearPerfil(alias = "manu_gym").copy(pesoObjetivoKg = -1.0)
+        )
+
+        assertTrue(resultado.isFailure)
+        assertEquals(
+            "El peso objetivo debe ser mayor que 0 kg.",
+            resultado.exceptionOrNull()?.message
+        )
+        coVerify(exactly = 0) { repositorio.guardarPerfil(any()) }
+    }
 }

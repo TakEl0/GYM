@@ -25,9 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Logout
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -39,17 +37,12 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -87,7 +80,6 @@ fun PantallaPerfilGYM(contenedor: ContenedorDependencias) {
     val usuarioId = remember {
         contenedor.obtenerSesionActualCasoUso.ejecutar()?.user?.id ?: ""
     }
-    val snackbarHost = remember { SnackbarHostState() }
 
     // El ViewModel se construye solo si disponemos de un identificador de usuario;
     // de lo contrario se muestra la tarjeta con el correo y el cierre de sesión.
@@ -103,24 +95,16 @@ fun PantallaPerfilGYM(contenedor: ContenedorDependencias) {
         return
     }
 
-    val viewModel: PerfilViewModel = viewModel { PerfilViewModel(usuarioId, contenedor) }
+    val viewModel: PerfilViewModel = viewModel {
+        PerfilViewModel(usuarioId, correoSesion.orEmpty(), contenedor)
+    }
     val estado by viewModel.estado.collectAsStateWithLifecycle()
 
-    // Notifica los mensajes temporales de éxito/error mediante Snackbar.
-    LaunchedEffect(estado.mensajeExito, estado.error) {
-        estado.mensajeExito?.let {
-            snackbarHost.showSnackbar(it)
-            viewModel.limpiarMensajes()
-        }
-        estado.error?.let {
-            snackbarHost.showSnackbar(it)
-            viewModel.limpiarMensajes()
-        }
-    }
+    // Éxito y error se muestran como aviso dentro de la pantalla (abajo),
+    // no como mensaje fugaz que puede pasar desapercibido.
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbarHost) }
+        containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -130,18 +114,23 @@ fun PantallaPerfilGYM(contenedor: ContenedorDependencias) {
                 .padding(horizontal = 16.dp)
         ) {
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Perfil",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = "Tu cuenta, tus datos y tus objetivos",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            EncabezadoPantallaPremium(
+                titulo = "Perfil",
+                subtitulo = "Tu cuenta, tus datos y tus objetivos",
+                inicialAvatar = estado.nombreEditado.ifBlank { estado.perfil?.nombre }
             )
             Spacer(modifier = Modifier.height(20.dp))
+
+            // Confirmación o error dentro de la pantalla, junto a la acción:
+            // guardar nunca parece que no ha hecho nada.
+            estado.mensajeExito?.let { mensaje ->
+                AvisoPremium(texto = mensaje, tipo = TipoAvisoPremium.EXITO)
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+            estado.error?.let { error ->
+                AvisoPremium(texto = error, tipo = TipoAvisoPremium.ERROR)
+                Spacer(modifier = Modifier.height(16.dp))
+            }
 
             // Tarjeta con el nombre real (editable), alias (editable) y correo.
             TarjetaDatosUsuario(
@@ -156,12 +145,15 @@ fun PantallaPerfilGYM(contenedor: ContenedorDependencias) {
             Spacer(modifier = Modifier.height(20.dp))
 
             // Botón para guardar el nombre y el alias editados.
+            // Siempre pulsable salvo mientras guarda: si falta el nombre o el
+            // alias no vale, al pulsar se explica arriba en lenguaje llano en
+            // vez de dejar un botón apagado sin motivo.
             Button(
                 onClick = viewModel::guardarPerfilCompleto,
-                enabled = !estado.guardando && estado.nombreEditado.isNotBlank(),
+                enabled = !estado.guardando,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp),
+                    .height(52.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
                 if (estado.guardando) {
@@ -178,12 +170,7 @@ fun PantallaPerfilGYM(contenedor: ContenedorDependencias) {
             Spacer(modifier = Modifier.height(24.dp))
 
             // Datos antropométricos y objetivos editables.
-            Text(
-                text = "Datos y objetivos",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontWeight = FontWeight.SemiBold
-            )
+            TituloSeccionPremium(texto = "Datos y objetivos")
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = "Estos datos se usan para calcular tu metabolismo (Mifflin-St Jeor) y tus objetivos diarios.",
@@ -194,12 +181,23 @@ fun PantallaPerfilGYM(contenedor: ContenedorDependencias) {
 
             val perfil = estado.perfil
             if (perfil == null) {
-                Text(
-                    text = "Cargando tu perfil…",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                AvisoPremium(
+                    texto = "Tu perfil aún se está cargando en el móvil. " +
+                        "Puedes guardar tu nombre y tu alias igualmente; " +
+                        "los objetivos aparecerán en cuanto cargue.",
+                    tipo = TipoAvisoPremium.INFO
                 )
             } else {
+                if (!perfil.esCompleto) {
+                    AvisoPremium(
+                        texto = "Te faltan datos de objetivos por completar. " +
+                            "No pasa nada: tu nombre y tu alias se guardan " +
+                            "igual, y esto solo sirve para calcular tus " +
+                            "calorías y macros.",
+                        tipo = TipoAvisoPremium.INFO
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
                 FormularioObjetivos(
                     perfil = perfil,
                     guardando = estado.guardando,
@@ -259,20 +257,26 @@ private fun PerfilSinUsuario(
                 .padding(horizontal = 16.dp)
         ) {
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Perfil",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontWeight = FontWeight.SemiBold
+            EncabezadoPantallaPremium(
+                titulo = "Perfil",
+                subtitulo = "Tu cuenta, tus datos y tus objetivos"
             )
             Spacer(modifier = Modifier.height(20.dp))
+            AvisoPremium(
+                texto = "No hemos podido identificar tu sesión en este móvil, " +
+                    "así que el nombre y el alias no se pueden editar aquí. " +
+                    "Cierra sesión y vuelve a entrar para recuperar tu perfil.",
+                tipo = TipoAvisoPremium.INFO
+            )
+            Spacer(modifier = Modifier.height(16.dp))
             TarjetaDatosUsuario(
                 correoSesion = correoSesion,
                 nombreUsuario = null,
                 nombreEditado = "",
                 onNombreCambiado = {},
                 aliasEditado = "",
-                onAliasCambiado = {}
+                onAliasCambiado = {},
+                editable = false
             )
             Spacer(modifier = Modifier.height(24.dp))
             OutlinedButton(
@@ -311,12 +315,17 @@ private fun TarjetaDatosUsuario(
     nombreEditado: String,
     onNombreCambiado: (String) -> Unit,
     aliasEditado: String,
-    onAliasCambiado: (String) -> Unit
+    onAliasCambiado: (String) -> Unit,
+    editable: Boolean = true
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        shape = RoundedCornerShape(RadioTarjetaPremium),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier
@@ -340,22 +349,18 @@ private fun TarjetaDatosUsuario(
             }
             Spacer(modifier = Modifier.size(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                if (nombreEditado.isNotEmpty()) {
-                    OutlinedTextField(
-                        value = nombreEditado,
-                        onValueChange = onNombreCambiado,
-                        label = { Text("Nombre y apellidos") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                } else {
-                    Text(
-                        text = nombreUsuario ?: "Usuario MMG Performance",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
+                // El campo se muestra siempre, también vacío: antes, sin
+                // nombre guardado, no había dónde escribirlo y el botón de
+                // guardar quedaba apagado sin explicación.
+                OutlinedTextField(
+                    value = nombreEditado,
+                    onValueChange = onNombreCambiado,
+                    label = { Text("Nombre y apellidos") },
+                    placeholder = { Text(nombreUsuario ?: "Tu nombre") },
+                    singleLine = true,
+                    enabled = editable,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 Text(
                     text = correoSesion ?: "Sesión iniciada",
                     style = MaterialTheme.typography.bodyMedium,
@@ -366,7 +371,16 @@ private fun TarjetaDatosUsuario(
                     value = aliasEditado,
                     onValueChange = onAliasCambiado,
                     label = { Text("Alias (nombre de usuario)") },
+                    placeholder = { Text("Ej. manu_gym") },
+                    supportingText = {
+                        Text(
+                            "Opcional. De 2 a 24 caracteres: letras, números, " +
+                                "guiones o guiones bajos, sin espacios. Es el " +
+                                "nombre que se verá en Comunidad."
+                        )
+                    },
                     singleLine = true,
+                    enabled = editable,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -528,12 +542,7 @@ private fun SelectorTema(contenedor: ContenedorDependencias) {
         .observarPreferencias()
         .collectAsStateWithLifecycle(initialValue = PreferenciasGYM())
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = "Apariencia",
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            fontWeight = FontWeight.SemiBold
-        )
+        TituloSeccionPremium(texto = "Apariencia")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
                 ModoTema.SISTEMA to "Sistema",

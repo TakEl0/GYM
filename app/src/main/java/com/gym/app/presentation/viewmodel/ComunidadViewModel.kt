@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.util.UUID
@@ -65,38 +66,68 @@ class ComunidadViewModel(
     private val usuarioId: String =
         contenedor.obtenerSesionActualCasoUso.ejecutar()?.user?.id ?: ""
 
-    // Nombre público: se prefiere el alias del perfil y, si no, el nombre real;
-    // último recurso el correo de la sesión. Nunca un valor fijo.
-    private val nombreUsuario: String =
+    // Nombre público: se prefiere el alias del perfil y, si no, el nombre
+    // real; último recurso el correo de la sesión. Nunca un valor fijo.
+    // Se actualiza en cuanto el perfil local emite (ver init).
+    private var nombreUsuario: String =
         contenedor.obtenerSesionActualCasoUso.ejecutar()?.user?.email?.substringBefore("@") ?: "Usuario MMG Performance"
+
+    // Trabajos de carga en curso: recargar cancela los anteriores en vez de
+    // acumular colectores que compiten por el mismo estado.
+    private var trabajoPublicaciones: Job? = null
+    private var trabajoEventos: Job? = null
 
     private val _estado = MutableStateFlow(EstadoComunidad())
     val estado: StateFlow<EstadoComunidad> = _estado.asStateFlow()
 
     init {
         cargarDatos()
+        // Alias/nombre reales del perfil guardado en el móvil, para firmar
+        // las publicaciones como el usuario espera verlas.
+        if (usuarioId.isNotBlank()) {
+            viewModelScope.launch {
+                contenedor.obtenerPerfilCasoUso.ejecutar(usuarioId).collect { perfil ->
+                    val publico = perfil?.alias?.takeIf { it.isNotBlank() }
+                        ?: perfil?.nombre?.takeIf { it.isNotBlank() }
+                    if (!publico.isNullOrBlank()) {
+                        nombreUsuario = publico
+                    }
+                }
+            }
+        }
     }
 
     /**
      * @brief Carga las publicaciones y los eventos de la comunidad de forma reactiva.
      */
     fun cargarDatos() {
-        viewModelScope.launch {
-            _estado.update { it.copy(cargando = true) }
+        trabajoPublicaciones?.cancel()
+        trabajoEventos?.cancel()
+        trabajoPublicaciones = viewModelScope.launch {
+            _estado.update { it.copy(cargando = true, error = null) }
             try {
                 repositorio.observarPublicaciones().collect { pubs ->
                     _estado.update { it.copy(publicaciones = pubs, cargando = false) }
                 }
             } catch (e: Exception) {
-                _estado.update { it.copy(cargando = false, error = "Error al cargar la comunidad") }
+                _estado.update {
+                    it.copy(
+                        cargando = false,
+                        error = "No se pudo cargar la comunidad. " +
+                            "Comprueba tu conexión y vuelve a intentarlo."
+                    )
+                }
             }
         }
-        viewModelScope.launch {
+        trabajoEventos = viewModelScope.launch {
             try {
                 repositorio.observarEventosCalendario().collect { evs ->
                     _estado.update { it.copy(eventos = evs) }
                 }
-            } catch (_: Exception) {}
+            } catch (_: Exception) {
+                // Los eventos son secundarios: si fallan, el muro sigue y la
+                // sección muestra su estado vacío, sin tapar el resto.
+            }
         }
     }
 
@@ -107,7 +138,19 @@ class ComunidadViewModel(
      * @param tipo Tipo de publicación (por defecto ENTRENAMIENTO).
      */
     fun crearPublicacion(contenido: String, urlImagen: String?, tipo: String = "ENTRENAMIENTO") {
-        if (contenido.isBlank()) return
+        if (contenido.isBlank()) {
+            _estado.update { it.copy(error = "Escribe algo antes de publicar.", mensajeExito = null) }
+            return
+        }
+        if (usuarioId.isBlank()) {
+            _estado.update {
+                it.copy(
+                    error = "Necesitas iniciar sesión para publicar en la comunidad.",
+                    mensajeExito = null
+                )
+            }
+            return
+        }
         viewModelScope.launch {
             val pub = Publicacion(
                 id = UUID.randomUUID().toString(),
@@ -120,10 +163,21 @@ class ComunidadViewModel(
             )
             val resultado = repositorio.crearPublicacion(pub)
             if (resultado.isSuccess) {
-                _estado.update { it.copy(mensajeExito = "Publicación compartida con éxito") }
+                _estado.update {
+                    it.copy(
+                        mensajeExito = "Publicación compartida. Ya se ve en el muro.",
+                        error = null
+                    )
+                }
                 cargarDatos()
             } else {
-                _estado.update { it.copy(error = "No se pudo compartir la publicación") }
+                _estado.update {
+                    it.copy(
+                        error = "No se pudo publicar. Comprueba tu conexión " +
+                            "y que tu sesión sigue iniciada, y vuelve a intentarlo.",
+                        mensajeExito = null
+                    )
+                }
             }
         }
     }
@@ -134,6 +188,15 @@ class ComunidadViewModel(
      * @param tipoReaccion Tipo de reacción (p. ej. "LIKE").
      */
     fun reaccionar(publicacionId: String, tipoReaccion: String) {
+        if (usuarioId.isBlank()) {
+            _estado.update {
+                it.copy(
+                    error = "Necesitas iniciar sesión para reaccionar en la comunidad.",
+                    mensajeExito = null
+                )
+            }
+            return
+        }
         viewModelScope.launch {
             val reaccion = Reaccion(
                 id = UUID.randomUUID().toString(),
@@ -141,8 +204,20 @@ class ComunidadViewModel(
                 userId = usuarioId,
                 tipoReaccion = tipoReaccion
             )
-            repositorio.reaccionar(reaccion)
-            cargarDatos()
+            val resultado = repositorio.reaccionar(reaccion)
+            if (resultado.isSuccess) {
+                _estado.update { it.copy(error = null) }
+                cargarDatos()
+            } else {
+                // Antes el fallo se tragaba y el botón parecía no responder.
+                _estado.update {
+                    it.copy(
+                        error = "No se pudo guardar tu reacción. " +
+                            "Comprueba tu conexión y vuelve a tocarla.",
+                        mensajeExito = null
+                    )
+                }
+            }
         }
     }
 

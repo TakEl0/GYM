@@ -57,6 +57,7 @@ data class EstadoPerfil(
  */
 class PerfilViewModel(
     private val usuarioId: String,
+    private val correoSesion: String = "",
     private val guardarPerfilCasoUso: GuardarPerfilCasoUso,
     private val actualizarObjetivosCasoUso: ActualizarObjetivosPerfilCasoUso,
     observarPerfil: kotlinx.coroutines.flow.Flow<PerfilUsuario?>
@@ -68,8 +69,13 @@ class PerfilViewModel(
      * @param usuarioId Identificador del usuario autenticado.
      * @param contenedor Contenedor de dependencias de la aplicación.
      */
-    constructor(usuarioId: String, contenedor: ContenedorDependencias) : this(
+    constructor(
+        usuarioId: String,
+        correoSesion: String,
+        contenedor: ContenedorDependencias
+    ) : this(
         usuarioId = usuarioId,
+        correoSesion = correoSesion,
         guardarPerfilCasoUso = contenedor.guardarPerfilCasoUso,
         actualizarObjetivosCasoUso = contenedor.actualizarObjetivosPerfilCasoUso,
         observarPerfil = contenedor.obtenerPerfilCasoUso.ejecutar(usuarioId)
@@ -77,6 +83,12 @@ class PerfilViewModel(
 
     private val _estado = MutableStateFlow(EstadoPerfil())
     val estado: StateFlow<EstadoPerfil> = _estado.asStateFlow()
+
+    // Si el usuario ya ha tocado un campo, la emisión del perfil guardado no
+    // debe pisar lo que está escribiendo ni resucitar un alias que acaba de
+    // borrar (antes, al quedar el campo en blanco, se rellenaba solo).
+    private var nombreTocado = false
+    private var aliasTocado = false
 
     // Perfil observado: actualiza el estado cuando la fuente de datos emite.
     private val perfilObservado = observarPerfil
@@ -94,8 +106,8 @@ class PerfilViewModel(
                     _estado.update {
                         it.copy(
                             perfil = perfilNoNulo,
-                            nombreEditado = if (it.nombreEditado.isBlank()) perfilNoNulo.nombre else it.nombreEditado,
-                            aliasEditado = if (it.aliasEditado.isBlank()) perfilNoNulo.alias.orEmpty() else it.aliasEditado
+                            nombreEditado = if (nombreTocado) it.nombreEditado else perfilNoNulo.nombre,
+                            aliasEditado = if (aliasTocado) it.aliasEditado else perfilNoNulo.alias.orEmpty()
                         )
                     }
                 }
@@ -108,6 +120,7 @@ class PerfilViewModel(
      * @param valor Nuevo texto del campo nombre.
      */
     fun actualizarNombre(valor: String) {
+        nombreTocado = true
         _estado.update { it.copy(nombreEditado = valor, error = null, mensajeExito = null) }
     }
 
@@ -116,6 +129,7 @@ class PerfilViewModel(
      * @param valor Nuevo texto del campo alias.
      */
     fun actualizarAlias(valor: String) {
+        aliasTocado = true
         _estado.update { it.copy(aliasEditado = valor, error = null, mensajeExito = null) }
     }
 
@@ -124,7 +138,16 @@ class PerfilViewModel(
      * usando [GuardarPerfilCasoUso]. Muestra error de validación o éxito al terminar.
      */
     fun guardarPerfilCompleto() {
-        val actual = _estado.value.perfil ?: return
+        // Si el perfil aún no existe en local (registro recién hecho o
+        // sincronización pendiente), se crea con el id y el correo de la
+        // sesión: antes esta función salía en silencio y el botón parecía
+        // no hacer nada.
+        val actual = _estado.value.perfil ?: PerfilUsuario(
+            id = usuarioId,
+            email = correoSesion,
+            nombre = _estado.value.nombreEditado.trim(),
+            alias = _estado.value.aliasEditado.trim()
+        )
         viewModelScope.launch {
             _estado.update { it.copy(guardando = true, error = null, mensajeExito = null) }
             val resultado = guardarPerfilCasoUso.ejecutar(
@@ -134,7 +157,7 @@ class PerfilViewModel(
                 )
             )
             resultado
-                .onSuccess { _estado.update { it.copy(guardando = false, mensajeExito = "Perfil guardado correctamente.") } }
+                .onSuccess { _estado.update { it.copy(guardando = false, mensajeExito = "Nombre y alias guardados. Los verás en Inicio y en Comunidad.") } }
                 .onFailure { excepcion ->
                     _estado.update {
                         it.copy(
@@ -172,7 +195,13 @@ class PerfilViewModel(
      * [ActualizarObjetivosPerfilCasoUso] (no toca el nombre).
      */
     fun guardarObjetivos() {
-        val actual = _estado.value.perfil ?: return
+        val actual = _estado.value.perfil
+        if (actual == null) {
+            _estado.update {
+                it.copy(error = "Tu perfil aún se está cargando. Espera un momento y vuelve a intentarlo.")
+            }
+            return
+        }
         viewModelScope.launch {
             _estado.update { it.copy(guardando = true, error = null, mensajeExito = null) }
             val resultado = actualizarObjetivosCasoUso.ejecutar(

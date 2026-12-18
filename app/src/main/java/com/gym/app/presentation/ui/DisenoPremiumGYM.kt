@@ -28,6 +28,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -346,4 +349,82 @@ internal fun formatearMiles(valor: Int): String {
     val digitos = kotlin.math.abs(valor).toString()
     val grupos = digitos.reversed().chunked(3).joinToString(".").reversed()
     return signo + grupos
+}
+
+/** Tipo de aviso en pantalla del sistema premium. */
+internal enum class TipoAvisoPremium { EXITO, ERROR, INFO }
+
+/**
+ * @brief Aviso visible dentro de la pantalla (éxito, error o información).
+ *
+ * A diferencia de un mensaje fugaz, queda en la propia pantalla junto a la
+ * acción que lo provocó, para que guardar, publicar o reaccionar nunca
+ * parezca que no ha hecho nada.
+ *
+ * @param texto Mensaje en lenguaje llano.
+ * @param tipo Éxito (verde militar), error (rojo del tema) o información
+ * (chocolate).
+ * @param modifier Modificador externo.
+ */
+@Composable
+internal fun AvisoPremium(
+    texto: String,
+    tipo: TipoAvisoPremium = TipoAvisoPremium.INFO,
+    modifier: Modifier = Modifier
+) {
+    val fondo = when (tipo) {
+        TipoAvisoPremium.EXITO -> MaterialTheme.colorScheme.tertiaryContainer
+        TipoAvisoPremium.ERROR -> MaterialTheme.colorScheme.errorContainer
+        TipoAvisoPremium.INFO -> MaterialTheme.colorScheme.secondaryContainer
+    }
+    val tinta = when (tipo) {
+        TipoAvisoPremium.EXITO -> MaterialTheme.colorScheme.onTertiaryContainer
+        TipoAvisoPremium.ERROR -> MaterialTheme.colorScheme.onErrorContainer
+        TipoAvisoPremium.INFO -> MaterialTheme.colorScheme.onSecondaryContainer
+    }
+    val icono = when (tipo) {
+        TipoAvisoPremium.EXITO -> Icons.Filled.CheckCircle
+        TipoAvisoPremium.ERROR -> Icons.Filled.ErrorOutline
+        TipoAvisoPremium.INFO -> Icons.Filled.Info
+    }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(RadioTarjetaPremium))
+            .background(fondo)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icono,
+            contentDescription = null,
+            tint = tinta,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(
+            text = texto,
+            style = MaterialTheme.typography.bodyMedium,
+            color = tinta,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+/**
+ * @brief Encabezado completo de pantalla principal: marca MMG PERFORMANCE
+ * arriba y título grande con subtítulo debajo, como en Inicio y Nutrición.
+ * @param titulo Título principal de la pantalla.
+ * @param subtitulo Línea secundaria de contexto, puede ser nula.
+ * @param inicialAvatar Inicial del usuario para el círculo de la marca.
+ */
+@Composable
+internal fun EncabezadoPantallaPremium(
+    titulo: String,
+    subtitulo: String? = null,
+    inicialAvatar: String? = null
+) {
+    CabeceraMarcaMMG(inicialAvatar = inicialAvatar)
+    Spacer(modifier = Modifier.height(16.dp))
+    TituloPantallaPremium(titulo = titulo, subtitulo = subtitulo)
 }

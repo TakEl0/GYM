@@ -29,8 +29,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -43,7 +41,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -85,16 +82,9 @@ fun PantallaRegistroPesoGYM(contenedor: ContenedorDependencias) {
                 .padding(horizontal = 16.dp)
         ) {
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Registro de Peso",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = "Monitoriza tu recomposición corporal",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            EncabezadoPantallaPremium(
+                titulo = "Peso",
+                subtitulo = "Monitoriza tu recomposición corporal"
             )
             Spacer(modifier = Modifier.height(20.dp))
             TarjetaPesoActual(estado.ultimoRegistro)
@@ -110,19 +100,11 @@ fun PantallaRegistroPesoGYM(contenedor: ContenedorDependencias) {
             )
             estado.mensajeGuardado?.let { mensaje ->
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = mensaje,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.tertiary
-                )
+                AvisoPremium(texto = mensaje, tipo = TipoAvisoPremium.EXITO)
             }
             estado.error?.let { error ->
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = error,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error
-                )
+                AvisoPremium(texto = error, tipo = TipoAvisoPremium.ERROR)
             }
             Spacer(modifier = Modifier.height(20.dp))
             TarjetaMedidas(
@@ -136,12 +118,7 @@ fun PantallaRegistroPesoGYM(contenedor: ContenedorDependencias) {
                 onGuardar = viewModel::guardarMedidas
             )
             Spacer(modifier = Modifier.height(20.dp))
-            Text(
-                text = "Historial",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontWeight = FontWeight.SemiBold
-            )
+            TituloSeccionPremium(texto = "Historial")
             Spacer(modifier = Modifier.height(12.dp))
             ListaHistorial(
                 historial = estado.historial,
@@ -158,15 +135,9 @@ fun PantallaRegistroPesoGYM(contenedor: ContenedorDependencias) {
  */
 @Composable
 private fun TarjetaPesoActual(ultimoRegistro: RegistroPeso?) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
+    TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -191,13 +162,22 @@ private fun TarjetaPesoActual(ultimoRegistro: RegistroPeso?) {
                 )
                 Text(
                     text = if (ultimoRegistro != null) {
-                        "${ultimoRegistro.pesoKg} kg"
+                        formatearKg(ultimoRegistro.pesoKg)
                     } else {
                         "Sin registros"
                     },
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = MaterialTheme.typography.headlineLarge,
                     color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Black
+                )
+                Text(
+                    text = if (ultimoRegistro != null) {
+                        "Último registro guardado en este móvil"
+                    } else {
+                        "Apunta tu primer peso abajo para empezar"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -220,15 +200,11 @@ private fun TarjetaNuevoRegistro(
     onGrasaChanged: (String) -> Unit,
     onGuardar: () -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
+        Column {
             Text(
                 text = "Nuevo registro",
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.SemiBold
             )
@@ -333,15 +309,9 @@ private fun FilaHistorial(
     registro: RegistroPeso,
     formatearFecha: (java.time.LocalDate) -> String
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
+    TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -390,15 +360,11 @@ private fun FilaHistorial(
  */
 @Composable
 private fun TarjetaTendenciaPeso(tendencia: TendenciaPeso) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
+        Column {
             Text(
                 text = "Tendencia",
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.SemiBold
             )
@@ -579,6 +545,18 @@ private fun formatearCambioKg(cambioKg: Double?): String =
     }
 
 
+/**
+ * @brief Tarjeta premium de medidas corporales: campos en cm, guardado de
+ * hoy y resumen del último control con su cambio de cintura.
+ * @param historial Controles de medidas guardados, del más reciente al antiguo.
+ * @param cintura Texto del campo cintura.
+ * @param pecho Texto del campo pecho.
+ * @param brazo Texto del campo brazo.
+ * @param muslo Texto del campo muslo.
+ * @param cadera Texto del campo cadera.
+ * @param onMedidaChanged Callback al editar una medida (campo, valor).
+ * @param onGuardar Callback al pulsar guardar medidas.
+ */
 @Composable
 private fun TarjetaMedidas(
     historial: List<RegistroMedidas>,
@@ -590,15 +568,11 @@ private fun TarjetaMedidas(
     onMedidaChanged: (String, String) -> Unit,
     onGuardar: () -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
+        Column {
             Text(
                 text = "Medidas corporales (cm)",
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.SemiBold
             )
@@ -658,6 +632,13 @@ private fun TarjetaMedidas(
     }
 }
 
+/**
+ * @brief Campo numérico de una medida corporal en centímetros.
+ * @param etiqueta Nombre visible de la medida.
+ * @param valor Texto actual del campo.
+ * @param modifier Modificador de disposición (peso dentro de la fila).
+ * @param onChanged Callback al editar el campo.
+ */
 @Composable
 private fun CampoMedida(
     etiqueta: String,
@@ -675,8 +656,10 @@ private fun CampoMedida(
     )
 }
 
+/** @brief Formatea una medida en cm con un decimal. */
 private fun formatearCm(valor: Double): String =
     String.format(java.util.Locale.getDefault(), "%.1f cm", valor)
 
+/** @brief Formatea un cambio de medida en cm con signo y un decimal. */
 private fun formatearCambioCm(cambio: Double): String =
     String.format(java.util.Locale.getDefault(), "%+.1f cm", cambio)

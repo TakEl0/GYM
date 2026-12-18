@@ -109,6 +109,16 @@ class CalendarioEntrenosViewModel(
     }
 
     /**
+     * @brief Vuelve al mes actual y selecciona hoy, para no perderse
+     * navegando entre meses sin forma de regresar de un toque.
+     */
+    fun irAHoy() {
+        val hoy = LocalDate.now()
+        _estado.update { it.copy(diaSeleccionado = hoy) }
+        cargarMes(YearMonth.from(hoy))
+    }
+
+    /**
      * @brief Devuelve los entrenamientos programados en un día concreto.
      * @param fecha Día a consultar.
      * @return Lista de entrenamientos de ese día.

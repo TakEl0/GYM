@@ -28,6 +28,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,14 +54,20 @@ import com.gym.app.presentation.viewmodel.AutenticacionViewModel
 enum class DestinoGYM(
     val ruta: String,
     val titulo: String,
+    val etiquetaBarra: String,
     val icono: ImageVector
 ) {
-    INICIO("inicio", "Inicio", Icons.Filled.Home),
-    CALENDARIO("calendario", "Calendario", Icons.Filled.CalendarMonth),
-    NUTRICION("nutricion", "Nutrición", Icons.Filled.RestaurantMenu),
-    PESO("peso", "Peso", Icons.Filled.MonitorWeight),
-    COMUNIDAD("comunidad", "Comunidad", Icons.Filled.Forum),
-    PERFIL("perfil", "Perfil", Icons.Filled.Person)
+    INICIO("inicio", "Inicio", "Inicio", Icons.Filled.Home),
+
+    // Con seis destinos, «Calendario» y «Comunidad» salían cortados con
+    // puntos suspensivos en móvil estrecho («Calend…», «Comuni…»). En la
+    // barra se usan «Agenda» y «Social», completas y claras; el título
+    // completo se mantiene dentro de cada pantalla y para accesibilidad.
+    CALENDARIO("calendario", "Calendario", "Agenda", Icons.Filled.CalendarMonth),
+    NUTRICION("nutricion", "Nutrición", "Nutrición", Icons.Filled.RestaurantMenu),
+    PESO("peso", "Peso", "Peso", Icons.Filled.MonitorWeight),
+    COMUNIDAD("comunidad", "Comunidad", "Social", Icons.Filled.Forum),
+    PERFIL("perfil", "Perfil", "Perfil", Icons.Filled.Person)
 }
 
 /**
@@ -214,11 +221,16 @@ private fun ContenidoAutenticado(contenedor: ContenedorDependencias) {
                             )
                         },
                         label = {
+                            // Etiqueta corta completa, en una línea y sin
+                            // puntos suspensivos: con seis destinos en un
+                            // móvil estrecho, «Calendario»/«Comunidad» se
+                            // cortaban. 11 sp deja aire sin perder lectura.
                             Text(
-                                text = destino.titulo,
+                                text = destino.etiquetaBarra,
+                                fontSize = 11.sp,
                                 maxLines = 1,
                                 softWrap = false,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Clip
                             )
                         },
                         colors = NavigationBarItemDefaults.colors(

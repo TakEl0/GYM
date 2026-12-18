@@ -29,11 +29,10 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -91,25 +90,55 @@ fun PantallaCalendarioEntrenosGYM(contenedor: ContenedorDependencias) {
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp)
         ) {
-            Text(
-                text = "Calendario de Entrenos",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "Planifica y consulta tus sesiones día a día",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            Spacer(modifier = Modifier.height(8.dp))
+            EncabezadoPantallaPremium(
+                titulo = "Calendario",
+                subtitulo = "Planifica y consulta tus sesiones día a día"
             )
             Spacer(modifier = Modifier.height(20.dp))
 
-            Card(
+            estado.error?.let { error ->
+                AvisoPremium(texto = error, tipo = TipoAvisoPremium.ERROR)
+                Spacer(modifier = Modifier.height(12.dp))
+                Button(
+                    onClick = { viewModel.cargarMes(estado.mesVisible) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Reintentar")
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+
+            // Resumen real del mes visible y regreso a hoy de un toque.
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+                ChipPremium(
+                    texto = "${estado.entrenamientos.size} este mes",
+                    colorFondo = MaterialTheme.colorScheme.primaryContainer,
+                    colorTexto = MaterialTheme.colorScheme.onPrimaryContainer,
+                    icono = Icons.Filled.FitnessCenter
+                )
+                ChipPremium(
+                    texto = "${estado.entrenamientos.count { it.completo }} hechos",
+                    colorFondo = MaterialTheme.colorScheme.tertiaryContainer,
+                    colorTexto = MaterialTheme.colorScheme.onTertiaryContainer,
+                    icono = Icons.Filled.CheckCircle
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                ChipPremium(
+                    texto = "Hoy",
+                    colorFondo = MaterialTheme.colorScheme.secondaryContainer,
+                    colorTexto = MaterialTheme.colorScheme.onSecondaryContainer,
+                    onClick = viewModel::irAHoy
+                )
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+
+            TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
+                Column {
                     CabeceraMes(
                         mes = estado.mesVisible,
                         onMesAnterior = { viewModel.cambiarMes(-1) },
@@ -132,39 +161,59 @@ fun PantallaCalendarioEntrenosGYM(contenedor: ContenedorDependencias) {
                             .toSet(),
                         onDiaSeleccionado = viewModel::seleccionarDia
                     )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        ChipPremium(
+                            texto = "Verde: hay entreno",
+                            colorFondo = MaterialTheme.colorScheme.tertiaryContainer,
+                            colorTexto = MaterialTheme.colorScheme.onTertiaryContainer
+                        )
+                        ChipPremium(
+                            texto = "Chocolate: hoy",
+                            colorFondo = MaterialTheme.colorScheme.secondaryContainer,
+                            colorTexto = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                    if (estado.cargando) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "Cargando entrenos del mes…",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
-            Text(
-                text = "Sesiones del día",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontWeight = FontWeight.SemiBold
+            TituloSeccionPremium(
+                texto = estado.diaSeleccionado?.let { dia ->
+                    "Sesiones del " + dia.dayOfMonth + " de " +
+                        dia.month.getDisplayName(TextStyle.FULL, Locale.getDefault())
+                } ?: "Sesiones del día"
             )
             Spacer(modifier = Modifier.height(8.dp))
 
             val dia = estado.diaSeleccionado
             val entrenosDelDia = dia?.let { viewModel.entrenamientosDelDia(it) }.orEmpty()
             if (dia == null) {
-                Text(
-                    text = "Selecciona un día para ver sus entrenamientos.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                EstadoVacioGYM(
+                    icono = Icons.Filled.FitnessCenter,
+                    titulo = "Elige un día",
+                    mensaje = "Toca cualquier día del calendario para ver " +
+                        "sus entrenamientos."
                 )
             } else if (entrenosDelDia.isEmpty()) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Text(
-                        text = "Descanso: no hay entrenos programados para este día.",
-                        modifier = Modifier.padding(20.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                EstadoVacioGYM(
+                    icono = Icons.Filled.FitnessCenter,
+                    titulo = "Día de descanso",
+                    mensaje = "No hay entrenos programados para este día. " +
+                        "Los días con entreno llevan un punto verde en el " +
+                        "calendario."
+                )
             } else {
                 entrenosDelDia.forEach { entrenamiento ->
                     TarjetaEntrenoDelDia(
@@ -363,15 +412,9 @@ private fun TarjetaEntrenoDelDia(
     completo: Boolean,
     progreso: Int
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
+    TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -396,10 +439,20 @@ private fun TarjetaEntrenoDelDia(
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = grupoMuscular,
+                    text = grupoMuscular.ifBlank { "Sin grupo muscular indicado" },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Spacer(modifier = Modifier.height(6.dp))
+                BarraProgresoPremium(
+                    progreso = (if (completo) 100 else progreso) / 100f,
+                    color = if (completo) {
+                        MaterialTheme.colorScheme.tertiary
+                    } else {
+                        MaterialTheme.colorScheme.secondary
+                    }
+                )
+                Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = if (completo) "Completada · 100%" else "En progreso · $progreso%",
                     style = MaterialTheme.typography.labelMedium,
