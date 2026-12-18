@@ -811,3 +811,56 @@ aprendizaje de máquina), `PesoSerieCierreTest` (coma decimal) y
 Sin debilitar ningún test existente. La verificación es la CI de
 GitHub (en local no compila); compila + unitarios no es prueba en el
 móvil de Manu: eso lo decide su prueba del lunes en Fitness Park Aljub.
+
+## Entreno que sobrevive a que la app se cierre (2026-12-18, noche)
+
+Bloque de fiabilidad para la prueba del lunes 2026-12-21 en Fitness Park
+Aljub, sin depender de Supabase ni de los pegados pendientes (secreto de
+firma, `env`, KVM). El hueco: las series se guardaban en Room al
+registrarlas, pero el hilo de la sesión (rutina, id de sesión,
+cronómetro) vivía solo en memoria. Si Android mataba la app a mitad de
+entreno —segundo plano, cámara de técnica, batería— las series quedaban
+huérfanas, fuera del historial y sin forma de retomar.
+
+- **Borrador local del entreno en vivo** (`BorradorSesionActiva` +
+  `RepositorioBorradorSesionLocal`, SharedPreferences con `commit()`
+  síncrono para sobrevivir a la muerte del proceso): se guarda al
+  empezar y se actualiza con cada serie y cada sustitución por máquina
+  ocupada. Guarda rutina, id de sesión, nombre, ejercicio actual,
+  sustituciones aplicadas y el cronómetro como inicio + última
+  actividad, para que el rato con la app cerrada no infle la duración.
+- **Retomar tal cual**: entrar en la misma rutina reanuda la sesión con
+  sus series, su cronómetro, su ejercicio actual y sus sustituciones
+  reaplicadas (las series del sustituto siguen contando en el bloque),
+  con aviso en pantalla «Entreno recuperado». Empezar otra rutina con un
+  entreno sin terminar con series ya no lo pisa en silencio: se dice y
+  se manda a Inicio a continuarlo o descartarlo. Sin series, se
+  reemplaza sin bloquear. Si guardar el borrador falla, se avisa en
+  pantalla y el entreno sigue.
+- **Inicio enseña «Entreno sin terminar»** con rutina, series guardadas
+  y antigüedad («hace 1 h»), botón «Continuar entreno» y «Descartar» con
+  confirmación que borra las series de verdad (si quedaran huérfanas
+  contarían como historial de un entreno tirado) y el borrador; si el
+  descarte falla se dice en la tarjeta. Salir sin finalizar ya no asusta
+  con perderlo: el diálogo dice que queda guardado para seguir luego.
+  Finalizar limpia el borrador y el borrado total de privacidad también.
+- **Cronómetros por marca de tiempo**, no contando ticks: total y
+  descanso se calculan desde su inicio/fin, así que pantalla apagada o
+  app en segundo plano no los descuadran; pausar congela el restante
+  real y ±15 s mueve el fin real. La duración al finalizar sale de la
+  marca de tiempo aunque el ticker llevara rato dormido. Además la
+  pantalla se mantiene encendida durante el entreno en vivo y se
+  restaura al salir.
+
+Tests unitarios nuevos: `SesionRecuperableTest` (tiempo contado solo
+hasta la última actividad, borrador al empezar, retomar con series y
+cronómetro, otro entreno con series protegido, sin series reemplazado,
+aviso si el borrador no se guarda, sustitución guardada y recuperada,
+finalizar limpia con duración del cronómetro retomado, descartar borra
+series y borrador, descanso por marca de tiempo con pausa y ajustes).
+Sin debilitar ningún test existente. La verificación es la CI de GitHub
+(en local no compila); compila + unitarios no es prueba en el móvil de
+Manu: eso lo decide su prueba del lunes en Fitness Park Aljub. Hasta
+que Manu cree el secreto `GYM_DEBUG_KEYSTORE_BASE64` y pegue el bloque
+`env`, instalar puede pedir desinstalar una vez más perdiendo datos
+locales, y sin el paso KVM el emulador seguirá rojo por timeout.

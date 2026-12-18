@@ -90,6 +90,12 @@ fun PantallaDashboardGYM(
             Spacer(modifier = Modifier.height(8.dp))
             CabeceraBienvenida(nombreUsuario = nombreSesion)
             Spacer(modifier = Modifier.height(20.dp))
+            // Si un entreno quedó sin terminar (app cerrada a mitad o
+            // salida sin finalizar), se ofrece retomarlo lo primero.
+            TarjetaEntrenoSinTerminar(
+                contenedor = contenedor,
+                alNavegar = alNavegar
+            )
             TarjetaResumenDiario()
             Spacer(modifier = Modifier.height(16.dp))
             FilaMetricasSemana(

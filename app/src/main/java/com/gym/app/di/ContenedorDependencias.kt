@@ -30,6 +30,7 @@ import com.gym.app.data.repository.RepositorioIngestaRoom
 import com.gym.app.data.repository.RepositorioListaCompraRoom
 import com.gym.app.data.repository.RepositorioMapeoAprendidoRoom
 import com.gym.app.data.repository.RepositorioPerfilRoom
+import com.gym.app.data.repository.RepositorioBorradorSesionLocal
 import com.gym.app.data.repository.RepositorioPreferenciasLocal
 import com.gym.app.data.repository.RepositorioPesoSupabase
 import com.gym.app.data.repository.RepositorioPlanComidaRoom
@@ -55,6 +56,7 @@ import com.gym.app.domain.repository.RepositorioIngesta
 import com.gym.app.domain.repository.RepositorioListaCompra
 import com.gym.app.domain.repository.RepositorioMapeoAprendido
 import com.gym.app.domain.repository.RepositorioPerfil
+import com.gym.app.domain.repository.RepositorioBorradorSesion
 import com.gym.app.domain.repository.RepositorioPreferencias
 import com.gym.app.domain.repository.RepositorioPeso
 import com.gym.app.domain.repository.RepositorioPlanComida
@@ -77,6 +79,7 @@ import com.gym.app.domain.usecase.entrenamiento.DuplicarRutinaCasoUso
 import com.gym.app.domain.usecase.entrenamiento.EditarSerieCasoUso
 import com.gym.app.domain.usecase.entrenamiento.EliminarRutinaCasoUso
 import com.gym.app.domain.usecase.entrenamiento.EliminarSerieCasoUso
+import com.gym.app.domain.usecase.entrenamiento.DescartarBorradorSesionCasoUso
 import com.gym.app.domain.usecase.entrenamiento.FinalizarSesionActivaCasoUso
 import com.gym.app.domain.usecase.entrenamiento.GuardarRutinaCasoUso
 import com.gym.app.domain.usecase.entrenamiento.ObservarEntrenamientosCalendarioCasoUso
@@ -276,6 +279,22 @@ class ContenedorDependencias(private val context: Context) {
     /** Preferencias locales del dispositivo: tema y onboarding. */
     val repositorioPreferencias: RepositorioPreferencias by lazy {
         RepositorioPreferenciasLocal(context)
+    }
+
+    /**
+     * Borrador local del entreno en vivo sin finalizar: permite retomarlo
+     * si la app se cierra a mitad de sesión, sin cuenta ni servidor.
+     */
+    val repositorioBorradorSesion: RepositorioBorradorSesion by lazy {
+        RepositorioBorradorSesionLocal(context)
+    }
+
+    /** Descarte del entreno sin terminar: borra sus series y el borrador. */
+    val descartarBorradorSesionCasoUso: DescartarBorradorSesionCasoUso by lazy {
+        DescartarBorradorSesionCasoUso(
+            repositorioBorradorSesion,
+            repositorioSerieRealizada
+        )
     }
 
     /** Repositorio de adherencia nutricional por comida (local). */

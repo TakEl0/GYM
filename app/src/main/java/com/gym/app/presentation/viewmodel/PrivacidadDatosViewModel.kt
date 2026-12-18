@@ -17,6 +17,7 @@ import androidx.lifecycle.viewModelScope
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.PreferenciasGYM
 import com.gym.app.domain.model.ResumenCopiaSeguridad
+import com.gym.app.domain.repository.RepositorioBorradorSesion
 import com.gym.app.domain.repository.RepositorioCopiaSeguridad
 import com.gym.app.domain.repository.RepositorioPreferencias
 import com.gym.app.domain.usecase.copia.FormatoCopiaSeguridad
@@ -50,16 +51,20 @@ data class EstadoPrivacidadDatos(
  * @param repositorioDatos Puerto de datos locales (conteos y borrado).
  * @param repositorioPreferencias Preferencias, para reiniciar el
  * onboarding tras el borrado conservando el tema.
+ * @param repositorioBorradorSesion Borrador del entreno sin terminar,
+ * que el borrado total también se lleva (opcional en pruebas).
  */
 class PrivacidadDatosViewModel(
     private val repositorioDatos: RepositorioCopiaSeguridad,
-    private val repositorioPreferencias: RepositorioPreferencias
+    private val repositorioPreferencias: RepositorioPreferencias,
+    private val repositorioBorradorSesion: RepositorioBorradorSesion? = null
 ) : ViewModel() {
 
     /** Constructor desde el contenedor de dependencias de la app. */
     constructor(contenedor: ContenedorDependencias) : this(
         contenedor.repositorioCopiaSeguridad,
-        contenedor.repositorioPreferencias
+        contenedor.repositorioPreferencias,
+        contenedor.repositorioBorradorSesion
     )
 
     private val _estado = MutableStateFlow(EstadoPrivacidadDatos())
@@ -168,6 +173,10 @@ class PrivacidadDatosViewModel(
         viewModelScope.launch {
             try {
                 val resultado = repositorioDatos.borrarTodosLosDatosLocales()
+                // El entreno sin terminar también se borra: si quedara el
+                // borrador, Inicio ofrecería continuar un entreno cuyas
+                // series ya no existen.
+                repositorioBorradorSesion?.limpiarBorrador()
                 // Como recién instalada: onboarding de nuevo, mismo tema.
                 val temaActual = repositorioPreferencias
                     .observarPreferencias().first().modoTema

@@ -58,6 +58,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +68,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -129,9 +131,10 @@ fun PantallaEntrenamientoEnVivoGYM(
     var mostrarConfirmacionSalir by remember { mutableStateOf(false) }
     var guiaVisible by remember { mutableStateOf<GuiaMaquina?>(null) }
 
-    // Salir con series registradas sin finalizar deja la sesión fuera del
-    // historial: se pregunta antes, también con el gesto/botón atrás del
-    // sistema, que es el toque accidental más fácil en el gimnasio.
+    // Salir con series sin finalizar ya no pierde el entreno (queda
+    // guardado para continuarlo desde Inicio), pero se pregunta antes
+    // para que un toque accidental, también con el gesto atrás, no saque
+    // a nadie de la sesión sin darse cuenta.
     val pedirSalir: () -> Unit = {
         if (estado.series.isNotEmpty() && !estado.finalizada) {
             mostrarConfirmacionSalir = true
@@ -140,6 +143,15 @@ fun PantallaEntrenamientoEnVivoGYM(
         }
     }
     BackHandler(enabled = !estado.finalizada) { pedirSalir() }
+
+    // Pantalla encendida mientras se entrena: entre serie y serie no hay
+    // que desbloquear el móvil con las manos sudadas para ver el descanso.
+    // Al salir de la pantalla se restaura el comportamiento normal.
+    val vista = LocalView.current
+    DisposableEffect(Unit) {
+        vista.keepScreenOn = true
+        onDispose { vista.keepScreenOn = false }
+    }
 
     // Inicia la sesión en vivo al entrar en la pantalla.
     LaunchedEffect(rutinaId) { viewModel.iniciarSesion(rutinaId) }
@@ -313,6 +325,16 @@ fun PantallaEntrenamientoEnVivoGYM(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
 
+                if (estado.sesionReanudada) {
+                    AvisoPremium(
+                        texto = "Entreno recuperado: tus series siguen " +
+                            "aquí y el cronómetro continúa donde iba. " +
+                            "El rato con la app cerrada no cuenta.",
+                        tipo = TipoAvisoPremium.EXITO
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+
                 if (estado.ejercicios.isEmpty()) {
                     EstadoVacioGYM(
                         icono = Icons.Filled.FitnessCenter,
@@ -468,8 +490,9 @@ fun PantallaEntrenamientoEnVivoGYM(
             text = {
                 Text(
                     text = "Llevas ${estado.series.size} serie(s) registrada(s). " +
-                        "Si sales ahora sin finalizar, esta sesión no quedará " +
-                        "en tu historial. Finalízala para guardarla con su resumen."
+                        "El entreno queda guardado en el móvil: podrás " +
+                        "continuarlo desde Inicio donde lo dejaste, o " +
+                        "finalizarlo ahora para guardarlo con su resumen."
                 )
             },
             confirmButton = {
@@ -479,10 +502,13 @@ fun PantallaEntrenamientoEnVivoGYM(
                         alVolver()
                     },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error
+                        containerColor = MaterialTheme.colorScheme.secondary
                     )
                 ) {
-                    Text("Salir sin guardar", color = MaterialTheme.colorScheme.onError)
+                    Text(
+                        "Salir y seguir luego",
+                        color = MaterialTheme.colorScheme.onSecondary
+                    )
                 }
             },
             dismissButton = {

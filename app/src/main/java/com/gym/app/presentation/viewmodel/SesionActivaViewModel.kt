@@ -10,11 +10,14 @@ package com.gym.app.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gym.app.di.ContenedorDependencias
+import com.gym.app.domain.model.BorradorSesionActiva
 import com.gym.app.domain.model.EjercicioConMaquina
 import com.gym.app.domain.model.OpcionSustitucion
 import com.gym.app.domain.model.Rutina
 import com.gym.app.domain.model.SerieRealizada
+import com.gym.app.domain.model.SustitucionSesionGuardada
 import com.gym.app.domain.model.TipoSerie
+import com.gym.app.domain.repository.RepositorioBorradorSesion
 import com.gym.app.domain.repository.RepositorioEjercicio
 import com.gym.app.domain.repository.RepositorioGimnasio
 import com.gym.app.domain.repository.RepositorioSerieRealizada
@@ -69,6 +72,8 @@ import kotlinx.coroutines.launch
  * que un doble toque en el gimnasio no duplique la serie.
  * @property finalizando Indica si se está cerrando la sesión; evita que un
  * doble toque en «Finalizar» la persista dos veces.
+ * @property sesionReanudada Indica si la sesión se retomó de un entreno
+ * sin terminar guardado en el móvil (la app se cerró a mitad).
  * @property error Mensaje de error si alguna operación falló (null en caso normal).
  */
 data class EstadoSesionActiva(
@@ -91,6 +96,7 @@ data class EstadoSesionActiva(
     val consultandoSustituciones: Boolean = false,
     val guardandoSerie: Boolean = false,
     val finalizando: Boolean = false,
+    val sesionReanudada: Boolean = false,
     val error: String? = null
 ) {
 
@@ -149,6 +155,11 @@ data class EstadoSesionActiva(
  * @property aprenderMapeoManualCasoUso Persiste la máquina elegida para que la
  * próxima sesión ya salga esa máquina en este gimnasio.
  * @property userId Identificador del usuario autenticado (null en modo desarrollo).
+ * @property repositorioBorradorSesion Borrador local para retomar el entreno
+ * si la app se cierra a mitad (opcional; sin él la sesión vive solo en memoria).
+ * @property ahoraMs Reloj en epoch millis, inyectable para pruebas. Los
+ * cronómetros se calculan desde marcas de tiempo, no contando ticks: con la
+ * pantalla apagada o la app en segundo plano no se descuadran.
  * @property dispatcher Dispatcher para las operaciones suspendidas (por defecto IO).
  */
 class SesionActivaViewModel(
@@ -168,6 +179,8 @@ class SesionActivaViewModel(
     private val aprenderMapeoManualCasoUso: AprenderMapeoManualCasoUso? = null,
     private val escribirEntrenamientoSalud: (suspend (String, java.time.Instant, java.time.Instant) -> Boolean)? = null,
     private val userId: String? = null,
+    private val repositorioBorradorSesion: RepositorioBorradorSesion? = null,
+    private val ahoraMs: () -> Long = System::currentTimeMillis,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : ViewModel() {
 
@@ -195,7 +208,8 @@ class SesionActivaViewModel(
         escribirEntrenamientoSalud = { titulo, inicio, fin ->
             contenedor.clienteHealthConnect.escribirEntrenamiento(titulo, inicio, fin)
         },
-        userId = contenedor.obtenerSesionActualCasoUso.ejecutar()?.user?.id
+        userId = contenedor.obtenerSesionActualCasoUso.ejecutar()?.user?.id,
+        repositorioBorradorSesion = contenedor.repositorioBorradorSesion
     )
 
     private val _estado = MutableStateFlow(EstadoSesionActiva())
@@ -219,6 +233,18 @@ class SesionActivaViewModel(
      * vuelve a guardar la sesión ni a escribirla en Salud.
      */
     private var sesionPersistida: Boolean = false
+
+    /**
+     * Inicio virtual del cronómetro total en epoch millis. Al retomar un
+     * entreno se recoloca para que el tiempo con la app cerrada no cuente.
+     */
+    private var inicioVirtualMs: Long? = null
+
+    /** Fin del descanso en curso en epoch millis (null sin descanso corriendo). */
+    private var finDescansoMs: Long? = null
+
+    /** Borrador vigente de esta sesión, para ir actualizándolo en local. */
+    private var borradorActual: BorradorSesionActiva? = null
 
     /**
      * @brief Inicia la sesión de entrenamiento en vivo para la rutina indicada.
@@ -256,32 +282,104 @@ class SesionActivaViewModel(
                 }
                 return@launch
             }
-            prepararSesionActivaCasoUso.ejecutar(rutina)
-                .onSuccess { preparacion ->
-                    iniciandoSesion = false
-                    val sesionId = UUID.randomUUID().toString()
-                    _estado.update {
-                        it.copy(
-                            rutina = rutina,
-                            ejercicios = preparacion.ejercicios,
-                            sesionId = sesionId,
-                            cargando = false,
-                            error = null
-                        )
-                    }
-                    arrancarTickerTotal()
-                    observarSeriesDeLaSesion(sesionId)
-                    cargarCargasSugeridas()
-                }
-                .onFailure { excepcion ->
+            // Borrador de un entreno sin terminar: si es de esta rutina se
+            // retoma tal cual (mismo id de sesión, series y cronómetro);
+            // si es de otra rutina con series, no se pisa en silencio.
+            val borrador = leerBorradorValido()
+            if (borrador != null && borrador.rutinaId != rutinaId) {
+                val seriesPrevias = runCatching {
+                    repositorioSerieRealizada
+                        .observarPorSesion(borrador.sesionId).first().size
+                }.getOrDefault(1)
+                if (seriesPrevias > 0) {
                     iniciandoSesion = false
                     _estado.update {
                         it.copy(
                             cargando = false,
-                            error = excepcion.message ?: MENSAJE_PREPARACION_FALLIDA
+                            error = "Tienes un entreno sin terminar de " +
+                                "\u00ab${borrador.nombreRutina}\u00bb con " +
+                                "$seriesPrevias serie(s). Continúalo o " +
+                                "descártalo desde Inicio antes de empezar otro."
                         )
                     }
+                    return@launch
                 }
+                // Sin series no hay nada que proteger: se limpia y a empezar.
+                runCatching { repositorioBorradorSesion?.limpiarBorrador() }
+            }
+            val borradorARetomar = borrador?.takeIf { it.rutinaId == rutinaId }
+
+            val resultadoPreparacion =
+                prepararSesionActivaCasoUso.ejecutar(rutina)
+            if (resultadoPreparacion.isFailure) {
+                iniciandoSesion = false
+                _estado.update {
+                    it.copy(
+                        cargando = false,
+                        error = resultadoPreparacion.exceptionOrNull()?.message
+                            ?: MENSAJE_PREPARACION_FALLIDA
+                    )
+                }
+                return@launch
+            }
+            val preparacion = resultadoPreparacion.getOrThrow()
+
+            iniciandoSesion = false
+            val ahora = ahoraMs()
+            val sesionId: String
+            val ejercicios: List<EjercicioConMaquina>
+            var avisoBorrador: String? = null
+            if (borradorARetomar != null) {
+                sesionId = borradorARetomar.sesionId
+                inicioVirtualMs = borradorARetomar.inicioVirtualAlRetomar(ahora)
+                ejercicios = reaplicarSustituciones(
+                    preparacion.ejercicios,
+                    borradorARetomar.sustituciones
+                )
+                borradorActual = borradorARetomar.conActividad(
+                    ahoraEpochMs = ahora,
+                    segundosTranscurridos = borradorARetomar.segundosContados
+                )
+            } else {
+                sesionId = UUID.randomUUID().toString()
+                inicioVirtualMs = ahora
+                ejercicios = preparacion.ejercicios
+                borradorActual = BorradorSesionActiva(
+                    rutinaId = rutina.id,
+                    sesionId = sesionId,
+                    nombreRutina = rutina.nombre,
+                    inicioEpochMs = ahora,
+                    ultimaActividadEpochMs = ahora
+                )
+            }
+            // Guardar el hilo ya: si la app muere en el primer descanso,
+            // el entreno se puede retomar. Si guardar falla se dice, pero
+            // el entreno sigue: bloquearlo sería peor.
+            borradorActual?.let { borradorVigente ->
+                runCatching {
+                    repositorioBorradorSesion?.guardarBorrador(borradorVigente)
+                }.onFailure { avisoBorrador = MENSAJE_BORRADOR_NO_GUARDADO }
+            }
+            val ejercicioActual = borradorARetomar?.ejercicioActualId
+                ?.takeIf { id ->
+                    ejercicios.any { it.bloque.ejercicioId == id }
+                }
+            _estado.update {
+                it.copy(
+                    rutina = rutina,
+                    ejercicios = ejercicios,
+                    sesionId = sesionId,
+                    segundosTranscurridos = borradorARetomar
+                        ?.segundosContados ?: 0L,
+                    ejercicioActualId = ejercicioActual,
+                    sesionReanudada = borradorARetomar != null,
+                    cargando = false,
+                    error = avisoBorrador
+                )
+            }
+            arrancarTickerTotal()
+            observarSeriesDeLaSesion(sesionId)
+            cargarCargasSugeridas()
         }
     }
 
@@ -315,48 +413,59 @@ class SesionActivaViewModel(
         if (_estado.value.guardandoSerie || _estado.value.finalizando) return
         _estado.update { it.copy(guardandoSerie = true) }
         viewModelScope.launch(dispatcher) {
-            registrarSerieCasoUso.ejecutar(sesionId, ejercicioId, pesoKg, repeticiones, tipo, rpe)
-                .onSuccess {
-                    val bloque = _estado.value.ejercicios
-                        .firstOrNull { it.bloque.ejercicioId == ejercicioId }
-                        ?.bloque
-                    // El calentamiento no arranca el descanso largo: a seguir
-                    // aproximando; el descanso prescrito es para las efectivas.
-                    val descansoSegundos = if (tipo == TipoSerie.CALENTAMIENTO) {
-                        0
-                    } else {
-                        bloque?.descansoSegundos ?: 0
-                    }
-                    if (descansoSegundos <= 0) {
-                        // Calentamiento: se cancela cualquier descanso previo
-                        // para que no resucite el aviso al terminar.
-                        tickerDescansoJob?.cancel()
-                    }
-                    _estado.update {
-                        it.copy(
-                            descansoActivo = descansoSegundos > 0,
-                            descansoRestante = descansoSegundos,
-                            descansoTotal = descansoSegundos,
-                            descansoTerminado = false,
-                            ejercicioActualId = ejercicioId,
-                            guardandoSerie = false,
-                            error = null
-                        )
-                    }
-                    if (descansoSegundos > 0) {
-                        arrancarTickerDescanso()
-                    }
-                    alTerminar(true)
+            val resultado = registrarSerieCasoUso.ejecutar(
+                sesionId, ejercicioId, pesoKg, repeticiones, tipo, rpe
+            )
+            resultado.onSuccess {
+                val bloque = _estado.value.ejercicios
+                    .firstOrNull { it.bloque.ejercicioId == ejercicioId }
+                    ?.bloque
+                // El calentamiento no arranca el descanso largo: a seguir
+                // aproximando; el descanso prescrito es para las efectivas.
+                val descansoSegundos = if (tipo == TipoSerie.CALENTAMIENTO) {
+                    0
+                } else {
+                    bloque?.descansoSegundos ?: 0
                 }
-                .onFailure { excepcion ->
-                    _estado.update {
-                        it.copy(
-                            guardandoSerie = false,
-                            error = excepcion.message ?: MENSAJE_REGISTRO_FALLIDO
-                        )
-                    }
-                    alTerminar(false)
+                if (descansoSegundos <= 0) {
+                    // Calentamiento: se cancela cualquier descanso previo
+                    // para que no resucite el aviso al terminar.
+                    tickerDescansoJob?.cancel()
+                    finDescansoMs = null
+                } else {
+                    // Fin por marca de tiempo: apagar la pantalla o salir
+                    // de la app no descuadra la cuenta atrás.
+                    finDescansoMs = ahoraMs() + descansoSegundos * 1_000L
                 }
+                // El borrador se actualiza con cada serie: es el momento
+                // en que el entreno ya vale algo si la app se cierra.
+                val avisoBorrador = actualizarBorrador(
+                    ejercicioActualId = ejercicioId
+                )
+                _estado.update {
+                    it.copy(
+                        descansoActivo = descansoSegundos > 0,
+                        descansoRestante = descansoSegundos,
+                        descansoTotal = descansoSegundos,
+                        descansoTerminado = false,
+                        ejercicioActualId = ejercicioId,
+                        guardandoSerie = false,
+                        error = avisoBorrador
+                    )
+                }
+                if (descansoSegundos > 0) {
+                    arrancarTickerDescanso()
+                }
+                alTerminar(true)
+            }.onFailure { excepcion ->
+                _estado.update {
+                    it.copy(
+                        guardandoSerie = false,
+                        error = excepcion.message ?: MENSAJE_REGISTRO_FALLIDO
+                    )
+                }
+                alTerminar(false)
+            }
         }
     }
 
@@ -450,6 +559,7 @@ class SesionActivaViewModel(
      */
     fun saltarDescanso() {
         tickerDescansoJob?.cancel()
+        finDescansoMs = null
         _estado.update {
             it.copy(
                 descansoActivo = false,
@@ -473,6 +583,7 @@ class SesionActivaViewModel(
             // Tras el aviso, +15 s revive el descanso y lo pone a correr;
             // restar no hace nada (ya está a cero).
             if (deltaSegundos <= 0) return
+            finDescansoMs = ahoraMs() + deltaSegundos * 1_000L
             _estado.update {
                 it.copy(
                     descansoRestante = deltaSegundos,
@@ -484,11 +595,18 @@ class SesionActivaViewModel(
             arrancarTickerDescanso()
             return
         }
-        val restante = (actual.descansoRestante + deltaSegundos).coerceAtLeast(0)
+        // Corriendo, se mueve el fin; en pausa, el restante guardado.
+        val restante = if (actual.descansoActivo && finDescansoMs != null) {
+            finDescansoMs = finDescansoMs!! + deltaSegundos * 1_000L
+            restanteDescansoAhora()
+        } else {
+            (actual.descansoRestante + deltaSegundos).coerceAtLeast(0)
+        }
         if (restante <= 0) {
             // Restar hasta cero termina el descanso con su aviso, en vez de
             // dejar la barra muerta o hacerla desaparecer sin decir nada.
             tickerDescansoJob?.cancel()
+            finDescansoMs = null
             _estado.update {
                 it.copy(
                     descansoRestante = 0,
@@ -515,11 +633,19 @@ class SesionActivaViewModel(
      */
     fun pausarReanudarDescanso() {
         val estadoActual = _estado.value
-        if (estadoActual.descansoRestante <= 0) return
+        if (estadoActual.descansoRestante <= 0 && finDescansoMs == null) return
         if (estadoActual.descansoActivo) {
+            // Se congela el restante real según la marca de tiempo.
+            val restante = restanteDescansoAhora()
             tickerDescansoJob?.cancel()
-            _estado.update { it.copy(descansoActivo = false) }
+            finDescansoMs = null
+            _estado.update {
+                it.copy(descansoActivo = false, descansoRestante = restante)
+            }
         } else {
+            if (estadoActual.descansoRestante <= 0) return
+            finDescansoMs = ahoraMs() +
+                estadoActual.descansoRestante * 1_000L
             _estado.update { it.copy(descansoActivo = true) }
             arrancarTickerDescanso()
         }
@@ -663,6 +789,25 @@ class SesionActivaViewModel(
         if (opcion is OpcionSustitucion.EjercicioSimilar) {
             cargarCargaSugeridaDe(opcion.ejercicio.id, actualizado.bloque.pesoKg)
         }
+        // La sustitución también va al borrador: si la app se cierra, al
+        // retomar el bloque sigue siendo el sustituto y sus series cuentan.
+        viewModelScope.launch(dispatcher) {
+            val aviso = actualizarBorrador(
+                ejercicioActualId = _estado.value.ejercicioActualId,
+                sustituciones = _estado.value.ejercicios.mapNotNull { ejercicio ->
+                    ejercicio.ejercicioOriginalId?.let { originalId ->
+                        SustitucionSesionGuardada(
+                            ejercicioOriginalId = originalId,
+                            ejercicioSustitutoId = ejercicio.bloque.ejercicioId,
+                            maquinaId = ejercicio.maquina?.id
+                        )
+                    }
+                }
+            )
+            if (aviso != null) {
+                _estado.update { it.copy(error = aviso) }
+            }
+        }
     }
 
     /** Carga la carga sugerida de un ejercicio sustituto desde su historial. */
@@ -700,13 +845,24 @@ class SesionActivaViewModel(
             _estado.update { it.copy(error = MENSAJE_SIN_EJERCICIOS) }
             return
         }
-        val segundos = estadoActual.segundosTranscurridos
+        // Por marca de tiempo, no por el último tick: con la pantalla
+        // apagada el ticker puede llevar rato sin despertar.
+        val segundos = maxOf(
+            estadoActual.segundosTranscurridos,
+            segundosTranscurridosAhora()
+        )
         val duracionMinutos: Int = if (segundos > 0) {
             (segundos / SEGUNDOS_POR_MINUTO).coerceAtLeast(1L).toInt()
         } else {
             0
         }
-        _estado.update { it.copy(finalizando = true, error = null) }
+        _estado.update {
+            it.copy(
+                finalizando = true,
+                segundosTranscurridos = segundos,
+                error = null
+            )
+        }
         viewModelScope.launch(dispatcher) {
             // Si un intento anterior ya guardó la sesión y solo falló el
             // resumen, se recalcula el resumen sin guardar otra vez.
@@ -728,6 +884,12 @@ class SesionActivaViewModel(
                     return@launch
                 }
                 sesionPersistida = true
+                // El entreno ya está en el historial: el borrador sobra.
+                // Si limpiarlo fallara, el aviso de Inicio ofrecería
+                // continuarlo y finalizar otra vez guardaría la misma
+                // sesión con el mismo id, sin duplicar el historial.
+                runCatching { repositorioBorradorSesion?.limpiarBorrador() }
+                    .onSuccess { borradorActual = null }
                 // Escribe la sesión en Health Connect si hay permiso. Nunca
                 // bloquea ni rompe el guardado local, que ya está hecho.
                 if (segundos > 0) {
@@ -815,10 +977,104 @@ class SesionActivaViewModel(
         tickerTotalJob = viewModelScope.launch(dispatcher) {
             while (isActive) {
                 delay(TICKER_INTERVALO_MS)
-                _estado.update {
-                    it.copy(segundosTranscurridos = it.segundosTranscurridos + 1)
-                }
+                // Desde la marca de inicio: si el sistema durmió la app
+                // con la pantalla apagada, al despertar el cronómetro
+                // marca el tiempo real, no los ticks que le faltaron.
+                val segundos = segundosTranscurridosAhora()
+                _estado.update { it.copy(segundosTranscurridos = segundos) }
             }
+        }
+    }
+
+    /** Segundos del cronómetro total según la marca de inicio virtual. */
+    private fun segundosTranscurridosAhora(): Long {
+        val inicio = inicioVirtualMs ?: return _estado.value.segundosTranscurridos
+        return ((ahoraMs() - inicio) / 1_000L).coerceAtLeast(0L)
+    }
+
+    /** Segundos de descanso que quedan según su marca de fin. */
+    private fun restanteDescansoAhora(): Int {
+        val fin = finDescansoMs ?: return _estado.value.descansoRestante
+        val millis = fin - ahoraMs()
+        if (millis <= 0L) return 0
+        // Techo: quedan 59,2 s y se enseñan 60, como en cualquier cuenta atrás.
+        return ((millis + 999L) / 1_000L).toInt()
+    }
+
+    /**
+     * Lee el borrador guardado si es válido. Un borrador roto se limpia y
+     * se trata como ausente: nunca debe bloquear empezar un entreno.
+     */
+    private suspend fun leerBorradorValido(): BorradorSesionActiva? {
+        val repo = repositorioBorradorSesion ?: return null
+        val borrador = runCatching { repo.leerBorrador() }.getOrNull()
+            ?: return null
+        if (!borrador.esValido) {
+            runCatching { repo.limpiarBorrador() }
+            return null
+        }
+        return borrador
+    }
+
+    /**
+     * Actualiza el borrador en local con la actividad de ahora. Devuelve
+     * el aviso a enseñar si no se pudo guardar, o null si todo fue bien
+     * (o si no hay borrador que actualizar).
+     */
+    private suspend fun actualizarBorrador(
+        ejercicioActualId: String? = null,
+        sustituciones: List<SustitucionSesionGuardada>? = null
+    ): String? {
+        val repo = repositorioBorradorSesion ?: return null
+        val borrador = borradorActual ?: return null
+        val actualizado = borrador.conActividad(
+            ahoraEpochMs = ahoraMs(),
+            segundosTranscurridos = segundosTranscurridosAhora(),
+            ejercicioActualId = ejercicioActualId,
+            sustituciones = sustituciones
+        )
+        return runCatching { repo.guardarBorrador(actualizado) }
+            .onSuccess { borradorActual = actualizado }
+            .exceptionOrNull()
+            ?.let { MENSAJE_BORRADOR_NO_GUARDADO }
+    }
+
+    /**
+     * Reaplica sobre la preparación fresca las sustituciones guardadas en
+     * el borrador, buscando el ejercicio sustituto en el catálogo y su
+     * máquina en el parque. Lo que ya no exista se queda como estaba: las
+     * series siguen guardadas y visibles en el historial de la sesión.
+     */
+    private suspend fun reaplicarSustituciones(
+        ejercicios: List<EjercicioConMaquina>,
+        guardadas: List<SustitucionSesionGuardada>
+    ): List<EjercicioConMaquina> {
+        if (guardadas.isEmpty()) return ejercicios
+        val repoEjercicio = repositorioEjercicio ?: return ejercicios
+        val catalogo = runCatching {
+            repoEjercicio.observarEjercicios().first()
+        }.getOrNull() ?: return ejercicios
+        val maquinas = repositorioGimnasio?.let { repo ->
+            runCatching {
+                repo.observarGimnasio().first()?.maquinas.orEmpty()
+            }.getOrNull()
+        }.orEmpty()
+        return ejercicios.map { ejercicio ->
+            val guardada = guardadas.firstOrNull {
+                it.ejercicioOriginalId == ejercicio.bloque.ejercicioId
+            } ?: return@map ejercicio
+            val sustituto = catalogo.firstOrNull {
+                it.id == guardada.ejercicioSustitutoId
+            } ?: return@map ejercicio
+            ejercicio.copy(
+                bloque = ejercicio.bloque.copy(
+                    ejercicioId = sustituto.id
+                ),
+                ejercicio = sustituto,
+                maquina = maquinas.firstOrNull { it.id == guardada.maquinaId },
+                ejercicioOriginalId = ejercicio.bloque.ejercicioId,
+                nombreOriginal = ejercicio.ejercicio.nombre
+            )
         }
     }
 
@@ -837,9 +1093,12 @@ class SesionActivaViewModel(
             while (isActive) {
                 delay(TICKER_INTERVALO_MS)
                 val estadoActual = _estado.value
-                if (!estadoActual.descansoActivo || estadoActual.descansoRestante <= 0) break
-                val restante = estadoActual.descansoRestante - 1
+                if (!estadoActual.descansoActivo) break
+                // Desde la marca de fin: pantalla apagada o app en segundo
+                // plano no alargan el descanso contando ticks perdidos.
+                val restante = restanteDescansoAhora()
                 if (restante <= 0) {
+                    finDescansoMs = null
                     _estado.update {
                         it.copy(
                             descansoRestante = 0,
@@ -958,6 +1217,12 @@ class SesionActivaViewModel(
         private const val MENSAJE_APRENDIZAJE_FALLIDO: String =
             "La máquina quedó cambiada en esta sesión, pero no se pudo " +
                 "guardar para la próxima."
+
+        /** Aviso cuando el borrador del entreno no se pudo guardar. */
+        private const val MENSAJE_BORRADOR_NO_GUARDADO: String =
+            "Ojo: no se pudo guardar el entreno en curso en el móvil. " +
+                "Si la app se cierra antes de finalizar, puede que no " +
+                "puedas retomarlo."
 
         /** Mensaje cuando falla la lectura reactiva de las series. */
         private const val MENSAJE_LECTURA_SERIES_FALLIDA: String =
