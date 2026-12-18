@@ -30,6 +30,39 @@ val huaweiAppSecret: String = propiedadesLocales.getProperty("HUAWEI_APP_SECRET"
 val huaweiRedirectUri: String =
     propiedadesLocales.getProperty("HUAWEI_REDIRECT_URI") ?: "gym://huawei-oauth"
 
+// -------------------------------------------------------------------------
+// Firma estable de las compilaciones debug (CI y local)
+// -------------------------------------------------------------------------
+// Problema: cada runner de GitHub Actions genera una clave debug nueva, así
+// que cada APK salía firmado distinto y Android no dejaba actualizar sobre
+// la app instalada: había que desinstalar y perder los datos en cada prueba.
+//
+// Solución sin publicar ninguna clave privada en este repo público: la clave
+// de firma debug vive como secreto de GitHub Actions
+// (GYM_DEBUG_KEYSTORE_BASE64, el keystore codificado en Base64) y el workflow
+// la inyecta como variable de entorno. Aquí se decodifica a un archivo
+// temporal dentro de build/ (nunca versionado) y se usa para firmar debug.
+// En local puede usarse la misma clave poniendo en local.properties la ruta
+// GYM_DEBUG_KEYSTORE_PATH. Sin secreto ni ruta, se cae a la firma debug por
+// defecto de Android, para que el proyecto compile igual en cualquier sitio.
+//
+// Es solo la firma de depuración: la clave de publicación (release/Play)
+// será otra, guardada aparte, y nunca debe reutilizarse esta.
+val claveFirmaDebugBase64: String =
+    System.getenv("GYM_DEBUG_KEYSTORE_BASE64")?.trim().orEmpty()
+val rutaClaveFirmaDebugLocal: String =
+    propiedadesLocales.getProperty("GYM_DEBUG_KEYSTORE_PATH") ?: ""
+val archivoClaveFirmaDebug: java.io.File? = when {
+    claveFirmaDebugBase64.isNotEmpty() -> {
+        val destino = file("build/firma/gym-debug.keystore")
+        destino.parentFile.mkdirs()
+        destino.writeBytes(Base64.getDecoder().decode(claveFirmaDebugBase64))
+        destino
+    }
+    rutaClaveFirmaDebugLocal.isNotEmpty() -> rootProject.file(rutaClaveFirmaDebugLocal)
+    else -> null
+}?.takeIf { it.exists() }
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -64,6 +97,20 @@ android {
 
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    signingConfigs {
+        // Firma debug estable cuando la clave llega por secreto de CI o por
+        // local.properties. Contraseñas y alias estándar de depuración,
+        // sustituibles por variables de entorno si algún día cambian.
+        if (archivoClaveFirmaDebug != null) {
+            getByName("debug") {
+                storeFile = archivoClaveFirmaDebug
+                storePassword = System.getenv("GYM_DEBUG_KEYSTORE_PASSWORD") ?: "android"
+                keyAlias = System.getenv("GYM_DEBUG_KEY_ALIAS") ?: "androiddebugkey"
+                keyPassword = System.getenv("GYM_DEBUG_KEY_PASSWORD") ?: "android"
+            }
         }
     }
 

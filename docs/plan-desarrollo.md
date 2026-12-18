@@ -592,3 +592,37 @@ unitarios, compilación del APK y artefacto `GYM-debug-apk` (51,8 MB)
 en verde; el paso de emulador sigue rojo por timeout sin KVM, como
 antes. Esto es compilación y tests, no prueba en móvil real: lo que
 Manu vea al instalar este APK manda sobre la maqueta.
+
+### Firma estable de los APK debug (2026-12-17 por la noche)
+
+Manu instaló dos APK seguidos y Android le obligó a desinstalar entre
+uno y otro («Aplicación no instalada» al actualizar). Causa: cada
+runner de GitHub Actions genera una clave de firma debug nueva, así que
+cada APK salía firmado con una clave distinta y Android no permite
+actualizar una app con otra firma.
+
+Arreglo sin coste y sin publicar ninguna clave privada en este repo
+público:
+
+- La clave de firma debug (keystore, alias `androiddebugkey`,
+  contraseñas estándar de depuración) vive solo como secreto de
+  GitHub Actions `GYM_DEBUG_KEYSTORE_BASE64` (el keystore en Base64).
+- El workflow la inyecta como variable de entorno en el paso
+  «Compilar APK debug» (y en el de emulador). Ese archivo solo lo
+  puede tocar Manu: tiene que pegar una vez el bloque `env:` y crear
+  el secreto en Ajustes → Secrets and variables → Actions.
+- `app/build.gradle.kts` decodifica el secreto a `app/build/firma/`
+  (nunca versionado) y firma el tipo debug con esa clave. En local se
+  puede usar la misma clave con `GYM_DEBUG_KEYSTORE_PATH` en
+  `local.properties`. Sin secreto ni ruta, cae a la firma debug por
+  defecto y el proyecto compila igual.
+- Es solo firma de depuración para probar en su móvil: la clave de
+  publicación (release/Play) será otra, guardada aparte, y esta no
+  debe reutilizarse para publicar.
+
+Estado: configuración y documentación preparadas por Muse; falta el
+único paso de Manu (crear el secreto con el valor que se le entrega
+fuera del repo y pegar el bloque `env:` en el workflow). La primera
+instalación con la firma nueva exigirá desinstalar una última vez la
+versión firmada con la clave efímera anterior; desde ahí, cada APK
+nuevo actualizará sobre el anterior conservando los datos.
