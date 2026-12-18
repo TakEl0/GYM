@@ -259,7 +259,12 @@ internal fun ConteoAdherencia(etiqueta: String, cantidad: Int, modifier: Modifie
 }
 
 @Composable
-internal fun TarjetaAgua(aguaHoyMl: Int, objetivoMl: Int, onAnadir: (Int) -> Unit) {
+internal fun TarjetaAgua(
+    aguaHoyMl: Int,
+    objetivoMl: Int,
+    onAnadir: (Int) -> Unit,
+    onDeshacer: () -> Unit = {}
+) {
     val progreso = if (objetivoMl > 0) {
         (aguaHoyMl.toFloat() / objetivoMl).coerceIn(0f, 1f)
     } else {
@@ -364,6 +369,19 @@ internal fun TarjetaAgua(aguaHoyMl: Int, objetivoMl: Int, onAnadir: (Int) -> Uni
                 ) {
                     Text("+500 ml", fontWeight = FontWeight.Bold)
                 }
+            }
+            // Corregir el toque accidental: sin esto, un +500 ml de más
+            // falseaba el total de agua todo el día.
+            TextButton(
+                onClick = onDeshacer,
+                enabled = aguaHoyMl > 0,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    "Deshacer último vaso",
+                    color = MaterialTheme.colorScheme.secondary,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }

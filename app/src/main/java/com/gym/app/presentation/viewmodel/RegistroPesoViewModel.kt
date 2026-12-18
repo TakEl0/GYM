@@ -90,8 +90,17 @@ class RegistroPesoViewModel(
     fun cargarHistorial() {
         repositorioMedidas?.let { repo ->
             viewModelScope.launch {
-                repo.observarHistorial().collect { medidas ->
-                    _estado.update { it.copy(historialMedidas = medidas) }
+                try {
+                    repo.observarHistorial().collect { medidas ->
+                        _estado.update { it.copy(historialMedidas = medidas) }
+                    }
+                } catch (excepcion: Exception) {
+                    if (excepcion is kotlinx.coroutines.CancellationException) {
+                        throw excepcion
+                    }
+                    _estado.update {
+                        it.copy(error = "No se pudieron cargar tus medidas.")
+                    }
                 }
             }
         }

@@ -207,19 +207,17 @@ private fun FilaEjercicioUnRM(ejercicio: EjercicioUnRM) {
         modifier = Modifier.fillMaxWidth(),
         relleno = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
+        // En columna: en fila, el texto largo del 1RM aplastaba el nombre
+        // del ejercicio hasta dejarlo ilegible en móvil estrecho.
+        Column(modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = ejercicio.nombre,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f)
+                fontWeight = FontWeight.SemiBold
             )
-            Column(horizontalAlignment = Alignment.End) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Column(horizontalAlignment = Alignment.Start) {
                 Text(
                     text = "${formatearKg(ejercicio.mejorSeriePesoKg)} kg × " +
                         "${ejercicio.mejorSerieReps} → 1RM ≈ ${formatearKg(ejercicio.estimacionUnRM)} kg",
@@ -259,7 +257,7 @@ private fun formatearDuracion(duracionMinutos: Int): String {
 
 /**
  * @brief Formatea un peso en kilogramos: entero si no tiene decimales, con un
- * decimal en caso contrario (p. ej. "80" o "112.5").
+ * decimal y coma en caso contrario (p. ej. "80" o "112,5").
  * @param valor Peso en kilogramos.
  * @return Cadena formateada del peso.
  */
@@ -268,6 +266,6 @@ private fun formatearKg(valor: Double): String {
     return if (redondeado % 1.0 == 0.0) {
         redondeado.roundToInt().toString()
     } else {
-        redondeado.toString()
+        redondeado.toString().replace('.', ',')
     }
 }

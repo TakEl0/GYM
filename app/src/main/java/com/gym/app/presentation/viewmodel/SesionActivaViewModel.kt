@@ -64,6 +64,11 @@ import kotlinx.coroutines.launch
  * sustituciones rápidas (máquina ocupada), o null si el diálogo está cerrado.
  * @property opcionesSustitucion Opciones calculadas para ese ejercicio.
  * @property consultandoSustituciones Indica si se están calculando las opciones.
+ * @property guardandoSerie Indica si se está guardando, editando o borrando
+ * una serie; mientras tanto los botones de serie no aceptan otro toque, para
+ * que un doble toque en el gimnasio no duplique la serie.
+ * @property finalizando Indica si se está cerrando la sesión; evita que un
+ * doble toque en «Finalizar» la persista dos veces.
  * @property error Mensaje de error si alguna operación falló (null en caso normal).
  */
 data class EstadoSesionActiva(
@@ -84,6 +89,8 @@ data class EstadoSesionActiva(
     val sustitucionParaEjercicioId: String? = null,
     val opcionesSustitucion: List<OpcionSustitucion> = emptyList(),
     val consultandoSustituciones: Boolean = false,
+    val guardandoSerie: Boolean = false,
+    val finalizando: Boolean = false,
     val error: String? = null
 ) {
 
@@ -203,6 +210,16 @@ class SesionActivaViewModel(
     /** Job de observación reactiva de las series de la sesión. */
     private var jobObservacionSeries: Job? = null
 
+    /** Indica si el inicio de la sesión ya está en curso (anti doble entrada). */
+    private var iniciandoSesion: Boolean = false
+
+    /**
+     * Indica si la sesión ya se persistió al finalizar. Si el cálculo del
+     * resumen falla después, reintentar solo recalcula el resumen: no se
+     * vuelve a guardar la sesión ni a escribirla en Salud.
+     */
+    private var sesionPersistida: Boolean = false
+
     /**
      * @brief Inicia la sesión de entrenamiento en vivo para la rutina indicada.
      *
@@ -214,12 +231,26 @@ class SesionActivaViewModel(
      * @param rutinaId Identificador de la rutina a ejecutar.
      */
     fun iniciarSesion(rutinaId: String) {
-        // Protección: si la sesión ya está en curso no se reinicia.
-        if (_estado.value.sesionId != null) return
+        // Protección: si la sesión ya está en curso (o iniciándose) no se
+        // reinicia; tras un error sí se puede reintentar.
+        if (_estado.value.sesionId != null || iniciandoSesion) return
+        iniciandoSesion = true
         _estado.update { it.copy(cargando = true, error = null) }
         viewModelScope.launch(dispatcher) {
-            val rutina = obtenerRutinaPorIdCasoUso.ejecutar(rutinaId)
+            val rutina = try {
+                obtenerRutinaPorIdCasoUso.ejecutar(rutinaId)
+            } catch (excepcion: Exception) {
+                iniciandoSesion = false
+                _estado.update {
+                    it.copy(
+                        cargando = false,
+                        error = excepcion.message ?: MENSAJE_PREPARACION_FALLIDA
+                    )
+                }
+                return@launch
+            }
             if (rutina == null) {
+                iniciandoSesion = false
                 _estado.update {
                     it.copy(cargando = false, error = MENSAJE_RUTINA_NO_ENCONTRADA)
                 }
@@ -227,6 +258,7 @@ class SesionActivaViewModel(
             }
             prepararSesionActivaCasoUso.ejecutar(rutina)
                 .onSuccess { preparacion ->
+                    iniciandoSesion = false
                     val sesionId = UUID.randomUUID().toString()
                     _estado.update {
                         it.copy(
@@ -242,6 +274,7 @@ class SesionActivaViewModel(
                     cargarCargasSugeridas()
                 }
                 .onFailure { excepcion ->
+                    iniciandoSesion = false
                     _estado.update {
                         it.copy(
                             cargando = false,
@@ -269,13 +302,18 @@ class SesionActivaViewModel(
         pesoKg: Double,
         repeticiones: Int,
         tipo: TipoSerie = TipoSerie.EFECTIVA,
-        rpe: Double? = null
+        rpe: Double? = null,
+        alTerminar: (Boolean) -> Unit = {}
     ) {
         val sesionId = _estado.value.sesionId
         if (sesionId == null) {
             _estado.update { it.copy(error = MENSAJE_SIN_SESION) }
+            alTerminar(false)
             return
         }
+        // Doble toque con la mano sudada: la segunda pulsación no duplica.
+        if (_estado.value.guardandoSerie || _estado.value.finalizando) return
+        _estado.update { it.copy(guardandoSerie = true) }
         viewModelScope.launch(dispatcher) {
             registrarSerieCasoUso.ejecutar(sesionId, ejercicioId, pesoKg, repeticiones, tipo, rpe)
                 .onSuccess {
@@ -289,6 +327,11 @@ class SesionActivaViewModel(
                     } else {
                         bloque?.descansoSegundos ?: 0
                     }
+                    if (descansoSegundos <= 0) {
+                        // Calentamiento: se cancela cualquier descanso previo
+                        // para que no resucite el aviso al terminar.
+                        tickerDescansoJob?.cancel()
+                    }
                     _estado.update {
                         it.copy(
                             descansoActivo = descansoSegundos > 0,
@@ -296,17 +339,23 @@ class SesionActivaViewModel(
                             descansoTotal = descansoSegundos,
                             descansoTerminado = false,
                             ejercicioActualId = ejercicioId,
+                            guardandoSerie = false,
                             error = null
                         )
                     }
                     if (descansoSegundos > 0) {
                         arrancarTickerDescanso()
                     }
+                    alTerminar(true)
                 }
                 .onFailure { excepcion ->
                     _estado.update {
-                        it.copy(error = excepcion.message ?: MENSAJE_REGISTRO_FALLIDO)
+                        it.copy(
+                            guardandoSerie = false,
+                            error = excepcion.message ?: MENSAJE_REGISTRO_FALLIDO
+                        )
                     }
+                    alTerminar(false)
                 }
         }
     }
@@ -324,14 +373,25 @@ class SesionActivaViewModel(
         repeticiones: Int,
         tipo: TipoSerie? = null,
         rpe: Double? = null,
-        limpiarRpe: Boolean = false
+        limpiarRpe: Boolean = false,
+        alTerminar: (Boolean) -> Unit = {}
     ) {
+        if (_estado.value.guardandoSerie || _estado.value.finalizando) return
+        _estado.update { it.copy(guardandoSerie = true) }
         viewModelScope.launch(dispatcher) {
             editarSerieCasoUso.ejecutar(serieId, pesoKg, repeticiones, tipo, rpe, limpiarRpe)
+                .onSuccess {
+                    _estado.update { it.copy(guardandoSerie = false, error = null) }
+                    alTerminar(true)
+                }
                 .onFailure { excepcion ->
                     _estado.update {
-                        it.copy(error = excepcion.message ?: MENSAJE_EDICION_FALLIDA)
+                        it.copy(
+                            guardandoSerie = false,
+                            error = excepcion.message ?: MENSAJE_EDICION_FALLIDA
+                        )
                     }
+                    alTerminar(false)
                 }
         }
     }
@@ -364,13 +424,23 @@ class SesionActivaViewModel(
      * Delega en [EliminarSerieCasoUso]; el flujo reactivo actualiza la lista en vivo.
      * @param serieId Identificador de la serie a eliminar.
      */
-    fun eliminarSerie(serieId: String) {
+    fun eliminarSerie(serieId: String, alTerminar: (Boolean) -> Unit = {}) {
+        if (_estado.value.guardandoSerie || _estado.value.finalizando) return
+        _estado.update { it.copy(guardandoSerie = true) }
         viewModelScope.launch(dispatcher) {
             eliminarSerieCasoUso.ejecutar(serieId)
+                .onSuccess {
+                    _estado.update { it.copy(guardandoSerie = false, error = null) }
+                    alTerminar(true)
+                }
                 .onFailure { excepcion ->
                     _estado.update {
-                        it.copy(error = excepcion.message ?: MENSAJE_ELIMINACION_FALLIDA)
+                        it.copy(
+                            guardandoSerie = false,
+                            error = excepcion.message ?: MENSAJE_ELIMINACION_FALLIDA
+                        )
                     }
+                    alTerminar(false)
                 }
         }
     }
@@ -396,10 +466,43 @@ class SesionActivaViewModel(
      * @param deltaSegundos Variación en segundos (+15, −15, ...).
      */
     fun ajustarDescanso(deltaSegundos: Int) {
+        val actual = _estado.value
+        // Sin descanso en curso no se crea uno fantasma con +15 s.
+        if (actual.descansoRestante <= 0 && !actual.descansoTerminado) return
+        if (actual.descansoTerminado) {
+            // Tras el aviso, +15 s revive el descanso y lo pone a correr;
+            // restar no hace nada (ya está a cero).
+            if (deltaSegundos <= 0) return
+            _estado.update {
+                it.copy(
+                    descansoRestante = deltaSegundos,
+                    descansoTotal = deltaSegundos,
+                    descansoActivo = true,
+                    descansoTerminado = false
+                )
+            }
+            arrancarTickerDescanso()
+            return
+        }
+        val restante = (actual.descansoRestante + deltaSegundos).coerceAtLeast(0)
+        if (restante <= 0) {
+            // Restar hasta cero termina el descanso con su aviso, en vez de
+            // dejar la barra muerta o hacerla desaparecer sin decir nada.
+            tickerDescansoJob?.cancel()
+            _estado.update {
+                it.copy(
+                    descansoRestante = 0,
+                    descansoActivo = false,
+                    descansoTerminado = true
+                )
+            }
+            return
+        }
         _estado.update {
             it.copy(
-                descansoRestante = (it.descansoRestante + deltaSegundos).coerceAtLeast(0),
-                descansoTotal = (it.descansoTotal + deltaSegundos).coerceAtLeast(0)
+                descansoRestante = restante,
+                descansoTotal = (it.descansoTotal + deltaSegundos)
+                    .coerceAtLeast(restante)
             )
         }
     }
@@ -545,10 +648,16 @@ class SesionActivaViewModel(
         // puede estar libre y no debe quedar tapada por el sustituto.
         if (opcion is OpcionSustitucion.MismaMaquinaOtraMarca) {
             viewModelScope.launch(dispatcher) {
+                // La sustitución ya está aplicada en pantalla; si aprenderla
+                // para la próxima sesión falla, se dice en vez de callarlo.
                 aprenderMapeoManualCasoUso?.ejecutar(
                     nombreEjercicio = objetivo.ejercicio.nombre,
                     maquinaId = opcion.maquina.id
-                )
+                )?.onFailure {
+                    _estado.update { estado ->
+                        estado.copy(error = MENSAJE_APRENDIZAJE_FALLIDO)
+                    }
+                }
             }
         }
         if (opcion is OpcionSustitucion.EjercicioSimilar) {
@@ -578,25 +687,47 @@ class SesionActivaViewModel(
      * cronómetros se cancelan al finalizar.
      */
     fun finalizarSesion() {
-        val sesionId = _estado.value.sesionId
-        val rutina = _estado.value.rutina
+        val estadoActual = _estado.value
+        // Doble toque en «Finalizar»: la segunda pulsación no repite nada.
+        if (estadoActual.finalizada || estadoActual.finalizando) return
+        val sesionId = estadoActual.sesionId
+        val rutina = estadoActual.rutina
         if (sesionId == null || rutina == null) {
             _estado.update { it.copy(error = MENSAJE_SIN_SESION) }
             return
         }
-        val segundos = _estado.value.segundosTranscurridos
+        if (estadoActual.ejercicios.isEmpty()) {
+            _estado.update { it.copy(error = MENSAJE_SIN_EJERCICIOS) }
+            return
+        }
+        val segundos = estadoActual.segundosTranscurridos
         val duracionMinutos: Int = if (segundos > 0) {
             (segundos / SEGUNDOS_POR_MINUTO).coerceAtLeast(1L).toInt()
         } else {
             0
         }
+        _estado.update { it.copy(finalizando = true, error = null) }
         viewModelScope.launch(dispatcher) {
-            finalizarSesionActivaCasoUso.ejecutar(
-                sesionId = sesionId,
-                nombreRutina = rutina.nombre,
-                userId = userId ?: USUARIO_SIN_SESION,
-                duracionMinutos = duracionMinutos
-            ).onSuccess {
+            // Si un intento anterior ya guardó la sesión y solo falló el
+            // resumen, se recalcula el resumen sin guardar otra vez.
+            if (!sesionPersistida) {
+                val guardado = finalizarSesionActivaCasoUso.ejecutar(
+                    sesionId = sesionId,
+                    nombreRutina = rutina.nombre,
+                    userId = userId ?: USUARIO_SIN_SESION,
+                    duracionMinutos = duracionMinutos
+                )
+                if (guardado.isFailure) {
+                    _estado.update {
+                        it.copy(
+                            finalizando = false,
+                            error = guardado.exceptionOrNull()?.message
+                                ?: MENSAJE_FINALIZACION_FALLIDA
+                        )
+                    }
+                    return@launch
+                }
+                sesionPersistida = true
                 // Escribe la sesión en Health Connect si hay permiso. Nunca
                 // bloquea ni rompe el guardado local, que ya está hecho.
                 if (segundos > 0) {
@@ -609,24 +740,30 @@ class SesionActivaViewModel(
                         )
                     }
                 }
-                calcularResumenSesionCasoUso.ejecutar(sesionId)
-                    .onSuccess { resumen ->
-                        tickerTotalJob?.cancel()
-                        tickerDescansoJob?.cancel()
-                        _estado.update {
-                            it.copy(finalizada = true, resumen = resumen, error = null)
-                        }
-                    }
-                    .onFailure { excepcion ->
-                        _estado.update {
-                            it.copy(error = excepcion.message ?: MENSAJE_RESUMEN_FALLIDO)
-                        }
-                    }
-            }.onFailure { excepcion ->
-                _estado.update {
-                    it.copy(error = excepcion.message ?: MENSAJE_FINALIZACION_FALLIDA)
-                }
             }
+            calcularResumenSesionCasoUso.ejecutar(sesionId)
+                .onSuccess { resumen ->
+                    tickerTotalJob?.cancel()
+                    tickerDescansoJob?.cancel()
+                    _estado.update {
+                        it.copy(
+                            finalizada = true,
+                            finalizando = false,
+                            resumen = resumen,
+                            error = null
+                        )
+                    }
+                }
+                .onFailure { excepcion ->
+                    _estado.update {
+                        it.copy(
+                            finalizando = false,
+                            error = (excepcion.message ?: MENSAJE_RESUMEN_FALLIDO) +
+                                " La sesión ya quedó guardada: pulsa Finalizar " +
+                                "otra vez para ver el resumen."
+                        )
+                    }
+                }
         }
     }
 
@@ -725,8 +862,16 @@ class SesionActivaViewModel(
     private fun observarSeriesDeLaSesion(sesionId: String) {
         jobObservacionSeries?.cancel()
         jobObservacionSeries = viewModelScope.launch(dispatcher) {
-            repositorioSerieRealizada.observarPorSesion(sesionId).collect { series ->
-                _estado.update { it.copy(series = series) }
+            try {
+                repositorioSerieRealizada.observarPorSesion(sesionId).collect { series ->
+                    _estado.update { it.copy(series = series) }
+                }
+            } catch (excepcion: Exception) {
+                // Sin esto, un fallo de lectura tumbaba la corrutina en
+                // silencio y las series dejaban de verse sin explicación.
+                _estado.update {
+                    it.copy(error = MENSAJE_LECTURA_SERIES_FALLIDA)
+                }
             }
         }
     }
@@ -804,5 +949,19 @@ class SesionActivaViewModel(
         /** Mensaje de error cuando el cálculo del resumen falla. */
         private const val MENSAJE_RESUMEN_FALLIDO: String =
             "No se pudo calcular el resumen de la sesión."
+
+        /** Mensaje cuando se intenta finalizar una rutina sin ejercicios. */
+        private const val MENSAJE_SIN_EJERCICIOS: String =
+            "Esta rutina no tiene ejercicios: no hay sesión que finalizar."
+
+        /** Mensaje cuando no se pudo aprender la máquina sustituta. */
+        private const val MENSAJE_APRENDIZAJE_FALLIDO: String =
+            "La máquina quedó cambiada en esta sesión, pero no se pudo " +
+                "guardar para la próxima."
+
+        /** Mensaje cuando falla la lectura reactiva de las series. */
+        private const val MENSAJE_LECTURA_SERIES_FALLIDA: String =
+            "No se pudieron leer las series guardadas. Sal y vuelve a " +
+                "entrar si no aparecen."
     }
 }

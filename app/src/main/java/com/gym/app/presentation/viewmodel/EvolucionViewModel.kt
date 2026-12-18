@@ -96,22 +96,52 @@ class EvolucionViewModel(
             recalcularControles()
         }
         viewModelScope.launch {
-            contenedor.repositorioFotosEvolucion.observarTodas().collect { lista ->
-                fotos = lista
-                recalcularControles()
-            }
-        }
-        viewModelScope.launch {
-            contenedor.repositorioMedidas.observarHistorial().collect { lista ->
-                medidas = lista
-                recalcularControles()
-            }
-        }
-        viewModelScope.launch {
-            contenedor.repositorioTestsTiempo.observarTodos().collect { lista ->
-                resultadosTestTiempo = lista
+            try {
+                contenedor.repositorioFotosEvolucion.observarTodas()
+                    .collect { lista ->
+                        fotos = lista
+                        recalcularControles()
+                    }
+            } catch (excepcion: Exception) {
+                if (excepcion is kotlinx.coroutines.CancellationException) {
+                    throw excepcion
+                }
                 _estado.update {
-                    it.copy(testsTiempo = resumirTestsTiempo(lista))
+                    it.copy(error = "No se pudieron cargar tus fotos de evolución.")
+                }
+            }
+        }
+        viewModelScope.launch {
+            try {
+                contenedor.repositorioMedidas.observarHistorial()
+                    .collect { lista ->
+                        medidas = lista
+                        recalcularControles()
+                    }
+            } catch (excepcion: Exception) {
+                if (excepcion is kotlinx.coroutines.CancellationException) {
+                    throw excepcion
+                }
+                _estado.update {
+                    it.copy(error = "No se pudieron cargar tus medidas.")
+                }
+            }
+        }
+        viewModelScope.launch {
+            try {
+                contenedor.repositorioTestsTiempo.observarTodos()
+                    .collect { lista ->
+                        resultadosTestTiempo = lista
+                        _estado.update {
+                            it.copy(testsTiempo = resumirTestsTiempo(lista))
+                        }
+                    }
+            } catch (excepcion: Exception) {
+                if (excepcion is kotlinx.coroutines.CancellationException) {
+                    throw excepcion
+                }
+                _estado.update {
+                    it.copy(error = "No se pudieron cargar tus tests de tiempo.")
                 }
             }
         }

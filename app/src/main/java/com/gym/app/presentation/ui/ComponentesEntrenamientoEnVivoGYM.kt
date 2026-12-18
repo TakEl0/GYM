@@ -29,12 +29,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -80,6 +83,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -113,7 +117,8 @@ internal fun CabeceraSesionEnVivo(
     seriesCompletadas: Int,
     seriesTotales: Int,
     alVolver: () -> Unit,
-    onFinalizar: () -> Unit
+    onFinalizar: () -> Unit,
+    finalizando: Boolean = false
 ) {
     Column {
         CabeceraMarcaMMG()
@@ -152,7 +157,7 @@ internal fun CabeceraSesionEnVivo(
                 color = MaterialTheme.colorScheme.onBackground,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f),
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             ChipPremium(
@@ -162,6 +167,7 @@ internal fun CabeceraSesionEnVivo(
             )
             Button(
                 onClick = onFinalizar,
+                enabled = !finalizando,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer
@@ -169,7 +175,11 @@ internal fun CabeceraSesionEnVivo(
                 shape = RoundedCornerShape(12.dp),
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
             ) {
-                Text("Finalizar", fontWeight = FontWeight.Bold)
+                Text(
+                    if (finalizando) "Finalizando…" else "Finalizar",
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
             }
         }
         Spacer(modifier = Modifier.height(12.dp))
@@ -209,7 +219,8 @@ internal fun TarjetaEjercicioEnVivo(
     onEditarSerie: (SerieRealizada) -> Unit,
     onMaquinaOcupada: () -> Unit,
     onRepetirUltima: () -> Unit = {},
-    onVerGuia: () -> Unit = {}
+    onVerGuia: () -> Unit = {},
+    guardandoSerie: Boolean = false
 ) {
     val seriesPrescritas = ejercicio.bloque.serie
     val efectivas = seriesDelEjercicio.count { !it.esCalentamiento }
@@ -225,7 +236,7 @@ internal fun TarjetaEjercicioEnVivo(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(132.dp)
+                    .heightIn(min = 132.dp)
                     .clip(
                         RoundedCornerShape(
                             topStart = RadioTarjetaPremium,
@@ -291,14 +302,21 @@ internal fun TarjetaEjercicioEnVivo(
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .padding(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 52.dp,
+                            bottom = 12.dp
+                        )
                 ) {
+                    // Dos líneas: «Press inclinado con mancuernas» y nombres
+                    // así no deben salir cortados con puntos suspensivos.
                     Text(
                         text = ejercicio.ejercicio.nombre,
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         fontWeight = FontWeight.Black,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
@@ -306,7 +324,7 @@ internal fun TarjetaEjercicioEnVivo(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                             .copy(alpha = 0.85f),
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     ejercicio.nombreOriginal?.let { original ->
@@ -475,6 +493,7 @@ internal fun TarjetaEjercicioEnVivo(
                     if (!completado) {
                         Button(
                             onClick = onMaquinaOcupada,
+                            enabled = !guardandoSerie,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme
                                     .secondaryContainer,
@@ -495,12 +514,14 @@ internal fun TarjetaEjercicioEnVivo(
                             Text(
                                 "Máquina ocupada",
                                 fontWeight = FontWeight.Bold,
-                                maxLines = 1
+                                maxLines = 2,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
                     Button(
                         onClick = onRegistrar,
+                        enabled = !guardandoSerie,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary
@@ -511,9 +532,10 @@ internal fun TarjetaEjercicioEnVivo(
                             .height(50.dp)
                     ) {
                         Text(
-                            "Registrar serie",
+                            if (guardandoSerie) "Guardando…" else "Registrar serie",
                             fontWeight = FontWeight.Bold,
-                            maxLines = 1
+                            maxLines = 2,
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
@@ -534,7 +556,10 @@ internal fun TarjetaEjercicioEnVivo(
                         )
                     }
                     if (efectivas > 0) {
-                        TextButton(onClick = onRepetirUltima) {
+                        TextButton(
+                            onClick = onRepetirUltima,
+                            enabled = !guardandoSerie
+                        ) {
                             Icon(
                                 imageVector = Icons.Filled.Replay,
                                 contentDescription = null,
@@ -573,7 +598,14 @@ internal fun DialogoSustitucion(
         onDismissRequest = onCerrar,
         title = { Text("Máquina ocupada") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Con muchas alternativas la lista debe poder desplazarse: sin
+            // scroll, las últimas opciones quedaban fuera de la pantalla.
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 when {
                     consultando -> Text("Buscando alternativas libres...")
                     opciones.isEmpty() -> Text(
@@ -718,14 +750,26 @@ internal fun BarraDescanso(
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // Terminado el descanso, restar no tiene sentido: el
+                        // chip se apaga en vez de parecer que no responde.
                         ChipPremium(
                             texto = "−15 s",
-                            onClick = { onAjustar(-SEGUNDOS_AJUSTE) }
+                            colorTexto = if (descansoTerminado) {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                                    .copy(alpha = 0.45f)
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            onClick = if (descansoTerminado) {
+                                null
+                            } else {
+                                ({ onAjustar(-SEGUNDOS_AJUSTE) })
+                            }
                         )
                         ChipPremium(
                             texto = "+15 s",
@@ -735,7 +779,11 @@ internal fun BarraDescanso(
                     Spacer(modifier = Modifier.height(6.dp))
                     TextButton(onClick = onSaltar) {
                         Text(
-                            "Saltar",
+                            if (descansoTerminado) {
+                                "A por la siguiente"
+                            } else {
+                                "Saltar"
+                            },
                             color = MaterialTheme.colorScheme.secondary,
                             fontWeight = FontWeight.Bold
                         )
@@ -746,28 +794,50 @@ internal fun BarraDescanso(
                         modifier = Modifier
                             .size(58.dp)
                             .clip(androidx.compose.foundation.shape.CircleShape)
-                            .background(MaterialTheme.colorScheme.primary)
-                            .clickable(onClick = onPausarReanudar),
+                            .background(
+                                if (descansoTerminado) {
+                                    MaterialTheme.colorScheme.tertiary
+                                } else {
+                                    MaterialTheme.colorScheme.primary
+                                }
+                            )
+                            // Terminado el descanso, el botón grande cierra el
+                            // aviso; antes era un «Reanudar» que no hacía nada.
+                            .clickable(
+                                onClick = if (descansoTerminado) {
+                                    onSaltar
+                                } else {
+                                    onPausarReanudar
+                                }
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = if (descansoActivo) {
-                                Icons.Filled.Pause
-                            } else {
-                                Icons.Filled.PlayArrow
+                            imageVector = when {
+                                descansoTerminado -> Icons.Filled.CheckCircle
+                                descansoActivo -> Icons.Filled.Pause
+                                else -> Icons.Filled.PlayArrow
                             },
-                            contentDescription = if (descansoActivo) {
-                                "Pausar"
-                            } else {
-                                "Reanudar"
+                            contentDescription = when {
+                                descansoTerminado -> "A por la siguiente serie"
+                                descansoActivo -> "Pausar"
+                                else -> "Reanudar"
                             },
-                            tint = MaterialTheme.colorScheme.onPrimary,
+                            tint = if (descansoTerminado) {
+                                MaterialTheme.colorScheme.onTertiary
+                            } else {
+                                MaterialTheme.colorScheme.onPrimary
+                            },
                             modifier = Modifier.size(30.dp)
                         )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = if (descansoActivo) "Pausar" else "Reanudar",
+                        text = when {
+                            descansoTerminado -> "Vale"
+                            descansoActivo -> "Pausar"
+                            else -> "Reanudar"
+                        },
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -804,16 +874,21 @@ internal fun DialogoSerieEntrenamiento(
     textoAyuda: String?,
     tipoInicial: TipoSerie = TipoSerie.EFECTIVA,
     rpeInicial: Double? = null,
+    guardando: Boolean = false,
     onGuardar: (pesoKg: Double, repeticiones: Int, tipo: TipoSerie, rpe: Double?) -> Unit,
-    onCancelar: () -> Unit
+    onCancelar: () -> Unit,
+    onEliminar: (() -> Unit)? = null
 ) {
     var peso by remember { mutableStateOf(pesoInicial) }
     var repeticiones by remember { mutableStateOf(repeticionesInicial) }
     var tipo by remember { mutableStateOf(tipoInicial) }
     var rpe by remember { mutableStateOf(rpeInicial) }
+    var confirmarEliminar by remember { mutableStateOf(false) }
 
-    val pesoValido = peso.toDoubleOrNull()?.let { it > 0.0 } == true
-    val repeticionesValidas = repeticiones.toIntOrNull()?.let { it >= 1 } == true
+    val pesoValor = parsearPesoSerie(peso)
+    val pesoValido = pesoValor != null
+    val repeticionesValor = repeticiones.toIntOrNull()
+    val repeticionesValidas = repeticionesValor?.let { it in 1..999 } == true
 
     AlertDialog(
         onDismissRequest = onCancelar,
@@ -822,20 +897,46 @@ internal fun DialogoSerieEntrenamiento(
             Column {
                 OutlinedTextField(
                     value = peso,
-                    onValueChange = { peso = it.filter { caracter -> caracter.isDigit() || caracter == '.' } },
+                    // Coma o punto decimal y un solo separador: sin la coma,
+                    // «62,5» escrito con el teclado español se guardaba como
+                    // 625 kg. Es el fallo más caro de cometer en el gimnasio.
+                    onValueChange = { texto ->
+                        peso = filtrarTextoPesoSerie(texto)
+                    },
                     label = { Text("Peso (kg)") },
                     singleLine = true,
+                    isError = peso.isNotBlank() && !pesoValido,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    supportingText = textoAyuda?.let { ayuda -> { Text(ayuda) } },
+                    supportingText = {
+                        Text(
+                            when {
+                                peso.isNotBlank() && !pesoValido ->
+                                    "Escribe un peso mayor que 0, p. ej. 62,5"
+                                textoAyuda != null -> textoAyuda
+                                else -> "Puedes usar coma decimal: 62,5"
+                            }
+                        )
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
                     value = repeticiones,
-                    onValueChange = { repeticiones = it.filter { caracter -> caracter.isDigit() } },
+                    onValueChange = {
+                        repeticiones = it.filter { caracter -> caracter.isDigit() }
+                            .take(3)
+                    },
                     label = { Text("Repeticiones") },
                     singleLine = true,
+                    isError = repeticiones.isNotBlank() && !repeticionesValidas,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    supportingText = if (repeticiones.isNotBlank() &&
+                        !repeticionesValidas
+                    ) {
+                        { Text("Escribe al menos 1 repetición") }
+                    } else {
+                        null
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(10.dp))
@@ -866,31 +967,114 @@ internal fun DialogoSerieEntrenamiento(
                         )
                     }
                 }
+                if (onEliminar != null) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    if (!confirmarEliminar) {
+                        // Una serie registrada por error se podía editar,
+                        // pero no borrar desde la app: ahora sí, con
+                        // confirmación en el mismo diálogo.
+                        TextButton(
+                            onClick = { confirmarEliminar = true },
+                            enabled = !guardando
+                        ) {
+                            Text(
+                                "Eliminar esta serie",
+                                color = MaterialTheme.colorScheme.error,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = "¿Seguro? La serie se borra y las demás " +
+                                "se renumeran.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(
+                                onClick = { confirmarEliminar = false },
+                                enabled = !guardando
+                            ) {
+                                Text(
+                                    "No, conservarla",
+                                    color = MaterialTheme.colorScheme.secondary
+                                )
+                            }
+                            TextButton(
+                                onClick = onEliminar,
+                                enabled = !guardando
+                            ) {
+                                Text(
+                                    if (guardando) "Borrando…" else "Sí, eliminar",
+                                    color = MaterialTheme.colorScheme.error,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
             }
         },
         confirmButton = {
             Button(
                 onClick = {
                     onGuardar(
-                        peso.toDoubleOrNull() ?: 0.0,
-                        repeticiones.toIntOrNull() ?: 0,
+                        pesoValor ?: 0.0,
+                        repeticionesValor ?: 0,
                         tipo,
                         rpe
                     )
                 },
-                enabled = pesoValido && repeticionesValidas,
+                enabled = pesoValido && repeticionesValidas && !guardando,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
-                Text("Guardar", color = MaterialTheme.colorScheme.onPrimary)
+                Text(
+                    if (guardando) "Guardando…" else "Guardar",
+                    color = MaterialTheme.colorScheme.onPrimary
+                )
             }
         },
         dismissButton = {
-            TextButton(onClick = onCancelar) {
+            TextButton(onClick = onCancelar, enabled = !guardando) {
                 Text("Cancelar", color = MaterialTheme.colorScheme.secondary)
             }
         }
     )
 }
+
+/**
+ * @brief Filtra el texto del campo de peso dejando dígitos y un único
+ * separador decimal, coma o punto, tal como se escribe en España.
+ * @param texto Texto tal como llega del teclado.
+ * @return Texto limpio listo para [parsearPesoSerie].
+ */
+internal fun filtrarTextoPesoSerie(texto: String): String {
+    val limpio = StringBuilder()
+    var separadorVisto = false
+    for (caracter in texto) {
+        when {
+            caracter.isDigit() -> limpio.append(caracter)
+            (caracter == ',' || caracter == '.') && !separadorVisto -> {
+                limpio.append(caracter)
+                separadorVisto = true
+            }
+        }
+    }
+    return limpio.toString()
+}
+
+/**
+ * @brief Interpreta el peso escrito en el diálogo de serie.
+ *
+ * Acepta coma o punto decimal («62,5» y «62.5» son lo mismo) y exige un
+ * valor mayor que 0 y plausible en un gimnasio (hasta 1.000 kg), para que
+ * un dedo de más no guarde 6.250 kg en el historial.
+ * @param texto Texto del campo de peso.
+ * @return Peso en kilogramos, o null si no es válido.
+ */
+internal fun parsearPesoSerie(texto: String): Double? =
+    texto.trim().replace(',', '.').toDoubleOrNull()
+        ?.takeIf { it > 0.0 && it <= 1000.0 }
 
 /**
  * @brief Reproduce la vibración (300 ms) y el tono breve de aviso cuando el descanso
@@ -964,7 +1148,8 @@ internal fun formatearMinutosSegundos(segundos: Long): String {
 
 /**
  * @brief Formatea un peso en kilogramos: entero si no tiene decimales, con un
- * decimal en caso contrario (p. ej. "80" o "62.5").
+ * decimal y coma en caso contrario (p. ej. "80" o "62,5"), como se escribe
+ * en España y como lo acepta de vuelta [parsearPesoSerie].
  * @param valor Peso en kilogramos.
  * @return Cadena formateada del peso.
  */
@@ -973,7 +1158,7 @@ internal fun formatearKgEnVivo(valor: Double): String {
     return if (redondeado % 1.0 == 0.0) {
         redondeado.roundToInt().toString()
     } else {
-        redondeado.toString()
+        redondeado.toString().replace('.', ',')
     }
 }
 

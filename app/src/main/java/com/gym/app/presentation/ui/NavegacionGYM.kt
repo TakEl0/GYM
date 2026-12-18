@@ -24,7 +24,10 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -41,7 +44,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.EstadoSesion
-import com.gym.app.domain.model.PreferenciasGYM
 import java.time.LocalDate
 import kotlinx.coroutines.launch
 import com.gym.app.presentation.viewmodel.AutenticacionViewModel
@@ -152,40 +154,62 @@ fun NavegacionGYM(contenedor: ContenedorDependencias) {
 private fun ContenidoAutenticado(contenedor: ContenedorDependencias) {
     // Onboarding corto de primera vez: solo si nunca se hizo y aún no hay
     // datos. Quien ya tiene rutinas o sesiones entra directo, sin bloqueo.
+    // Sin valor inicial inventado: hasta que las preferencias reales
+    // emiten no se decide, para no enseñar el inicio y sustituirlo por el
+    // onboarding un instante después (o al revés).
     val preferencias by contenedor.repositorioPreferencias
         .observarPreferencias()
-        .collectAsStateWithLifecycle(initialValue = PreferenciasGYM(onboardingCompletado = true))
+        .collectAsStateWithLifecycle(initialValue = null)
     val rutinas by contenedor.repositorioRutina.observarRutinas()
         .collectAsStateWithLifecycle(initialValue = null)
     val sesiones by contenedor.repositorioSesionEntrenamiento
         .observarSesiones(LocalDate.now().minusYears(5), LocalDate.now().plusYears(1))
         .collectAsStateWithLifecycle(initialValue = null)
     val alcance = rememberCoroutineScope()
+    var guardandoOnboarding by remember { mutableStateOf(false) }
+    var errorOnboarding by remember { mutableStateOf<String?>(null) }
     // Hasta que Room emite no se decide: enseñar el dashboard y sustituirlo
     // por el onboarding un instante después es un flash para el usuario.
-    if (rutinas == null || sesiones == null) {
+    if (preferencias == null || rutinas == null || sesiones == null) {
         PantallaCargandoGYM()
         return
     }
-    val mostrarOnboarding = rutinas != null && sesiones != null &&
-        preferencias.debeMostrarOnboarding(
-            tieneRutinas = rutinas!!.isNotEmpty(),
-            tieneSesiones = sesiones!!.isNotEmpty(),
-            perfilCompleto = false
-        )
+    val preferenciasActuales = preferencias!!
+    val mostrarOnboarding = preferenciasActuales.debeMostrarOnboarding(
+        tieneRutinas = rutinas!!.isNotEmpty(),
+        tieneSesiones = sesiones!!.isNotEmpty(),
+        perfilCompleto = false
+    )
     if (mostrarOnboarding) {
-        PantallaOnboardingGYM { objetivo, nivel, equipamiento ->
-            alcance.launch {
-                contenedor.repositorioPreferencias.guardarPreferencias(
-                    preferencias.copy(
-                        onboardingCompletado = true,
-                        objetivo = objetivo,
-                        nivel = nivel,
-                        equipamiento = equipamiento
-                    )
-                )
-            }
-        }
+        PantallaOnboardingGYM(
+            alTerminar = { objetivo, nivel, equipamiento ->
+                if (!guardandoOnboarding) {
+                    guardandoOnboarding = true
+                    errorOnboarding = null
+                    alcance.launch {
+                        // Si guardar falla se dice y se puede reintentar con
+                        // lo elegido intacto; antes el botón no hacía nada
+                        // visible y el onboarding se quedaba en pantalla.
+                        runCatching {
+                            contenedor.repositorioPreferencias.guardarPreferencias(
+                                preferenciasActuales.copy(
+                                    onboardingCompletado = true,
+                                    objetivo = objetivo,
+                                    nivel = nivel,
+                                    equipamiento = equipamiento
+                                )
+                            )
+                        }.onFailure {
+                            errorOnboarding = "No se pudo guardar tu elección. " +
+                                "Pulsa Empezar otra vez."
+                        }
+                        guardandoOnboarding = false
+                    }
+                }
+            },
+            guardando = guardandoOnboarding,
+            error = errorOnboarding
+        )
         return
     }
 
@@ -193,10 +217,15 @@ private fun ContenidoAutenticado(contenedor: ContenedorDependencias) {
     val estadoNavegacion by controlador.currentBackStackEntryAsState()
     val destinoActual = estadoNavegacion?.destination
 
+    // Durante el entrenamiento en vivo no hay barra inferior: un toque
+    // accidental en Inicio/Agenda no debe sacar a Manu de la sesión, y la
+    // barra de descanso gana ese espacio.
+    val enSesionActiva = destinoActual?.route
+        ?.startsWith(RutasSegundoNivelGYM.SESION_ACTIVA) == true
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            NavigationBar(
+            if (!enSesionActiva) NavigationBar(
                 containerColor = MaterialTheme.colorScheme.surface,
                 tonalElevation = 0.dp
             ) {

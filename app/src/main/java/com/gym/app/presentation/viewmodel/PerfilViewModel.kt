@@ -138,6 +138,7 @@ class PerfilViewModel(
      * usando [GuardarPerfilCasoUso]. Muestra error de validación o éxito al terminar.
      */
     fun guardarPerfilCompleto() {
+        if (_estado.value.guardando) return
         // Si el perfil aún no existe en local (registro recién hecho o
         // sincronización pendiente), se crea con el id y el correo de la
         // sesión: antes esta función salía en silencio y el botón parecía
@@ -176,10 +177,21 @@ class PerfilViewModel(
      * @param valor Texto introducido por el usuario (numérico o textual).
      */
     fun actualizarCampo(campo: CampoPerfil, valor: String) {
-        val actual = _estado.value.perfil ?: return
+        val actual = _estado.value.perfil
+        if (actual == null) {
+            _estado.update {
+                it.copy(
+                    error = "Tu perfil aún se está cargando. Espera un " +
+                        "momento y vuelve a intentarlo."
+                )
+            }
+            return
+        }
+        // Coma decimal española: «80,5» no debe convertirse en vacío.
+        val numero = valor.trim().replace(',', '.').toDoubleOrNull()
         val perfilActualizado = when (campo) {
-            CampoPerfil.PESO -> actual.copy(pesoObjetivoKg = valor.toDoubleOrNull())
-            CampoPerfil.ALTURA -> actual.copy(alturaCm = valor.toDoubleOrNull())
+            CampoPerfil.PESO -> actual.copy(pesoObjetivoKg = numero)
+            CampoPerfil.ALTURA -> actual.copy(alturaCm = numero)
             CampoPerfil.EDAD -> actual.copy(edad = valor.toIntOrNull())
             CampoPerfil.SEXO -> actual.copy(sexo = valor)
             CampoPerfil.FACTOR_ACTIVIDAD -> actual.copy(factorActividad = valor)
@@ -195,6 +207,7 @@ class PerfilViewModel(
      * [ActualizarObjetivosPerfilCasoUso] (no toca el nombre).
      */
     fun guardarObjetivos() {
+        if (_estado.value.guardando) return
         val actual = _estado.value.perfil
         if (actual == null) {
             _estado.update {

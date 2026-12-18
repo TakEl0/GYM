@@ -30,10 +30,25 @@ class RepositorioAguaRoom(private val context: Context) : RepositorioAgua {
         )
     }
 
+    override suspend fun deshacerUltimoDeHoy(): Boolean {
+        val (inicio, fin) = rangoDeHoy()
+        val id = db.daoRegistroAgua().idUltimoEntre("local_user", inicio, fin)
+            ?: return false
+        db.daoRegistroAgua().eliminar(id)
+        return true
+    }
+
     override fun observarTotalHoy(): Flow<Int> {
-        val zona = ZoneId.systemDefault()
-        val inicio = LocalDate.now(zona).atStartOfDay(zona).toInstant().toEpochMilli()
-        val fin = LocalDate.now(zona).plusDays(1).atStartOfDay(zona).toInstant().toEpochMilli()
+        val (inicio, fin) = rangoDeHoy()
         return db.daoRegistroAgua().observarTotalEntre("local_user", inicio, fin)
+    }
+
+    /** Inicio y fin (exclusivo) del día de hoy en milisegundos epoch. */
+    private fun rangoDeHoy(): Pair<Long, Long> {
+        val zona = ZoneId.systemDefault()
+        val hoy = LocalDate.now(zona)
+        val inicio = hoy.atStartOfDay(zona).toInstant().toEpochMilli()
+        val fin = hoy.plusDays(1).atStartOfDay(zona).toInstant().toEpochMilli()
+        return inicio to fin
     }
 }

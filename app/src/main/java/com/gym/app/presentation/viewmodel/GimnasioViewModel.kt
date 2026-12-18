@@ -117,19 +117,31 @@ class GimnasioViewModel(
      */
     fun iniciarObservacion() {
         viewModelScope.launch {
-            repositorioGimnasio.observarGimnasio()
-                .combine(repositorioEjercicio.observarEjercicios()) { gimnasio, ejercicios ->
-                    gimnasio to ejercicios
-                }
-                .collect { (gimnasio, ejercicios) ->
-                    _estado.update {
-                        it.copy(
-                            gimnasio = gimnasio,
-                            ejercicios = ejercicios,
-                            cargando = false
-                        )
+            try {
+                repositorioGimnasio.observarGimnasio()
+                    .combine(repositorioEjercicio.observarEjercicios()) { gimnasio, ejercicios ->
+                        gimnasio to ejercicios
                     }
+                    .collect { (gimnasio, ejercicios) ->
+                        _estado.update {
+                            it.copy(
+                                gimnasio = gimnasio,
+                                ejercicios = ejercicios,
+                                cargando = false
+                            )
+                        }
+                    }
+            } catch (excepcion: Exception) {
+                if (excepcion is kotlinx.coroutines.CancellationException) {
+                    throw excepcion
                 }
+                _estado.update {
+                    it.copy(
+                        cargando = false,
+                        error = "No se pudo cargar tu gimnasio."
+                    )
+                }
+            }
         }
     }
 

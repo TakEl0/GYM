@@ -81,7 +81,9 @@ fun PantallaOnboardingGYM(
         objetivo: ObjetivoOnboarding?,
         nivel: NivelOnboarding?,
         equipamiento: EquipamientoOnboarding?
-    ) -> Unit
+    ) -> Unit,
+    guardando: Boolean = false,
+    error: String? = null
 ) {
     var objetivo by remember { mutableStateOf<ObjetivoOnboarding?>(null) }
     var nivel by remember { mutableStateOf<NivelOnboarding?>(null) }
@@ -156,21 +158,26 @@ fun PantallaOnboardingGYM(
             )
         }
 
+        if (!error.isNullOrBlank()) {
+            AvisoPremium(texto = error, tipo = TipoAvisoPremium.ERROR)
+        }
         Button(
             onClick = { alTerminar(objetivo, nivel, equipamiento) },
+            enabled = !guardando,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
             shape = RoundedCornerShape(16.dp)
         ) {
             Text(
-                text = "Empezar",
+                text = if (guardando) "Guardando…" else "Empezar",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
         }
         TextButton(
             onClick = { alTerminar(null, null, null) },
+            enabled = !guardando,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Saltar por ahora", color = MaterialTheme.colorScheme.secondary)

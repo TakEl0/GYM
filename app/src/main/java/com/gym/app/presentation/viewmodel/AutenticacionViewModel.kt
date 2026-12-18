@@ -88,19 +88,50 @@ class AutenticacionViewModel(
     private val _estado = MutableStateFlow(EstadoAutenticacion())
     val estado: StateFlow<EstadoAutenticacion> = _estado.asStateFlow()
 
+    /**
+     * Indica si hay un inicio de sesión o registro en curso. El flujo de
+     * estado de sesión no debe apagar el indicador de carga a mitad de la
+     * operación ni borrar la contraseña que el usuario está escribiendo.
+     */
+    private var operacionEnCurso: Boolean = false
+
     init {
         // Observa el estado de sesión del dominio para reaccionar a los cambios
         // de autenticación (inicio, cierre o restauración de sesión persistida).
-        // Por seguridad, al pasar a NO_AUTENTICADO se limpia la contraseña del
-        // formulario para que nunca quede texto sensible tras cerrar la sesión.
+        // Por seguridad, al CERRAR sesión (paso de AUTENTICADO a
+        // NO_AUTENTICADO) se limpia la contraseña del formulario; una
+        // emisión repetida de NO_AUTENTICADO mientras se escribe no la toca.
         viewModelScope.launch {
-            observarEstadoSesionCasoUso.ejecutar().collect { estadoSesion ->
+            var estadoAnterior: EstadoSesion? = null
+            try {
+                observarEstadoSesionCasoUso.ejecutar().collect { estadoSesion ->
+                    val esCierreDeSesion =
+                        estadoAnterior == EstadoSesion.AUTENTICADO &&
+                            estadoSesion == EstadoSesion.NO_AUTENTICADO
+                    estadoAnterior = estadoSesion
+                    _estado.update {
+                        it.copy(
+                            estadoSesion = estadoSesion,
+                            cargando = operacionEnCurso ||
+                                estadoSesion == EstadoSesion.CARGANDO,
+                            password = if (esCierreDeSesion) "" else it.password,
+                            error = if (estadoSesion == EstadoSesion.AUTENTICADO) {
+                                null
+                            } else {
+                                it.error
+                            }
+                        )
+                    }
+                }
+            } catch (excepcion: Exception) {
+                if (excepcion is kotlinx.coroutines.CancellationException) {
+                    throw excepcion
+                }
                 _estado.update {
                     it.copy(
-                        estadoSesion = estadoSesion,
-                        cargando = estadoSesion == EstadoSesion.CARGANDO,
-                        password = if (estadoSesion == EstadoSesion.NO_AUTENTICADO) "" else it.password,
-                        error = if (estadoSesion == EstadoSesion.AUTENTICADO) null else it.error
+                        cargando = operacionEnCurso,
+                        error = "No se pudo comprobar tu sesión. " +
+                            "Cierra y abre la app si sigue igual."
                     )
                 }
             }
@@ -146,11 +177,13 @@ class AutenticacionViewModel(
      */
     fun iniciarSesion() {
         val actual = _estado.value
-        if (actual.cargando) return
+        if (actual.cargando || operacionEnCurso) return
+        operacionEnCurso = true
         _estado.update { it.copy(cargando = true, error = null, exitoLogin = false) }
         viewModelScope.launch {
             iniciarSesionCasoUso.ejecutar(actual.email.trim(), actual.password)
                 .onSuccess {
+                    operacionEnCurso = false
                     // Por higiene de seguridad se limpia la contraseña de la memoria
                     // inmediatamente tras una autenticación exitosa.
                     _estado.update {
@@ -158,6 +191,7 @@ class AutenticacionViewModel(
                     }
                 }
                 .onFailure { excepcion ->
+                    operacionEnCurso = false
                     _estado.update {
                         it.copy(
                             cargando = false,
@@ -176,18 +210,21 @@ class AutenticacionViewModel(
      */
     fun registrar() {
         val actual = _estado.value
-        if (actual.cargando) return
+        if (actual.cargando || operacionEnCurso) return
+        operacionEnCurso = true
         _estado.update { it.copy(cargando = true, error = null, exitoLogin = false) }
         viewModelScope.launch {
             registrarUsuarioCasoUso
                 .ejecutar(actual.email.trim(), actual.password, actual.nombre.trim())
                 .onSuccess {
+                    operacionEnCurso = false
                     // Se limpia la contraseña de la memoria tras completar el registro.
                     _estado.update {
                         it.copy(cargando = false, exitoLogin = true, error = null, password = "")
                     }
                 }
                 .onFailure { excepcion ->
+                    operacionEnCurso = false
                     _estado.update {
                         it.copy(
                             cargando = false,
@@ -206,7 +243,19 @@ class AutenticacionViewModel(
      */
     fun cerrarSesion() {
         viewModelScope.launch {
-            cerrarSesionCasoUso.ejecutar()
+            try {
+                cerrarSesionCasoUso.ejecutar()
+            } catch (excepcion: Exception) {
+                if (excepcion is kotlinx.coroutines.CancellationException) {
+                    throw excepcion
+                }
+                _estado.update {
+                    it.copy(
+                        error = excepcion.message
+                            ?: "No se pudo cerrar la sesión. Inténtalo de nuevo."
+                    )
+                }
+            }
         }
     }
 

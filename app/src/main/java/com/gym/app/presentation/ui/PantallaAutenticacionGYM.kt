@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -45,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -214,7 +216,11 @@ private fun FormularioAutenticacion(
                 tint = MaterialTheme.colorScheme.secondary
             )
         },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+        enabled = !estado.cargando,
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Email,
+            imeAction = ImeAction.Next
+        ),
         shape = RoundedCornerShape(12.dp),
         colors = coloresCampoTexto()
     )
@@ -237,7 +243,11 @@ private fun FormularioAutenticacion(
                     tint = MaterialTheme.colorScheme.secondary
                 )
             },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+            enabled = !estado.cargando,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Text,
+                imeAction = ImeAction.Next
+            ),
             shape = RoundedCornerShape(12.dp),
             colors = coloresCampoTexto()
         )
@@ -287,7 +297,14 @@ private fun FormularioAutenticacion(
                 tint = MaterialTheme.colorScheme.secondary
             )
         },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        enabled = !estado.cargando,
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Password,
+            imeAction = ImeAction.Done
+        ),
+        keyboardActions = KeyboardActions(
+            onDone = { if (!estado.cargando) onAccionPrincipal() }
+        ),
         shape = RoundedCornerShape(12.dp),
         colors = coloresCampoTexto()
     )

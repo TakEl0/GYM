@@ -37,7 +37,9 @@ data class EstadoSalud(
     val totalPermisos: Int = 0,
     val resumen: ResumenSalud = ResumenSalud(),
     val cargando: Boolean = false,
-    val estadoHuawei: EstadoHuawei = EstadoHuawei.SIN_CREDENCIALES
+    val estadoHuawei: EstadoHuawei = EstadoHuawei.SIN_CREDENCIALES,
+    /** Error de lectura visible (null si la última lectura fue bien). */
+    val error: String? = null
 ) {
     /** True si hay alguna fuente de salud conectada (Health Connect o Huawei). */
     val conectado: Boolean
@@ -82,8 +84,10 @@ class SaludViewModel(
      * @brief Refresca estado, permisos y resumen desde Health Connect.
      */
     fun refrescar() {
-        _estado.update { it.copy(cargando = true) }
+        if (_estado.value.cargando) return
+        _estado.update { it.copy(cargando = true, error = null) }
         viewModelScope.launch {
+            try {
             val estadoHc = cliente.estado()
             val concedidos = cliente.permisosConcedidos()
             val resumenHc = if (concedidos.isEmpty()) ResumenSalud() else cliente.leerResumen()
@@ -99,8 +103,21 @@ class SaludViewModel(
                     permisosConcedidos = concedidos,
                     resumen = fusionarResumenesSalud(resumenHc, resumenHuawei),
                     cargando = false,
-                    estadoHuawei = estadoHuawei
+                    estadoHuawei = estadoHuawei,
+                    error = null
                 )
+            }
+            } catch (excepcion: Exception) {
+                if (excepcion is kotlinx.coroutines.CancellationException) {
+                    throw excepcion
+                }
+                _estado.update {
+                    it.copy(
+                        cargando = false,
+                        error = "No se pudo leer tu salud. " +
+                            "Pulsa Actualizar para reintentarlo."
+                    )
+                }
             }
         }
     }

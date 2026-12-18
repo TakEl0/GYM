@@ -97,6 +97,10 @@ fun PantallaSaludGYM(
             AvisoPremium(texto = texto, tipo = tipo)
             Spacer(modifier = Modifier.height(16.dp))
         }
+        estado.error?.let { mensajeError ->
+            AvisoPremium(texto = mensajeError, tipo = TipoAvisoPremium.ERROR)
+            Spacer(modifier = Modifier.height(16.dp))
+        }
         if (estado.cargando) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(

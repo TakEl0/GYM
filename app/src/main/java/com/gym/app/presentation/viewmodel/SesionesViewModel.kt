@@ -123,12 +123,24 @@ class SesionesViewModel(
                 .toInstant()
                 .toEpochMilli()
 
-            observarSesionesEntrenamientoCasoUso.ejecutar(inicioEpoch, finEpoch)
-                .collect { sesiones ->
-                    _estado.update {
-                        it.copy(sesiones = sesiones, cargando = false)
+            try {
+                observarSesionesEntrenamientoCasoUso.ejecutar(inicioEpoch, finEpoch)
+                    .collect { sesiones ->
+                        _estado.update {
+                            it.copy(sesiones = sesiones, cargando = false)
+                        }
                     }
+            } catch (excepcion: Exception) {
+                if (excepcion is kotlinx.coroutines.CancellationException) {
+                    throw excepcion
                 }
+                _estado.update {
+                    it.copy(
+                        cargando = false,
+                        error = "No se pudieron cargar tus sesiones."
+                    )
+                }
+            }
         }
     }
 

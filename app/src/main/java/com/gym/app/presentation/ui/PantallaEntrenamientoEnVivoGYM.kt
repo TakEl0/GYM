@@ -15,6 +15,7 @@ import android.media.ToneGenerator
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -125,14 +126,30 @@ fun PantallaEntrenamientoEnVivoGYM(
 
     var dialogoSerie by remember { mutableStateOf<DialogoSerie?>(null) }
     var mostrarConfirmacionFinalizar by remember { mutableStateOf(false) }
+    var mostrarConfirmacionSalir by remember { mutableStateOf(false) }
     var guiaVisible by remember { mutableStateOf<GuiaMaquina?>(null) }
+
+    // Salir con series registradas sin finalizar deja la sesión fuera del
+    // historial: se pregunta antes, también con el gesto/botón atrás del
+    // sistema, que es el toque accidental más fácil en el gimnasio.
+    val pedirSalir: () -> Unit = {
+        if (estado.series.isNotEmpty() && !estado.finalizada) {
+            mostrarConfirmacionSalir = true
+        } else {
+            alVolver()
+        }
+    }
+    BackHandler(enabled = !estado.finalizada) { pedirSalir() }
 
     // Inicia la sesión en vivo al entrar en la pantalla.
     LaunchedEffect(rutinaId) { viewModel.iniciarSesion(rutinaId) }
 
-    // Muestra los errores del ViewModel mediante Snackbar.
+    // Muestra los errores del ViewModel mediante Snackbar, salvo el de
+    // carga inicial (sin sesión), que se enseña fijo en pantalla con su
+    // botón de reintentar para que no se pierda en un aviso fugaz.
     LaunchedEffect(estado.error) {
-        estado.error?.let { mensaje ->
+        val mensaje = estado.error
+        if (mensaje != null && estado.sesionId != null) {
             snackbarHost.showSnackbar(mensaje)
             viewModel.limpiarError()
         }
@@ -141,6 +158,33 @@ fun PantallaEntrenamientoEnVivoGYM(
     // Cuando la sesión finaliza se muestra el resumen dentro de la misma pantalla,
     // evitando pasar objetos complejos por argumentos de navegación.
     if (estado.finalizada) {
+        if (estado.resumen == null) {
+            // Defensa: finalizar sin resumen no debe dejar la pantalla en
+            // blanco; la sesión ya está guardada y se puede volver.
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.Center
+            ) {
+                AvisoPremium(
+                    texto = "La sesión quedó guardada, pero no se pudo " +
+                        "calcular el resumen.",
+                    tipo = TipoAvisoPremium.ERROR
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Button(
+                    onClick = alVolver,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Text("Volver a rutinas", fontWeight = FontWeight.Bold)
+                }
+            }
+            return
+        }
         estado.resumen?.let { resumen ->
             val duracionMinutos = if (estado.segundosTranscurridos > 0) {
                 (estado.segundosTranscurridos / SEGUNDOS_POR_MINUTO).coerceAtLeast(1L).toInt()
@@ -181,13 +225,68 @@ fun PantallaEntrenamientoEnVivoGYM(
         }
     ) { innerPadding ->
         if (estado.cargando) {
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding),
-                contentAlignment = Alignment.Center
+                    .padding(innerPadding)
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
                 CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = "Preparando tu sesión…",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Resolviendo cada ejercicio a su máquina real " +
+                        "de tu gimnasio.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else if (estado.sesionId == null) {
+            // La rutina no se pudo cargar: error fijo y reintento, en vez de
+            // decir que la rutina no tiene ejercicios cuando no es verdad.
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.Center
+            ) {
+                AvisoPremium(
+                    texto = estado.error
+                        ?: "No se pudo preparar la sesión de entrenamiento.",
+                    tipo = TipoAvisoPremium.ERROR
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Button(
+                    onClick = {
+                        viewModel.limpiarError()
+                        viewModel.iniciarSesion(rutinaId)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Text("Reintentar", fontWeight = FontWeight.Bold)
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                TextButton(
+                    onClick = alVolver,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        "Volver a rutinas",
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
             }
         } else {
             Column(
@@ -201,7 +300,8 @@ fun PantallaEntrenamientoEnVivoGYM(
                     segundos = estado.segundosTranscurridos,
                     seriesCompletadas = estado.seriesCompletadas,
                     seriesTotales = estado.seriesTotales,
-                    alVolver = alVolver,
+                    alVolver = pedirSalir,
+                    finalizando = estado.finalizando,
                     onFinalizar = {
                         val sinCompletar = estado.totalEjercicios - estado.ejerciciosCompletados
                         if (sinCompletar > 0) {
@@ -252,7 +352,8 @@ fun PantallaEntrenamientoEnVivoGYM(
                                 } ?: CatalogoGuiasMaquinaria.paraNombreEjercicio(
                                     ejercicio.ejercicio.nombre
                                 )
-                            }
+                            },
+                            guardandoSerie = estado.guardandoSerie
                         )
                     }
                 }
@@ -275,9 +376,15 @@ fun PantallaEntrenamientoEnVivoGYM(
                 pesoInicial = cargaSugerida?.let(::formatearKgEnVivo) ?: "",
                 repeticionesInicial = ejercicio?.bloque?.repeticiones?.toString() ?: "",
                 textoAyuda = cargaSugerida?.let { "Sugerido: ${formatearKgEnVivo(it)} kg" },
+                guardando = estado.guardandoSerie,
                 onGuardar = { peso, repeticiones, tipo, rpe ->
-                    viewModel.registrarSerie(dialogo.ejercicioId, peso, repeticiones, tipo, rpe)
-                    dialogoSerie = null
+                    // El diálogo solo se cierra si la serie se guardó: si
+                    // falla, lo escrito no se pierde y el error se ve.
+                    viewModel.registrarSerie(
+                        dialogo.ejercicioId, peso, repeticiones, tipo, rpe
+                    ) { guardada ->
+                        if (guardada) dialogoSerie = null
+                    }
                 },
                 onCancelar = { dialogoSerie = null }
             )
@@ -291,14 +398,21 @@ fun PantallaEntrenamientoEnVivoGYM(
                 textoAyuda = null,
                 tipoInicial = dialogo.serie.tipo,
                 rpeInicial = dialogo.serie.rpe,
+                guardando = estado.guardandoSerie,
                 onGuardar = { peso, repeticiones, tipo, rpe ->
                     viewModel.editarSerie(
                         dialogo.serie.id, peso, repeticiones, tipo, rpe,
                         limpiarRpe = rpe == null
-                    )
-                    dialogoSerie = null
+                    ) { guardada ->
+                        if (guardada) dialogoSerie = null
+                    }
                 },
-                onCancelar = { dialogoSerie = null }
+                onCancelar = { dialogoSerie = null },
+                onEliminar = {
+                    viewModel.eliminarSerie(dialogo.serie.id) { eliminada ->
+                        if (eliminada) dialogoSerie = null
+                    }
+                }
             )
         }
 
@@ -341,6 +455,42 @@ fun PantallaEntrenamientoEnVivoGYM(
             dismissButton = {
                 TextButton(onClick = { mostrarConfirmacionFinalizar = false }) {
                     Text("Seguir entrenando", color = MaterialTheme.colorScheme.secondary)
+                }
+            }
+        )
+    }
+
+    // Confirmación al salir con series registradas sin finalizar.
+    if (mostrarConfirmacionSalir) {
+        AlertDialog(
+            onDismissRequest = { mostrarConfirmacionSalir = false },
+            title = { Text("¿Salir sin finalizar?") },
+            text = {
+                Text(
+                    text = "Llevas ${estado.series.size} serie(s) registrada(s). " +
+                        "Si sales ahora sin finalizar, esta sesión no quedará " +
+                        "en tu historial. Finalízala para guardarla con su resumen."
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        mostrarConfirmacionSalir = false
+                        alVolver()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text("Salir sin guardar", color = MaterialTheme.colorScheme.onError)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarConfirmacionSalir = false }) {
+                    Text(
+                        "Seguir entrenando",
+                        color = MaterialTheme.colorScheme.secondary
+                    )
                 }
             }
         )

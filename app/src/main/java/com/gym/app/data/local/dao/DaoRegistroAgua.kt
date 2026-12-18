@@ -25,4 +25,15 @@ interface DaoRegistroAgua {
 
     @Query("DELETE FROM registros_agua WHERE id = :id")
     suspend fun eliminar(id: String)
+
+    /**
+     * Identificador del registro de agua más reciente entre dos instantes,
+     * para poder deshacer el último vaso de hoy.
+     */
+    @Query(
+        "SELECT id FROM registros_agua " +
+            "WHERE userId = :userId AND fecha >= :desde AND fecha < :hasta " +
+            "ORDER BY fecha DESC LIMIT 1"
+    )
+    suspend fun idUltimoEntre(userId: String, desde: Long, hasta: Long): String?
 }

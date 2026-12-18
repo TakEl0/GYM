@@ -36,6 +36,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -138,40 +140,86 @@ class NutricionViewModel(
      * recalcula el resumen nutricional y se actualiza el estado.
      */
     fun iniciarObservacion() {
+        // Cada flujo lleva su red: si una lectura local falla, se dice en
+        // pantalla y la carga termina, en vez de morir en silencio y dejar
+        // la pantalla «cargando» o con datos viejos sin explicación.
         repositorioAgua?.let { repo ->
             viewModelScope.launch {
-                repo.observarTotalHoy().collect { total ->
-                    _estado.update { it.copy(aguaHoyMl = total, objetivoAguaMl = repo.objetivoDiarioMl) }
-                }
+                repo.observarTotalHoy()
+                    .catch { excepcion ->
+                        if (excepcion is CancellationException) throw excepcion
+                        _estado.update {
+                            it.copy(error = "No se pudo leer el agua de hoy.")
+                        }
+                    }
+                    .collect { total ->
+                        _estado.update {
+                            it.copy(
+                                aguaHoyMl = total,
+                                objetivoAguaMl = repo.objetivoDiarioMl
+                            )
+                        }
+                    }
             }
         }
         repositorioAdherencia?.let { repo ->
             viewModelScope.launch {
-                repo.observarDia(fechaHoy).collect { marcas ->
-                    _estado.update { estado ->
-                        estado.copy(
-                            adherenciaHoy = marcas.associate { it.tipoIngesta to it.estado }
-                        )
+                repo.observarDia(fechaHoy)
+                    .catch { excepcion ->
+                        if (excepcion is CancellationException) throw excepcion
+                        _estado.update {
+                            it.copy(
+                                error = "No se pudo leer cómo han ido " +
+                                    "tus comidas de hoy."
+                            )
+                        }
                     }
-                }
+                    .collect { marcas ->
+                        _estado.update { estado ->
+                            estado.copy(
+                                adherenciaHoy = marcas.associate {
+                                    it.tipoIngesta to it.estado
+                                }
+                            )
+                        }
+                    }
             }
             // Resumen semanal: marcas de lunes a domingo de la semana actual.
             val (lunes, domingo) = rangoSemanaLunesDomingo(fechaHoy)
             viewModelScope.launch {
-                repo.observarRango(lunes, domingo).collect { marcas ->
-                    _estado.update { estado ->
-                        estado.copy(
-                            resumenSemanalAdherencia =
-                                calcularResumenSemanalAdherencia(marcas)
-                        )
+                repo.observarRango(lunes, domingo)
+                    .catch { excepcion ->
+                        if (excepcion is CancellationException) throw excepcion
+                        _estado.update {
+                            it.copy(
+                                error = "No se pudo leer la adherencia " +
+                                    "de esta semana."
+                            )
+                        }
                     }
-                }
+                    .collect { marcas ->
+                        _estado.update { estado ->
+                            estado.copy(
+                                resumenSemanalAdherencia =
+                                    calcularResumenSemanalAdherencia(marcas)
+                            )
+                        }
+                    }
             }
         }
         viewModelScope.launch {
             repositorioPlanComida.observarPlanDeHoy(fechaHoy)
                 .combine(repositorioIngesta.observarIngestasDelDia(fechaHoy)) { plan, ingestas ->
                     plan to ingestas
+                }
+                .catch { excepcion ->
+                    if (excepcion is CancellationException) throw excepcion
+                    _estado.update {
+                        it.copy(
+                            cargando = false,
+                            error = "No se pudo cargar tu plan de comidas de hoy."
+                        )
+                    }
                 }
                 .collect { (plan, ingestas) ->
                     val resumen = plan?.let { construirResumen(it, ingestas) }
@@ -194,7 +242,17 @@ class NutricionViewModel(
      * Los ajustes propuestos se guardan en [EstadoNutricion.ajustesRebalanceo].
      */
     fun rebalancear() {
-        val plan = _estado.value.planHoy ?: return
+        if (_estado.value.rebalanceando) return
+        val plan = _estado.value.planHoy
+        if (plan == null) {
+            _estado.update {
+                it.copy(
+                    error = "Sin plan de comidas de hoy no hay nada que " +
+                        "rebalancear. Importa tu dieta primero."
+                )
+            }
+            return
+        }
         val ingestas = _estado.value.ingestasHoy
         viewModelScope.launch {
             _estado.update { it.copy(rebalanceando = true, error = null) }
@@ -215,8 +273,74 @@ class NutricionViewModel(
 
     /** Suma un vaso de agua (250 ml por defecto) al registro de hoy. */
     fun registrarAgua(mililitros: Int = 250) {
-        val repo = repositorioAgua ?: return
-        viewModelScope.launch { runCatching { repo.registrar(mililitros) } }
+        val repo = repositorioAgua
+        if (repo == null) {
+            _estado.update {
+                it.copy(error = "El registro de agua no está disponible.")
+            }
+            return
+        }
+        if (mililitros <= 0) {
+            _estado.update {
+                it.copy(error = "Los mililitros de agua deben ser positivos.")
+            }
+            return
+        }
+        viewModelScope.launch {
+            // Antes el fallo se tragaba en silencio: tocabas +250 ml y no
+            // pasaba nada ni se decía por qué.
+            runCatching { repo.registrar(mililitros) }
+                .onSuccess { _estado.update { it.copy(error = null) } }
+                .onFailure { excepcion ->
+                    _estado.update {
+                        it.copy(
+                            error = excepcion.message
+                                ?: "No se pudo guardar el agua."
+                        )
+                    }
+                }
+        }
+    }
+
+    /**
+     * @brief Deshace el último vaso de agua registrado hoy, para corregir
+     * el toque accidental sin dejar el total falseado todo el día.
+     */
+    fun deshacerUltimoAgua() {
+        val repo = repositorioAgua
+        if (repo == null) {
+            _estado.update {
+                it.copy(error = "El registro de agua no está disponible.")
+            }
+            return
+        }
+        viewModelScope.launch {
+            runCatching { repo.deshacerUltimoDeHoy() }
+                .onSuccess { deshecho ->
+                    _estado.update {
+                        it.copy(
+                            error = if (deshecho) {
+                                null
+                            } else {
+                                "Hoy todavía no hay agua registrada que deshacer."
+                            }
+                        )
+                    }
+                }
+                .onFailure { excepcion ->
+                    _estado.update {
+                        it.copy(
+                            error = excepcion.message
+                                ?: "No se pudo deshacer el último vaso."
+                        )
+                    }
+                }
+        }
+    }
+
+    /** @brief Descarta el mensaje de error mostrado en la pantalla. */
+    fun limpiarError() {
+        _estado.update { it.copy(error = null) }
     }
 
     /**
@@ -227,7 +351,15 @@ class NutricionViewModel(
      * @param estadoAdherencia Estado elegido por el usuario.
      */
     fun marcarAdherencia(tipoIngesta: String, estadoAdherencia: EstadoAdherencia) {
-        val repo = repositorioAdherencia ?: return
+        val repo = repositorioAdherencia
+        if (repo == null) {
+            _estado.update {
+                it.copy(
+                    error = "El registro de adherencia no está disponible."
+                )
+            }
+            return
+        }
         val yaMarcado = _estado.value.adherenciaHoy[tipoIngesta] == estadoAdherencia
         viewModelScope.launch {
             runCatching {
@@ -379,6 +511,7 @@ class NutricionViewModel(
      * afectada. Solo se llama tras la revisión del usuario.
      */
     fun confirmarDietaImportada() {
+        if (_estado.value.importandoDieta) return
         val borradores = _estado.value.borradoresDietaImportada
         if (borradores.isEmpty()) return
         _estado.update { it.copy(importandoDieta = true, error = null) }

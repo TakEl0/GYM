@@ -122,12 +122,38 @@ fun PantallaNutricionGYM(
                 )
             }
             estado.mensajeDieta?.let { mensaje ->
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = mensaje,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.secondary
-                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AvisoPremium(
+                        texto = mensaje,
+                        tipo = TipoAvisoPremium.EXITO,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = viewModel::limpiarMensajeDieta) {
+                        Text("Vale", color = MaterialTheme.colorScheme.secondary)
+                    }
+                }
+            }
+            // El error va arriba, junto a los botones que lo provocan
+            // (agua, adherencia): al fondo de la pantalla no se veía.
+            estado.error?.takeIf { it.isNotBlank() }?.let { mensajeError ->
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AvisoPremium(
+                        texto = mensajeError,
+                        tipo = TipoAvisoPremium.ERROR,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = viewModel::limpiarError) {
+                        Text("Vale", color = MaterialTheme.colorScheme.secondary)
+                    }
+                }
             }
             if (estado.borradoresDietaImportada.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(16.dp))
@@ -145,7 +171,8 @@ fun PantallaNutricionGYM(
             TarjetaAgua(
                 aguaHoyMl = estado.aguaHoyMl,
                 objetivoMl = estado.objetivoAguaMl,
-                onAnadir = viewModel::registrarAgua
+                onAnadir = viewModel::registrarAgua,
+                onDeshacer = viewModel::deshacerUltimoAgua
             )
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -218,10 +245,6 @@ fun PantallaNutricionGYM(
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
-            if (!estado.error.isNullOrBlank()) {
-                MensajeError(texto = estado.error!!)
-                Spacer(modifier = Modifier.height(16.dp))
-            }
             Spacer(modifier = Modifier.height(24.dp))
         }
     }

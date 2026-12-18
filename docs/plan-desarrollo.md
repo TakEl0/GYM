@@ -755,3 +755,59 @@ puede pedir desinstalar una vez más en vez de actualizar encima.
   Sin marcas ni máquinas inventadas: si no hay alternativas con el
   parque actual, el diálogo lo dice y explica que marque lo que tengan.
   Tests unitarios nuevos del caso de uso del catálogo.
+
+## Bloque de cierre para la prueba del lunes 2026-12-21 (2026-12-18, noche)
+
+Auditoría en código del flujo completo de prueba (acceso, onboarding,
+rutina, entreno en vivo, series, descanso, guía, máquina ocupada,
+resumen, agua y adherencia) y del resto de pantallas, buscando botones
+sin respuesta visible, fallos en silencio, textos cortados y roturas
+evidentes. Sin depender de Supabase ni de los pegados pendientes
+(secreto de firma, `env`, KVM). Corregido de verdad:
+
+- **Serie con coma decimal**: el diálogo de serie filtraba la coma y
+  «62,5» se guardaba como 625 kg. Ahora acepta coma o punto con un solo
+  separador, valida con mensaje en el campo, limita a pesos plausibles
+  y formatea con coma. El peso/altura objetivo del perfil también
+  aceptan coma.
+- **Entreno en vivo**: una serie registrada por error ya se puede
+  eliminar desde su edición (antes solo editar); el diálogo solo se
+  cierra si la serie se guardó; doble toque no duplica series ni
+  finaliza dos veces, y si el resumen falla tras guardar, reintentar no
+  repersiste la sesión; salir con series sin finalizar pregunta antes
+  (también con el gesto atrás) y la barra inferior desaparece durante
+  la sesión para no salir por un toque accidental; el descanso ya no
+  crea uno fantasma con +15 s, restar hasta cero avisa, +15 s tras el
+  aviso lo revive y el botón grande deja de ser un «Reanudar» muerto;
+  nombres de ejercicio/máquina/rutina a dos líneas sin cortes, botones
+  «Máquina ocupada»/«Registrar serie» sin texto aplastado, lista de
+  sustituciones con scroll, carga con texto, error de carga fijo con
+  reintento (antes decía que la rutina no tenía ejercicios) y resumen
+  sin nombre aplastado por el 1RM. Aprender la máquina sustituta ya no
+  falla en silencio.
+- **Agua y adherencia**: guardar agua ya no traga el fallo, hay
+  «Deshacer último vaso» para el toque accidental, rebalancear sin plan
+  y marcar sin repositorio se explican, y el error de Nutrición se
+  enseña arriba junto a los botones (antes al fondo, fuera de vista),
+  con su «Vale» para descartarlo; el éxito de importar dieta también.
+- **Acceso y onboarding**: una emisión de sesión ya no borra la
+  contraseña que se está escribiendo ni apaga el «cargando» a mitad de
+  login; cerrar sesión con fallo se dice; teclado con
+  Siguiente/Entrar y campos bloqueados mientras carga. El onboarding
+  espera a las preferencias reales (sin flash de inicio), y si guardar
+  la elección falla se dice y se reintenta con lo elegido intacto.
+- **Resto de pantallas**: ningún flujo de lectura (rutinas, gimnasio,
+  lista de la compra, sesiones, peso/medidas, técnica, evolución,
+  comunidad, nutrición, sesión en vivo) muere ya en silencio dejando
+  «cargando» para siempre o datos viejos sin explicación; construir la
+  PPL ya no se queda «construyendo» si guardar falla y confirma cuando
+  guarda; doble toque no duplica guardar/duplicar/eliminar rutinas,
+  generar la lista ni refrescar Salud, cuyo error de lectura se enseña.
+
+Tests unitarios nuevos: `SesionActivaCierreTest` (error al cargar con
+reintento, descanso al ajustarlo, doble toque, finalizar idempotente,
+aprendizaje de máquina), `PesoSerieCierreTest` (coma decimal) y
+`CierreFlujoPruebaTest` (agua/adherencia, acceso, rutinas, perfil).
+Sin debilitar ningún test existente. La verificación es la CI de
+GitHub (en local no compila); compila + unitarios no es prueba en el
+móvil de Manu: eso lo decide su prueba del lunes en Fitness Park Aljub.

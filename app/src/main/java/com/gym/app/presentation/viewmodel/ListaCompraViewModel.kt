@@ -98,8 +98,20 @@ class ListaCompraViewModel(
      */
     fun iniciarObservacion() {
         viewModelScope.launch {
-            repositorioListaCompra.observarListas().collect { listas ->
-                _estado.update { it.copy(listas = listas, cargando = false) }
+            try {
+                repositorioListaCompra.observarListas().collect { listas ->
+                    _estado.update { it.copy(listas = listas, cargando = false) }
+                }
+            } catch (excepcion: Exception) {
+                if (excepcion is kotlinx.coroutines.CancellationException) {
+                    throw excepcion
+                }
+                _estado.update {
+                    it.copy(
+                        cargando = false,
+                        error = "No se pudieron cargar tus listas de la compra."
+                    )
+                }
             }
         }
     }
@@ -113,6 +125,7 @@ class ListaCompraViewModel(
      * uso devuelve una lista vacía que igualmente se guarda.
      */
     fun generarListaSemanal() {
+        if (_estado.value.generando) return
         viewModelScope.launch {
             _estado.update { it.copy(generando = true, error = null) }
             try {

@@ -86,12 +86,21 @@ class ComunidadViewModel(
         // las publicaciones como el usuario espera verlas.
         if (usuarioId.isNotBlank()) {
             viewModelScope.launch {
-                contenedor.obtenerPerfilCasoUso.ejecutar(usuarioId).collect { perfil ->
-                    val publico = perfil?.alias?.takeIf { it.isNotBlank() }
-                        ?: perfil?.nombre?.takeIf { it.isNotBlank() }
-                    if (!publico.isNullOrBlank()) {
-                        nombreUsuario = publico
+                try {
+                    contenedor.obtenerPerfilCasoUso.ejecutar(usuarioId)
+                        .collect { perfil ->
+                            val publico = perfil?.alias?.takeIf { it.isNotBlank() }
+                                ?: perfil?.nombre?.takeIf { it.isNotBlank() }
+                            if (!publico.isNullOrBlank()) {
+                                nombreUsuario = publico
+                            }
+                        }
+                } catch (excepcion: Exception) {
+                    if (excepcion is kotlinx.coroutines.CancellationException) {
+                        throw excepcion
                     }
+                    // Sin perfil legible se firma con el nombre por defecto;
+                    // el muro sigue funcionando y no se tapa con un error.
                 }
             }
         }

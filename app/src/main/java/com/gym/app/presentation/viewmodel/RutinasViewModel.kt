@@ -36,6 +36,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -133,6 +135,15 @@ class RutinasViewModel(
                 .combine(repositorioEjercicio.observarEjercicios()) { par, ejercicios ->
                     Triple(par.first, par.second, ejercicios)
                 }
+                .catch { excepcion ->
+                    if (excepcion is CancellationException) throw excepcion
+                    _estado.update {
+                        it.copy(
+                            cargando = false,
+                            error = "No se pudieron cargar tus rutinas."
+                        )
+                    }
+                }
                 .collect { (rutinas, gimnasio, ejercicios) ->
                     _estado.update {
                         it.copy(
@@ -157,6 +168,7 @@ class RutinasViewModel(
      * @param diaSemana Día de la semana (1 = lunes ... 7 = domingo).
      */
     fun construirRutina(diaSemana: Int) {
+        if (_estado.value.construyendo || _estado.value.guardando) return
         val gimnasio = _estado.value.gimnasio
         val ejercicios = _estado.value.ejercicios
         if (gimnasio == null) {
@@ -170,8 +182,28 @@ class RutinasViewModel(
             construirRutinaCasoUso.ejecutar(diaSemana, gimnasio.maquinas, ejercicios)
                 .onSuccess { rutina ->
                     if (rutina != null) {
-                        repositorioRutina.guardarRutina(rutina)
-                        _estado.update { it.copy(construyendo = false) }
+                        // Si guardar la rutina construida falla, se dice: antes
+                        // la excepción dejaba «construyendo» para siempre.
+                        runCatching { repositorioRutina.guardarRutina(rutina) }
+                            .onSuccess {
+                                _estado.update {
+                                    it.copy(
+                                        construyendo = false,
+                                        mensaje = "Rutina «${rutina.nombre}» " +
+                                            "construida y guardada."
+                                    )
+                                }
+                            }
+                            .onFailure { excepcion ->
+                                _estado.update {
+                                    it.copy(
+                                        construyendo = false,
+                                        error = excepcion.message
+                                            ?: "La rutina se construyó pero " +
+                                            "no se pudo guardar."
+                                    )
+                                }
+                            }
                     } else {
                         _estado.update {
                             it.copy(
@@ -224,6 +256,7 @@ class RutinasViewModel(
      * @param alTerminar Se invoca con `true` si se guardó, para cerrar el editor.
      */
     fun guardarRutina(rutina: Rutina, alTerminar: (Boolean) -> Unit = {}) {
+        if (_estado.value.guardando || _estado.value.construyendo) return
         viewModelScope.launch {
             _estado.update { it.copy(guardando = true, error = null, mensaje = null) }
             guardarRutinaCasoUso.ejecutar(rutina)
@@ -254,6 +287,7 @@ class RutinasViewModel(
      * @param rutina Rutina a eliminar.
      */
     fun eliminarRutina(rutina: Rutina) {
+        if (_estado.value.guardando || _estado.value.construyendo) return
         viewModelScope.launch {
             _estado.update { it.copy(guardando = true, error = null, mensaje = null) }
             eliminarRutinaCasoUso.ejecutar(rutina.id)
@@ -281,6 +315,7 @@ class RutinasViewModel(
      * @param rutina Rutina original a duplicar.
      */
     fun duplicarRutina(rutina: Rutina) {
+        if (_estado.value.guardando || _estado.value.construyendo) return
         viewModelScope.launch {
             _estado.update { it.copy(guardando = true, error = null, mensaje = null) }
             duplicarRutinaCasoUso.ejecutar(rutina)
@@ -319,6 +354,9 @@ class RutinasViewModel(
     ) {
         val nombreLimpio = nombre.trim()
         if (nombreLimpio.isEmpty()) {
+            _estado.update {
+                it.copy(error = "Escribe el nombre del ejercicio para crearlo.")
+            }
             alTerminar(null)
             return
         }
@@ -364,6 +402,10 @@ class RutinasViewModel(
      * guardaron varias o hubo error.
      */
     fun importarRutinaPdf(context: Context, uri: Uri, alRevisar: (Rutina?) -> Unit) {
+        if (_estado.value.guardando || _estado.value.construyendo) {
+            alRevisar(null)
+            return
+        }
         _estado.update { it.copy(guardando = true, error = null, mensaje = null) }
         viewModelScope.launch {
             try {

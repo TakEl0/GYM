@@ -57,13 +57,37 @@ class TecnicaViewModel(
 
     init {
         viewModelScope.launch {
-            contenedor.repositorioEjercicio.observarEjercicios().collect { ejercicios ->
-                _estado.update { it.copy(ejercicios = ejercicios) }
+            try {
+                contenedor.repositorioEjercicio.observarEjercicios()
+                    .collect { ejercicios ->
+                        _estado.update { it.copy(ejercicios = ejercicios) }
+                    }
+            } catch (excepcion: Exception) {
+                if (excepcion is kotlinx.coroutines.CancellationException) {
+                    throw excepcion
+                }
+                _estado.update {
+                    it.copy(
+                        mensaje = "No se pudo cargar el catálogo de ejercicios."
+                    )
+                }
             }
         }
         viewModelScope.launch {
-            contenedor.repositorioAnalisisTecnica.observarHistorial().collect { historial ->
-                _estado.update { it.copy(historial = historial) }
+            try {
+                contenedor.repositorioAnalisisTecnica.observarHistorial()
+                    .collect { historial ->
+                        _estado.update { it.copy(historial = historial) }
+                    }
+            } catch (excepcion: Exception) {
+                if (excepcion is kotlinx.coroutines.CancellationException) {
+                    throw excepcion
+                }
+                _estado.update {
+                    it.copy(
+                        mensaje = "No se pudo cargar tu historial de técnica."
+                    )
+                }
             }
         }
     }
