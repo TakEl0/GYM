@@ -133,7 +133,7 @@ class PerfilViewModelAliasTest {
 
         viewModel.actualizarAlias("")
         // El perfil guardado vuelve a emitir con el alias antiguo.
-        repositorio.flujo.value = repositorio.flujo.value?.copy(nombre = "Manu")
+        repositorio.flujo.value = repositorio.flujo.value?.copy(nombre = "Manu M")
 
         assertEquals("", viewModel.estado.value.aliasEditado)
     }

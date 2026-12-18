@@ -626,3 +626,55 @@ fuera del repo y pegar el bloque `env:` en el workflow). La primera
 instalación con la firma nueva exigirá desinstalar una última vez la
 versión firmada con la clave efímera anterior; desde ahí, cada APK
 nuevo actualizará sobre el anterior conservando los datos.
+
+### Premium en Agenda, Peso, Comunidad y Perfil; alias y barra (2026-12-18 por la mañana)
+
+Bloque pensado para la prueba del lunes 2026-12-21 en Fitness Park
+Aljub, sin depender de Supabase ni de los pegados pendientes de Manu
+(secreto de firma, bloque `env` y KVM):
+
+- Sistema premium extendido a las pantallas principales que quedaban
+  planas: Calendario (en la barra, «Agenda»), Peso, Comunidad (en la
+  barra, «Social») y Perfil llevan cabecera de marca MMG PERFORMANCE,
+  título grande, tarjetas premium con borde fino, títulos de sección,
+  estados vacíos cuidados y acentos chocolate/verde militar. Sin fotos
+  reales no se inventa ninguna imagen.
+- Alias de Perfil arreglado de verdad. Causa: guardar nombre y alias
+  exigía el perfil de objetivos completo (peso, altura, edad, sexo,
+  factor y objetivo), y el perfil que crea el registro nace sin esos
+  datos, así que el guardado siempre era rechazado; además, sin nombre
+  guardado no había campo donde escribirlo y el botón quedaba apagado
+  sin explicación, y si el perfil aún no existía en local el botón no
+  hacía nada visible. Ahora nombre y alias se guardan aunque falten los
+  objetivos (que se siguen validando si están informados y siguen
+  siendo obligatorios en su propio guardado), el campo de nombre se
+  muestra siempre, borrar el alias no lo resucita al reemitir el perfil
+  y la confirmación o el error se ven dentro de la pantalla. Tests
+  nuevos del caso de uso y del ViewModel.
+- Barra inferior sin cortes: con seis destinos, «Calendario» y
+  «Comunidad» salían como «Calend…» y «Comuni…». En la barra se leen
+  completas «Agenda» y «Social» (11 sp, una línea, sin puntos
+  suspensivos); dentro de cada pantalla el título sigue siendo
+  Calendario y Comunidad. Test de etiquetas cortas y distintas.
+- Botones que no respondían, revisados en las pantallas tocadas:
+  Comunidad generaba errores y éxitos que la pantalla nunca enseñaba
+  (publicar, reaccionar o cargar fallaban en silencio), publicar sin
+  texto no hacía nada visible y recargar acumulaba colectores. Ahora
+  todo resultado se ve en pantalla, hay reintento, el diálogo explica
+  si falta texto, publicar firma con el alias guardado y la propia
+  pantalla dice en claro que la comunidad vive en el servidor y
+  necesita sesión y conexión. Calendario gana botón «Hoy», resumen del
+  mes, leyenda y error con reintento. Peso enseña guardado/error como
+  aviso en pantalla. Perfil sin sesión identificada ya no acepta texto
+  que se pierde: campos no editables y explicación.
+
+Verificación: commit `631f4c9`, CI
+https://github.com/TakEl0/GYM/actions/runs/50280876116 con tests
+unitarios, compilación del APK y artefacto `GYM-debug-apk` (51,8 MB)
+en verde. El paso de emulador, sin KVM, es el que en las ejecuciones
+anteriores cerraba en rojo por timeout al arrancar; no se da por
+ejecutado. Esto es compilación y tests unitarios, no prueba en móvil
+real ni en emulador: lo que Manu vea al instalar este APK manda. Hasta que
+Manu cree el secreto `GYM_DEBUG_KEYSTORE_BASE64` y pegue el bloque
+`env`, esta instalación puede pedir desinstalar una vez más en vez de
+actualizar encima.
