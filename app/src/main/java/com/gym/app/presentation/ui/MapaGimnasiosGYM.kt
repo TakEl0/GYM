@@ -18,6 +18,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,9 +27,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -105,11 +107,7 @@ fun SeccionMapaGimnasios(
     )
 
     Column(Modifier.padding(horizontal = 16.dp)) {
-        Text(
-            "Mapa de gimnasios",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
+        TituloSeccionPremium(texto = "Mapa de gimnasios")
         Text(
             "${CatalogoClubesGimnasio.clubes.size} clubes de cadena verificados en Elche, " +
                 "provincia de Alicante, Valencia y Castellón. Toca un pin y ponlo como tu " +
@@ -173,10 +171,9 @@ fun SeccionMapaGimnasios(
             mapa.onResume()
             onDispose { mapa.onPause() }
         }
-        Card(
+        TarjetaPremium(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            relleno = PaddingValues(0.dp)
         ) {
             Column {
                 AndroidView(
@@ -210,7 +207,8 @@ fun SeccionMapaGimnasios(
                     Text(
                         CatalogoClubesGimnasio.ATRIBUCION_OSM,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
                     )
                     TextButton(onClick = {
                         val actual = ultimaUbicacion(contexto)
@@ -225,14 +223,25 @@ fun SeccionMapaGimnasios(
             }
         }
         avisoUbicacion?.let {
-            Text(
-                it,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp)
-            )
+            Spacer(Modifier.height(8.dp))
+            AvisoPremium(texto = it, tipo = TipoAvisoPremium.INFO)
         }
         Spacer(Modifier.height(8.dp))
+
+        if (visibles.isEmpty()) {
+            EstadoVacioGYM(
+                icono = Icons.Filled.LocationOn,
+                titulo = "Ningún club con esos filtros",
+                mensaje = "No hay clubes de esa cadena en esa zona. Quita los filtros " +
+                    "para ver todos los clubes verificados.",
+                textoAccion = "Quitar filtros",
+                alPulsarAccion = {
+                    cadenaFiltro = null
+                    ambitoFiltro = null
+                }
+            )
+            Spacer(Modifier.height(8.dp))
+        }
 
         visibles.forEach { club ->
             val distancia = ubicacion?.let {
@@ -241,19 +250,36 @@ fun SeccionMapaGimnasios(
             val esActual = nombreGimnasioActual == club.nombre ||
                 (club.id == "fitness-park-elche-aljub" &&
                     nombreGimnasioActual == "Fitness Park Elche - Aljub")
-            Card(
+            TarjetaPremium(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (clubSeleccionado?.id == club.id) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surface
-                    }
-                )
+                relleno = PaddingValues(14.dp)
             ) {
-                Column(Modifier.padding(14.dp)) {
-                    Text(club.nombre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            club.nombre,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (esActual) {
+                            ChipPremium(
+                                texto = "Tu gimnasio",
+                                colorFondo = MaterialTheme.colorScheme.tertiaryContainer,
+                                colorTexto = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                        } else if (clubSeleccionado?.id == club.id) {
+                            ChipPremium(
+                                texto = "En el mapa",
+                                colorFondo = MaterialTheme.colorScheme.primaryContainer,
+                                colorTexto = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    }
                     Text(
                         "${club.cadena} · ${club.ciudad} · ${club.ambito}" +
                             (distancia?.let { " · a %.1f km".format(it) } ?: ""),
@@ -276,9 +302,23 @@ fun SeccionMapaGimnasios(
                     Spacer(Modifier.height(6.dp))
                     Button(
                         onClick = { onPonerComoMiGimnasio(club) },
-                        enabled = !esActual
+                        enabled = !esActual,
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text(if (esActual) "Es tu gimnasio" else "Poner como mi gimnasio")
+                        Text(
+                            if (esActual) "Ya es tu gimnasio" else "Poner como mi gimnasio",
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    if (!esActual) {
+                        Text(
+                            "Al ponerlo se aplica su preset de máquinas y material; " +
+                                "luego ajustas máquina a máquina.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 6.dp)
+                        )
                     }
                 }
             }

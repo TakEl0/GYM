@@ -9,6 +9,7 @@ package com.gym.app.presentation.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,15 +25,12 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gym.app.domain.usecase.entrenamiento.EjercicioUnRM
@@ -62,27 +60,38 @@ fun PantallaResumenSesionGYM(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(
-            imageVector = Icons.Filled.CheckCircle,
-            contentDescription = "Sesión completada",
-            tint = MaterialTheme.colorScheme.tertiary,
-            modifier = Modifier.size(56.dp)
+        EncabezadoPantallaPremium(
+            titulo = "Resumen",
+            subtitulo = "Tu sesión, en números"
         )
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = "¡Sesión completada!",
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = "Duración: ${formatearDuracion(duracionMinutos)}",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.secondary
-        )
+        Spacer(modifier = Modifier.height(20.dp))
+        TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.CheckCircle,
+                    contentDescription = "Sesión completada",
+                    tint = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.size(56.dp)
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = "¡Sesión completada!",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                ChipPremium(
+                    texto = "Duración: ${formatearDuracion(duracionMinutos)}",
+                    colorFondo = MaterialTheme.colorScheme.secondaryContainer,
+                    colorTexto = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+            }
+        }
 
         Spacer(modifier = Modifier.height(20.dp))
 
@@ -113,16 +122,16 @@ fun PantallaResumenSesionGYM(
             )
         }
 
-        if (resumen.ejerciciosConUnRM.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(20.dp))
-            Text(
-                text = "1RM estimado por ejercicio",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.fillMaxWidth()
+        Spacer(modifier = Modifier.height(20.dp))
+        TituloSeccionPremium(texto = "1RM estimado por ejercicio")
+        Spacer(modifier = Modifier.height(12.dp))
+        if (resumen.ejerciciosConUnRM.isEmpty()) {
+            AvisoPremium(
+                texto = "Sin estimación de 1RM en esta sesión: se calcula a partir " +
+                    "de tus series con peso y repeticiones anotadas.",
+                tipo = TipoAvisoPremium.INFO
             )
-            Spacer(modifier = Modifier.height(8.dp))
+        } else {
             resumen.ejerciciosConUnRM.forEach { ejercicio ->
                 FilaEjercicioUnRM(ejercicio = ejercicio)
                 Spacer(modifier = Modifier.height(8.dp))
@@ -163,12 +172,8 @@ private fun TarjetaEstadisticaResumen(
     valor: String,
     descripcion: String
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
+        Column {
             Text(
                 text = etiqueta,
                 style = MaterialTheme.typography.labelMedium,
@@ -198,15 +203,12 @@ private fun TarjetaEstadisticaResumen(
  */
 @Composable
 private fun FilaEjercicioUnRM(ejercicio: EjercicioUnRM) {
-    Card(
+    TarjetaPremium(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        relleno = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -225,14 +227,14 @@ private fun FilaEjercicioUnRM(ejercicio: EjercicioUnRM) {
                     color = MaterialTheme.colorScheme.tertiary
                 )
                 if (ejercicio.esRecordPeso) {
-                    Text(
-                        text = "🏆 Récord de peso" +
+                    Spacer(modifier = Modifier.height(4.dp))
+                    ChipPremium(
+                        texto = "Récord de peso" +
                             (ejercicio.pesoRecordAnterior?.let {
                                 " (antes ${formatearKg(it)} kg)"
                             } ?: ""),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.secondary,
-                        fontWeight = FontWeight.Bold
+                        colorFondo = MaterialTheme.colorScheme.secondaryContainer,
+                        colorTexto = MaterialTheme.colorScheme.onSecondaryContainer
                     )
                 }
             }
@@ -241,12 +243,19 @@ private fun FilaEjercicioUnRM(ejercicio: EjercicioUnRM) {
 }
 
 /**
- * @brief Formatea la duración de la sesión como `mm:ss`.
+ * @brief Formatea la duración de la sesión en lenguaje llano.
  * @param duracionMinutos Duración en minutos.
- * @return Cadena formateada (p. ej. "45:00").
+ * @return Cadena formateada (p. ej. "45 min" o "1 h 15 min").
  */
-private fun formatearDuracion(duracionMinutos: Int): String =
-    "%02d:%02d".format(duracionMinutos, 0)
+private fun formatearDuracion(duracionMinutos: Int): String {
+    val minutos = duracionMinutos.coerceAtLeast(0)
+    return if (minutos < 60) {
+        "$minutos min"
+    } else {
+        val resto = minutos % 60
+        if (resto == 0) "${minutos / 60} h" else "${minutos / 60} h $resto min"
+    }
+}
 
 /**
  * @brief Formatea un peso en kilogramos: entero si no tiene decimales, con un

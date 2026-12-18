@@ -13,24 +13,22 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.Icons
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,8 +46,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gym.app.domain.model.BloqueRutina
 import com.gym.app.domain.model.CatalogoGuiasMaquinaria
-import com.gym.app.domain.model.GuiaMaquina
 import com.gym.app.domain.model.Ejercicio
+import com.gym.app.domain.model.GuiaMaquina
 import com.gym.app.domain.model.Rutina
 
 /** Días de la semana para la construcción de rutinas (1 = lunes ... 7 = domingo). */
@@ -70,6 +68,8 @@ private val DIAS_CONSTRUCCION: List<Pair<Int, String>> = listOf(
  * @param onEditar Acción al pulsar el botón de editar la rutina.
  * @param onDuplicar Acción al pulsar el botón de duplicar la rutina.
  * @param onEliminar Acción al pulsar el botón de eliminar la rutina.
+ * @param accionesHabilitadas Falso mientras otra operación (guardar, duplicar,
+ * eliminar o construir) está en curso, para no lanzar dos a la vez.
  */
 @Composable
 internal fun TarjetaRutina(
@@ -78,18 +78,15 @@ internal fun TarjetaRutina(
     onEntrenar: (String) -> Unit,
     onEditar: () -> Unit,
     onDuplicar: () -> Unit,
-    onEliminar: () -> Unit
+    onEliminar: () -> Unit,
+    accionesHabilitadas: Boolean = true
 ) {
     var guiaVisible by remember { mutableStateOf<GuiaMaquina?>(null) }
     guiaVisible?.let { guia ->
         DialogoGuiaMaquina(guia = guia, onCerrar = { guiaVisible = null })
     }
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
+        Column {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -98,22 +95,27 @@ internal fun TarjetaRutina(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = rutina.nombre,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Bold
                     )
-                    rutina.descripcion?.let { descripcion ->
+                    rutina.descripcion?.takeIf { it.isNotBlank() }?.let { descripcion ->
                         Text(
                             text = descripcion,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
-                Text(
-                    text = "${rutina.bloques.size} bloques",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.secondary
+                Spacer(modifier = Modifier.size(8.dp))
+                ChipPremium(
+                    texto = if (rutina.bloques.size == 1) {
+                        "1 bloque"
+                    } else {
+                        "${rutina.bloques.size} bloques"
+                    },
+                    colorFondo = MaterialTheme.colorScheme.secondaryContainer,
+                    colorTexto = MaterialTheme.colorScheme.onSecondaryContainer
                 )
             }
             Spacer(modifier = Modifier.height(10.dp))
@@ -134,17 +136,26 @@ internal fun TarjetaRutina(
                 )
             }
             Spacer(modifier = Modifier.height(10.dp))
+            if (rutina.bloques.isEmpty()) {
+                AvisoPremium(
+                    texto = "Esta rutina no tiene ejercicios todavía: edítala " +
+                        "para añadirlos antes de entrenar.",
+                    tipo = TipoAvisoPremium.INFO
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Button(
                     onClick = { onEntrenar(rutina.id) },
+                    enabled = rutina.bloques.isNotEmpty(),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(40.dp)
+                        .height(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Filled.FitnessCenter,
@@ -159,21 +170,21 @@ internal fun TarjetaRutina(
                         fontWeight = FontWeight.SemiBold
                     )
                 }
-                IconButton(onClick = onEditar) {
+                IconButton(onClick = onEditar, enabled = accionesHabilitadas) {
                     Icon(
                         Icons.Filled.Edit,
                         contentDescription = "Editar rutina",
                         tint = MaterialTheme.colorScheme.secondary
                     )
                 }
-                IconButton(onClick = onDuplicar) {
+                IconButton(onClick = onDuplicar, enabled = accionesHabilitadas) {
                     Icon(
                         Icons.Filled.ContentCopy,
                         contentDescription = "Duplicar rutina",
                         tint = MaterialTheme.colorScheme.secondary
                     )
                 }
-                IconButton(onClick = onEliminar) {
+                IconButton(onClick = onEliminar, enabled = accionesHabilitadas) {
                     Icon(
                         Icons.Filled.Delete,
                         contentDescription = "Eliminar rutina",
@@ -296,8 +307,9 @@ internal fun DialogoConstruirRutina(
         text = {
             Column {
                 Text(
-                    text = "Elige el día de la semana para el que quieres construir " +
-                        "la rutina automáticamente.",
+                    text = "Elige el día para el que quieres construir la rutina " +
+                        "PPL con tu maquinaria. El domingo no aparece: queda " +
+                        "como descanso.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -307,7 +319,9 @@ internal fun DialogoConstruirRutina(
                         selected = diaSeleccionado == dia,
                         onClick = { diaSeleccionado = dia },
                         label = { Text(nombre) },
-                        modifier = Modifier.padding(vertical = 2.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 2.dp)
                     )
                 }
             }

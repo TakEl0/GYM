@@ -30,8 +30,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,13 +44,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gym.app.domain.model.CatalogoMaquinaria
 import com.gym.app.domain.model.ClubGimnasio
 import com.gym.app.domain.model.Gimnasio
-import com.gym.app.domain.model.MaterialSuelto
 import com.gym.app.domain.model.Maquina
+import com.gym.app.domain.model.MaterialSuelto
 import com.gym.app.domain.model.PresetCadena
 import com.gym.app.domain.model.PresetsCadenaGimnasio
 
@@ -98,7 +98,7 @@ fun SeccionCatalogoGimnasio(
         }
         item {
             Column(Modifier.padding(horizontal = 16.dp)) {
-                Text("Tu cadena", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                TituloSeccionPremium(texto = "Tu cadena")
                 Text(
                     "Elige tu cadena y se preseleccionan las máquinas de las marcas que declara. Luego ajusta viendo cada máquina.",
                     style = MaterialTheme.typography.bodySmall,
@@ -115,10 +115,11 @@ fun SeccionCatalogoGimnasio(
                     }
                 }
                 PresetsCadenaGimnasio.cadenas.firstOrNull { it.nombre == gimnasio.nombre }?.let {
-                    Text(it.nota, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(8.dp))
+                    AvisoPremium(texto = it.nota, tipo = TipoAvisoPremium.INFO)
                 }
                 Spacer(Modifier.height(12.dp))
-                Text("Máquinas por marca", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                TituloSeccionPremium(texto = "Máquinas por marca")
                 Text(
                     "Ilustración por tipo de máquina, no foto oficial. Marca solo las que tengáis de verdad: la rutina y las sustituciones usarán solo esas.",
                     style = MaterialTheme.typography.bodySmall,
@@ -141,13 +142,12 @@ fun SeccionCatalogoGimnasio(
         }
         items(visibles, key = { it.id }) { entrada ->
             val tenemos = entrada.id in idsTenemos
-            Card(
+            TarjetaPremium(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                relleno = PaddingValues(12.dp)
             ) {
                 Row(
-                    Modifier.fillMaxWidth().padding(12.dp),
+                    Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
@@ -166,25 +166,43 @@ fun SeccionCatalogoGimnasio(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Text(
-                            if (tenemos) "La tenemos" else "No la tenemos",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (tenemos) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
+                        Spacer(Modifier.height(4.dp))
+                        ChipPremium(
+                            texto = if (tenemos) "La tenemos" else "No la tenemos",
+                            colorFondo = if (tenemos) {
+                                MaterialTheme.colorScheme.tertiaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant
+                            },
+                            colorTexto = if (tenemos) {
+                                MaterialTheme.colorScheme.onTertiaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            icono = if (tenemos) Icons.Filled.Check else null
                         )
-                        if (tenemos) {
-                            TextButton(onClick = { onVerGuia(CatalogoMaquinaria.aMaquina(entrada)) }) {
-                                Text("Guía")
-                            }
+                        TextButton(onClick = { onVerGuia(CatalogoMaquinaria.aMaquina(entrada)) }) {
+                            Text("Ver guía de la máquina")
                         }
                     }
-                    Switch(checked = tenemos, onCheckedChange = { onAlternarMaquina(entrada.id, it) })
+                    Switch(
+                        checked = tenemos,
+                        onCheckedChange = { onAlternarMaquina(entrada.id, it) },
+                        modifier = Modifier.semantics {
+                            contentDescription = if (tenemos) {
+                                "Quitar ${entrada.nombre} de tu parque"
+                            } else {
+                                "Añadir ${entrada.nombre} a tu parque"
+                            }
+                        }
+                    )
                 }
             }
         }
         item {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 Spacer(Modifier.height(8.dp))
-                Text("Material suelto", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                TituloSeccionPremium(texto = "Material suelto")
                 Text(
                     "Mancuernas, discos, gomas y demás, con cantidad.",
                     style = MaterialTheme.typography.bodySmall,
@@ -196,13 +214,12 @@ fun SeccionCatalogoGimnasio(
             val registrada = gimnasio.maquinas.firstOrNull { it.id == material.id }
             val cantidad = registrada?.nombre?.substringAfterLast(" x", "")?.toIntOrNull()
                 ?: if (registrada != null) 1 else 0
-            Card(
+            TarjetaPremium(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                relleno = PaddingValues(12.dp)
             ) {
                 Row(
-                    Modifier.fillMaxWidth().padding(12.dp),
+                    Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
@@ -225,10 +242,23 @@ fun SeccionCatalogoGimnasio(
                     IconButton(
                         onClick = { onGuardarMaterial(material, (cantidad - 1).coerceAtLeast(0)) },
                         enabled = cantidad > 0
-                    ) { Icon(Icons.Filled.Close, contentDescription = "Quitar uno") }
-                    Text("$cantidad", fontWeight = FontWeight.SemiBold)
+                    ) {
+                        Icon(
+                            Icons.Filled.Close,
+                            contentDescription = "Quitar uno de ${material.nombre}" +
+                                if (cantidad == 0) " (ya hay cero)" else ""
+                        )
+                    }
+                    Text(
+                        "$cantidad",
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleMedium
+                    )
                     IconButton(onClick = { onGuardarMaterial(material, cantidad + 1) }) {
-                        Icon(Icons.Filled.Add, contentDescription = "Añadir uno")
+                        Icon(
+                            Icons.Filled.Add,
+                            contentDescription = "Añadir uno de ${material.nombre}"
+                        )
                     }
                     if (cantidad > 0) {
                         Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
@@ -241,11 +271,11 @@ fun SeccionCatalogoGimnasio(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Filled.FitnessCenter, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.size(8.dp))
-                Text(
-                    "${gimnasio.maquinas.size} máquinas y material en tu parque",
-                    style = MaterialTheme.typography.labelMedium
+                ChipPremium(
+                    texto = "${gimnasio.maquinas.size} máquinas y material en tu parque",
+                    colorFondo = MaterialTheme.colorScheme.primaryContainer,
+                    colorTexto = MaterialTheme.colorScheme.onPrimaryContainer,
+                    icono = Icons.Filled.FitnessCenter
                 )
             }
         }

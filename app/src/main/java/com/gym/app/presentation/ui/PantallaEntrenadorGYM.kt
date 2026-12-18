@@ -17,19 +17,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -54,40 +53,67 @@ fun PantallaEntrenadorGYM(
     val viewModel: EntrenadorViewModel = viewModel { EntrenadorViewModel(contenedor) }
     val estado by viewModel.estado.collectAsStateWithLifecycle()
 
+    // Confirmación visible solo cuando el usuario pide reanalizar y el
+    // análisis termina (la carga inicial no necesita aviso).
+    var pidioReanalizar by remember { mutableStateOf(false) }
+    var mostrarActualizado by remember { mutableStateOf(false) }
+    LaunchedEffect(estado.cargando) {
+        if (pidioReanalizar && !estado.cargando) {
+            pidioReanalizar = false
+            mostrarActualizado = true
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        Row {
-            Icon(
-                imageVector = Icons.Filled.AutoAwesome,
-                contentDescription = "Entrenador",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(28.dp)
-            )
-            Spacer(modifier = Modifier.size(10.dp))
-            Text(
-                text = "Entrenador",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontWeight = FontWeight.Bold
-            )
-        }
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = "Consejos calculados desde lo que registras: sesiones, " +
-                "series, RPE, comidas, agua, peso, técnica y sueño si " +
-                "conectaste Health Connect. Cada consejo enseña el dato " +
-                "que lo respalda. Sin datos, no invento nada.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        EncabezadoPantallaPremium(
+            titulo = "Entrenador",
+            subtitulo = "Consejos calculados desde lo que registras: " +
+                "sesiones, series, RPE, comidas, agua, peso, técnica y " +
+                "sueño si conectaste Health Connect. Cada consejo " +
+                "enseña el dato que lo respalda. Sin datos, no invento nada."
         )
         Spacer(modifier = Modifier.height(16.dp))
 
         if (estado.cargando) {
-            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(modifier = Modifier.size(10.dp))
+                Text(
+                    text = "Analizando lo que tienes registrado…",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+        if (mostrarActualizado && !estado.cargando && estado.error == null) {
+            AvisoPremium(
+                texto = "Análisis actualizado con lo que tienes " +
+                    "registrado ahora mismo.",
+                tipo = TipoAvisoPremium.EXITO
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+        if (!estado.cargando && estado.error == null && estado.recomendaciones.isEmpty()) {
+            AvisoPremium(
+                texto = "Todavía no hay consejos: registra tus sesiones, " +
+                    "comidas, agua y peso y vuelve aquí. Sin datos, el " +
+                    "entrenador no inventa nada.",
+                tipo = TipoAvisoPremium.INFO
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+
+        estado.error?.let { error ->
+            AvisoPremium(texto = error, tipo = TipoAvisoPremium.ERROR)
             Spacer(modifier = Modifier.height(16.dp))
         }
 
@@ -96,20 +122,34 @@ fun PantallaEntrenadorGYM(
             Spacer(modifier = Modifier.height(12.dp))
         }
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant
-            )
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = "Muse conectado",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.SemiBold
-                )
+        TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Muse conectado",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    ChipPremium(
+                        texto = if (estado.registroExternoDisponible) {
+                            "Disponible"
+                        } else {
+                            "En preparación"
+                        },
+                        colorFondo = if (estado.registroExternoDisponible) {
+                            MaterialTheme.colorScheme.tertiaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant
+                        },
+                        colorTexto = if (estado.registroExternoDisponible) {
+                            MaterialTheme.colorScheme.onTertiaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
+                }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = if (estado.registroExternoDisponible) {
@@ -130,35 +170,64 @@ fun PantallaEntrenadorGYM(
             }
         }
         Spacer(modifier = Modifier.height(16.dp))
-        OutlinedButton(onClick = { viewModel.refrescar() }) {
-            Text("Volver a analizar")
+        OutlinedButton(
+            onClick = {
+                mostrarActualizado = false
+                pidioReanalizar = true
+                viewModel.refrescar()
+            },
+            enabled = !estado.cargando,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+        ) {
+            Text(
+                if (estado.cargando) {
+                    "Analizando…"
+                } else {
+                    "Volver a analizar"
+                }
+            )
         }
         Spacer(modifier = Modifier.height(8.dp))
-        OutlinedButton(onClick = alVolver) {
+        OutlinedButton(
+            onClick = alVolver,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+        ) {
             Text("Volver")
         }
+        Spacer(modifier = Modifier.height(16.dp))
     }
 }
 
 /** Tarjeta de una recomendación, con su dato de respaldo bien visible. */
 @Composable
 private fun TarjetaRecomendacion(recomendacion: RecomendacionEntrenador) {
-    val colorContenedor = when (recomendacion.prioridad) {
-        PrioridadRecomendacion.ALTA -> MaterialTheme.colorScheme.primaryContainer
-        PrioridadRecomendacion.MEDIA -> MaterialTheme.colorScheme.surface
-        PrioridadRecomendacion.BAJA -> MaterialTheme.colorScheme.surface
-    }
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = colorContenedor)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = etiquetaTipo(recomendacion.tipo),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold
+    TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
+        Column {
+            ChipPremium(
+                texto = etiquetaTipo(recomendacion.tipo) +
+                    if (recomendacion.prioridad == PrioridadRecomendacion.ALTA) {
+                        " · PRIORIDAD ALTA"
+                    } else {
+                        ""
+                    },
+                colorFondo = when (recomendacion.prioridad) {
+                    PrioridadRecomendacion.ALTA ->
+                        MaterialTheme.colorScheme.primaryContainer
+                    PrioridadRecomendacion.MEDIA,
+                    PrioridadRecomendacion.BAJA ->
+                        MaterialTheme.colorScheme.surfaceVariant
+                },
+                colorTexto = when (recomendacion.prioridad) {
+                    PrioridadRecomendacion.ALTA ->
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    PrioridadRecomendacion.MEDIA,
+                    PrioridadRecomendacion.BAJA ->
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                }
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(

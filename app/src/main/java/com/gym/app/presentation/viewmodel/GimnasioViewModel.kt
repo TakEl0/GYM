@@ -42,6 +42,8 @@ import kotlinx.coroutines.launch
  * @property consultandoAlternativas Indica si la consulta de alternativas está en curso.
  * @property cargando Indica si los datos están en proceso de carga.
  * @property error Mensaje de error si alguna operación falló (null en caso normal).
+ * @property mensajeGuardado Confirmación visible de la última acción guardada
+ * (null si aún no se ha guardado nada o si la última acción falló).
  */
 data class EstadoGimnasio(
     val gimnasio: Gimnasio? = null,
@@ -49,7 +51,8 @@ data class EstadoGimnasio(
     val alternativas: List<Ejercicio> = emptyList(),
     val consultandoAlternativas: Boolean = false,
     val cargando: Boolean = true,
-    val error: String? = null
+    val error: String? = null,
+    val mensajeGuardado: String? = null
 )
 
 /**
@@ -134,9 +137,21 @@ class GimnasioViewModel(
                 maquinas = gimnasioActual?.maquinas ?: emptyList()
             )
             guardarGimnasioCasoUso.ejecutar(nuevoGimnasio)
+                .onSuccess {
+                    _estado.update {
+                        it.copy(
+                            error = null,
+                            mensajeGuardado = "Gimnasio guardado: ${nuevoGimnasio.nombre}. " +
+                                "Ahora marca las máquinas que tenéis."
+                        )
+                    }
+                }
                 .onFailure { excepcion ->
                     _estado.update {
-                        it.copy(error = excepcion.message ?: "No se pudo guardar el gimnasio.")
+                        it.copy(
+                            mensajeGuardado = null,
+                            error = excepcion.message ?: "No se pudo guardar el gimnasio."
+                        )
                     }
                 }
         }
@@ -171,9 +186,24 @@ class GimnasioViewModel(
                 maquinas = gimnasioActual.maquinas + nuevasMaquinas
             )
             guardarGimnasioCasoUso.ejecutar(gimnasioActualizado)
+                .onSuccess {
+                    _estado.update {
+                        it.copy(
+                            error = null,
+                            mensajeGuardado = if (nuevasMaquinas.size == 1) {
+                                "1 máquina importada a tu parque."
+                            } else {
+                                "${nuevasMaquinas.size} máquinas importadas a tu parque."
+                            }
+                        )
+                    }
+                }
                 .onFailure { excepcion ->
                     _estado.update {
-                        it.copy(error = excepcion.message ?: "No se pudieron importar las máquinas.")
+                        it.copy(
+                            mensajeGuardado = null,
+                            error = excepcion.message ?: "No se pudieron importar las máquinas."
+                        )
                     }
                 }
         }
@@ -194,7 +224,21 @@ class GimnasioViewModel(
                 maquinas = maquinas
             )
             guardarGimnasioCasoUso.ejecutar(gimnasio)
-                .onFailure { e -> _estado.update { it.copy(error = e.message ?: "No se pudo aplicar el preset.") } }
+                .onSuccess {
+                    _estado.update {
+                        it.copy(
+                            error = null,
+                            mensajeGuardado = "Cadena aplicada: ${preset.nombre}. " +
+                                "Se han preseleccionado ${maquinas.size} máquinas y material; " +
+                                "ajusta abajo las que no tengáis."
+                        )
+                    }
+                }
+                .onFailure { e ->
+                    _estado.update {
+                        it.copy(mensajeGuardado = null, error = e.message ?: "No se pudo aplicar el preset.")
+                    }
+                }
         }
     }
 
@@ -204,7 +248,18 @@ class GimnasioViewModel(
      * ya marcado. El usuario ajusta después máquina a máquina con la imagen.
      */
     fun aplicarClub(club: ClubGimnasio) {
-        val preset = CatalogoClubesGimnasio.presetDe(club) ?: return
+        val preset = CatalogoClubesGimnasio.presetDe(club)
+        if (preset == null) {
+            // Antes esto volvía en silencio y el botón parecía no responder.
+            _estado.update {
+                it.copy(
+                    mensajeGuardado = null,
+                    error = "«${club.nombre}» no tiene preset de máquinas en el catálogo, " +
+                        "así que no se ha cambiado tu gimnasio."
+                )
+            }
+            return
+        }
         viewModelScope.launch {
             val actual = _estado.value.gimnasio
             val ids = PresetsCadenaGimnasio.idsPreseleccionados(preset)
@@ -218,7 +273,20 @@ class GimnasioViewModel(
                 maquinas = maquinas
             )
             guardarGimnasioCasoUso.ejecutar(gimnasio)
-                .onFailure { e -> _estado.update { it.copy(error = e.message ?: "No se pudo poner ese gimnasio.") } }
+                .onSuccess {
+                    _estado.update {
+                        it.copy(
+                            error = null,
+                            mensajeGuardado = "Tu gimnasio ahora es ${club.nombre}. " +
+                                "Se ha aplicado su preset de máquinas; ajusta abajo lo que no tengáis."
+                        )
+                    }
+                }
+                .onFailure { e ->
+                    _estado.update {
+                        it.copy(mensajeGuardado = null, error = e.message ?: "No se pudo poner ese gimnasio.")
+                    }
+                }
         }
     }
 
@@ -236,6 +304,7 @@ class GimnasioViewModel(
                 actual.maquinas.filterNot { it.id == idCatalogo }
             }
             guardarGimnasioCasoUso.ejecutar(actual.copy(maquinas = maquinas))
+                .onSuccess { _estado.update { it.copy(error = null) } }
                 .onFailure { e -> _estado.update { it.copy(error = e.message ?: "No se pudo guardar la selección.") } }
         }
     }
@@ -251,6 +320,7 @@ class GimnasioViewModel(
                 sinMaterial + PresetsCadenaGimnasio.materialAMaquina(material, cantidad)
             } else sinMaterial
             guardarGimnasioCasoUso.ejecutar(actual.copy(maquinas = maquinas))
+                .onSuccess { _estado.update { it.copy(error = null) } }
                 .onFailure { e -> _estado.update { it.copy(error = e.message ?: "No se pudo guardar el material.") } }
         }
     }
@@ -288,9 +358,9 @@ class GimnasioViewModel(
     }
 
     /**
-     * @brief Descarta el mensaje de error mostrado en la pantalla.
+     * @brief Descarta los avisos (error y confirmación) mostrados en la pantalla.
      */
     fun limpiarError() {
-        _estado.update { it.copy(error = null) }
+        _estado.update { it.copy(error = null, mensajeGuardado = null) }
     }
 }

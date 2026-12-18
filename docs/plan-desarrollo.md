@@ -678,3 +678,52 @@ real ni en emulador: lo que Manu vea al instalar este APK manda. Hasta que
 Manu cree el secreto `GYM_DEBUG_KEYSTORE_BASE64` y pegue el bloque
 `env`, esta instalación puede pedir desinstalar una vez más en vez de
 actualizar encima.
+
+### Premium en pantallas secundarias y respuesta visible (2026-12-18 por la tarde)
+
+Bloque pensado para la prueba del lunes 2026-12-21 en Fitness Park
+Aljub, cerrando el acabado de las pantallas que quedaban planas tras el
+bloque de la mañana (Agenda, Peso, Comunidad y Perfil ya estaban):
+
+- Rutinas, editor de rutina y tarjetas de rutina; Gimnasio, catálogo,
+  mapa de gimnasios y guía de máquina; Sesiones y resumen de sesión;
+  Importación PDF; Técnica grabada y en directo (sin tocar la lógica
+  CameraX/MediaPipe ni los permisos); Salud, Entrenador, Copia de
+  seguridad, Privacidad/datos y Lista de la compra llevan el sistema
+  `DisenoPremiumGYM` (cabecera de marca MMG PERFORMANCE, título grande
+  con subtítulo útil, tarjetas premium con borde fino, títulos de
+  sección, chips y barras/anillos donde encajan), con la paleta del
+  tema en claro y oscuro, sin colores en duro nuevos y sin fotos
+  inventadas. El editor de rutina, que es un diálogo, lleva título
+  grande sin duplicar la cabecera de marca; Técnica en directo tampoco
+  la repite para no robar alto a la cámara.
+- Respuesta visible en todas: éxito, error y validación se enseñan en
+  la propia pantalla (`AvisoPremium`), con reintento donde aplica
+  (incluido recrear la vista de cámara si el detector falla), y los
+  botones deshabilitados explican por qué cuando la causa no es obvia
+  (falta nombre, falta ejercicio, falta texto, guardando…). Estados
+  de carga y vacíos cuidados, textos sin cortes razonables y
+  `contentDescription` en los iconos pulsables que no la tenían.
+- Bugs reales corregidos al paso: avisos de error/éxito que se
+  pintaban después de listas a pantalla completa y quedaban fuera de
+  la vista (Gimnasio, Sesiones, Lista de la compra y editor de
+  rutina); guardar gimnasio/sesión sin confirmación y error que
+  quedaba pegado; aplicar un club sin preset volvía en silencio; la
+  calculadora 1RM convertía «80,5» en 805 kg (la coma decimal se
+  filtraba) y dejaba el resultado viejo al cambiar las entradas;
+  crear un ejercicio en el editor fallaba en silencio; «Entrenar» una
+  rutina sin bloques llevaba a una sesión vacía; la duración del
+  resumen se leía «75:00» en vez de «1 h 15 min»; abrir Play Store,
+  vincular/desvincular Huawei y compartir la lista fallaban o no
+  confirmaban nada; el resultado de importar solo salía en un aviso
+  fugaz; el entrenador podía quedarse «cargando» para siempre si una
+  lectura fallaba, y borrar un análisis de técnica fallaba en
+  silencio. Tests unitarios nuevos de los ViewModels de Gimnasio,
+  Sesiones, Entrenador y Técnica para estas confirmaciones y errores.
+
+Verificación: pendiente de CI y de móvil. En local no se pudo compilar
+(no hay dependencias de Gradle en caché y la descarga de la
+distribución falla), así que solo constan comprobaciones estáticas
+(`git diff --check`, balance de llaves/paréntesis, imports sin uso y
+referencias cruzadas). No se afirma CI verde: lo que la CI compruebe
+al subir y lo que Manu vea al instalar el APK manda.

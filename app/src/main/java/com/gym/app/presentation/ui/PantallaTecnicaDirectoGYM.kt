@@ -30,15 +30,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -100,24 +101,21 @@ fun PantallaTecnicaDirectoGYM(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            text = "Técnica en directo",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
+        TituloPantallaPremium(
+            titulo = "Técnica en directo",
+            subtitulo = "$nombreEjercicio · ${patron.nombreVisible}"
         )
         Text(
-            text = "$nombreEjercicio · ${patron.nombreVisible}. Apoya el móvil " +
-                "de lado, con todo tu cuerpo en cuadro, y haz tu serie: la app " +
-                "cuenta las repeticiones y te avisa de la técnica al momento.",
-            style = MaterialTheme.typography.bodyMedium
+            text = "Apoya el móvil de lado, con todo tu cuerpo en cuadro, " +
+                "y haz tu serie: la app cuenta las repeticiones y te " +
+                "avisa de la técnica al momento.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         if (!permisoCamara) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+            TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Para el directo hace falta la cámara",
                         fontWeight = FontWeight.Bold
@@ -131,32 +129,46 @@ fun PantallaTecnicaDirectoGYM(
                         style = MaterialTheme.typography.bodyMedium
                     )
                     if (permisoDenegado) {
-                        Text(
-                            text = "Sin permiso de cámara no hay directo. " +
-                                "Puedes seguir usando el análisis de vídeo " +
-                                "grabado, que no necesita cámara.",
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodyMedium
+                        AvisoPremium(
+                            texto = "Sin permiso de cámara no hay directo. " +
+                                "Puedes volver a intentarlo con el botón de " +
+                                "abajo o usar el análisis de vídeo grabado, " +
+                                "que no necesita cámara.",
+                            tipo = TipoAvisoPremium.ERROR
                         )
                     }
                     Button(
                         onClick = { pedirPermiso.launch(Manifest.permission.CAMERA) },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
                     ) {
                         Text("Permitir cámara y empezar")
                     }
                 }
             }
-            OutlinedButton(onClick = alSalir, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = alSalir,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+            ) {
                 Text("Volver sin usar la cámara")
             }
         } else {
-            VistaCamaraDirecto(
-                nombreEjercicio = nombreEjercicio,
-                patron = patron,
-                alTerminarYGuardar = alTerminarYGuardar,
-                alSalir = alSalir
-            )
+            // Reintento tras un fallo de cámara/detector: al cambiar la
+            // clave se recrea la vista (detector y enlace de cámara
+            // nuevos) sin tocar la lógica de CameraX/MediaPipe.
+            var intento by remember { mutableStateOf(0) }
+            key(intento) {
+                VistaCamaraDirecto(
+                    nombreEjercicio = nombreEjercicio,
+                    patron = patron,
+                    alTerminarYGuardar = alTerminarYGuardar,
+                    alSalir = alSalir,
+                    alReintentar = { intento++ }
+                )
+            }
         }
     }
 }
@@ -167,7 +179,8 @@ private fun ColumnScope.VistaCamaraDirecto(
     nombreEjercicio: String,
     patron: PatronMovimiento,
     alTerminarYGuardar: (ResumenTecnicaSerie) -> Unit,
-    alSalir: () -> Unit
+    alSalir: () -> Unit,
+    alReintentar: () -> Unit
 ) {
     val contexto = LocalContext.current
     val propietarioCicloVida = LocalLifecycleOwner.current
@@ -341,24 +354,40 @@ private fun ColumnScope.VistaCamaraDirecto(
     }
 
     when {
-        errorDetector != null -> Text(
-            text = errorDetector.orEmpty(),
-            color = MaterialTheme.colorScheme.error,
-            style = MaterialTheme.typography.bodyMedium
-        )
-        !estado.cuerpoVisible && detector != null -> Text(
-            text = "No te veo entero: aléjate hasta salir de pies a cabeza, " +
-                "de lado y con buena luz.",
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold
+        errorDetector != null -> {
+            AvisoPremium(
+                texto = errorDetector.orEmpty(),
+                tipo = TipoAvisoPremium.ERROR
+            )
+            OutlinedButton(
+                onClick = alReintentar,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+            ) {
+                Text("Reintentar cámara y detector")
+            }
+            Text(
+                text = "Al reintentar se prepara todo de nuevo y la " +
+                    "serie empieza de cero.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        !estado.cuerpoVisible && detector != null -> AvisoPremium(
+            texto = "No te veo entero: aléjate hasta salir de pies a " +
+                "cabeza, de lado y con buena luz.",
+            tipo = TipoAvisoPremium.INFO
         )
         estado.ultimaRepeticion == null -> Text(
             text = "Te veo. Empieza tu serie cuando quieras.",
-            style = MaterialTheme.typography.bodyMedium
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold
         )
         else -> {
             val repeticion = estado.ultimaRepeticion!!
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = "Repetición ${repeticion.numero}",
                     fontWeight = FontWeight.SemiBold,
@@ -375,6 +404,7 @@ private fun ColumnScope.VistaCamaraDirecto(
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
+                }
             }
         }
     }
@@ -385,20 +415,37 @@ private fun ColumnScope.VistaCamaraDirecto(
     ) {
         OutlinedButton(
             onClick = { camaraFrontal = !camaraFrontal },
-            modifier = Modifier.weight(1f)
+            modifier = Modifier
+                .weight(1f)
+                .height(52.dp)
         ) {
             Text(if (camaraFrontal) "Cámara trasera" else "Cámara frontal")
         }
-        OutlinedButton(onClick = alSalir, modifier = Modifier.weight(1f)) {
+        OutlinedButton(
+            onClick = alSalir,
+            modifier = Modifier
+                .weight(1f)
+                .height(52.dp)
+        ) {
             Text("Salir sin guardar")
         }
     }
     Button(
         onClick = { alTerminarYGuardar(sesion.resumenFinal()) },
         enabled = estado.fotogramasFiables > 0,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(52.dp)
     ) {
         Text("Terminar serie y guardar resumen")
+    }
+    if (estado.fotogramasFiables == 0) {
+        Text(
+            text = "El botón de guardar se activa en cuanto la cámara te " +
+                "vea entero unos instantes.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

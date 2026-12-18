@@ -160,7 +160,17 @@ class TecnicaViewModel(
     /** Elimina un análisis del historial. */
     fun eliminarAnalisis(id: String) {
         viewModelScope.launch {
-            contenedor.repositorioAnalisisTecnica.eliminar(id)
+            runCatching { contenedor.repositorioAnalisisTecnica.eliminar(id) }
+                .onFailure { error ->
+                    // La pantalla enseña «mensaje» como aviso de error:
+                    // borrar nunca falla en silencio.
+                    _estado.update {
+                        it.copy(
+                            mensaje = "No se ha podido borrar el análisis: " +
+                                (error.message ?: "error desconocido")
+                        )
+                    }
+                }
         }
     }
 }

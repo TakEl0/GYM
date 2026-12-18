@@ -11,25 +11,25 @@ package com.gym.app.presentation.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.Icons
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -44,19 +44,21 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gym.app.domain.model.BloqueRutina
 import com.gym.app.domain.model.Ejercicio
 import com.gym.app.domain.model.Rutina
 import java.util.UUID
+import kotlinx.coroutines.launch
 
 /** Días de la semana del editor (1 = lunes ... 7 = domingo) con su letra. */
 private val DIAS_EDITOR: List<Pair<Int, String>> = listOf(
@@ -162,24 +164,78 @@ fun DialogoEditorRutina(
             }
         }
     }
+    // Validación local explicada en pantalla: antes, pulsar Guardar con el
+    // nombre vacío o sin ejercicio dejaba el error al final del scroll del
+    // diálogo y parecía que el botón no hacía nada.
+    var errorLocal by remember { mutableStateOf<String?>(null) }
+    var intentoGuardar by remember { mutableStateOf(false) }
+    val estadoScroll = rememberScrollState()
+    val alcance = rememberCoroutineScope()
+    // Si el guardado falla en el ViewModel, el error se enseña arriba y el
+    // diálogo sube hasta él para que se vea sí o sí.
+    LaunchedEffect(error) {
+        if (!error.isNullOrBlank()) estadoScroll.animateScrollTo(0)
+    }
+    fun motivoNoGuardar(): String? = when {
+        nombre.isBlank() -> "Falta el nombre de la rutina: escríbelo arriba " +
+            "para poder guardarla."
+        bloques.isEmpty() -> "Falta al menos un ejercicio: añade uno con " +
+            "«Añadir ejercicio»."
+        bloques.any { it.ejercicioId.isBlank() } ->
+            "Hay un ejercicio sin elegir (o sin crear): elígelo del catálogo " +
+                "o créalo antes de guardar."
+        bloques.any {
+            (it.series.toIntOrNull() ?: 0) <= 0 ||
+                (it.repeticiones.toIntOrNull() ?: 0) <= 0
+        } -> "Revisa series y repeticiones: tienen que ser mayores que cero."
+        bloques.any {
+            it.pesoKg.isNotBlank() &&
+                (it.pesoKg.replace(',', '.').toDoubleOrNull() ?: 0.0) <= 0.0
+        } -> "Revisa el peso: déjalo vacío si es peso corporal o pon un " +
+            "número mayor que cero."
+        else -> null
+    }
 
     AlertDialog(
-        onDismissRequest = onCancelar,
+        onDismissRequest = { if (!guardando) onCancelar() },
         title = {
-            Text(if (rutinaInicial == null) "Nueva rutina" else "Editar rutina")
+            Column {
+                Text(
+                    text = if (rutinaInicial == null) "Nueva rutina" else "Editar rutina",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "Nombre, días y ejercicios. Se guarda en este móvil " +
+                        "al pulsar Guardar rutina.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         },
         text = {
             Column(
                 modifier = Modifier
                     .heightIn(max = 560.dp)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(estadoScroll)
             ) {
+                val errorVisible = errorLocal ?: error
+                if (!errorVisible.isNullOrBlank()) {
+                    AvisoPremium(texto = errorVisible, tipo = TipoAvisoPremium.ERROR)
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
                 OutlinedTextField(
                     value = nombre,
                     onValueChange = { nombre = it },
                     label = { Text("Nombre de la rutina") },
                     placeholder = { Text("P. ej. Empuje A") },
                     singleLine = true,
+                    isError = intentoGuardar && nombre.isBlank(),
+                    supportingText = if (intentoGuardar && nombre.isBlank()) {
+                        { Text("El nombre es obligatorio.") }
+                    } else {
+                        null
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -222,12 +278,16 @@ fun DialogoEditorRutina(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = "Ejercicios",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(modifier = Modifier.height(4.dp))
+                TituloSeccionPremium(texto = "Ejercicios")
+                Spacer(modifier = Modifier.height(8.dp))
+                if (bloques.isEmpty()) {
+                    AvisoPremium(
+                        texto = "Has quitado todos los ejercicios. Añade al " +
+                            "menos uno para poder guardar la rutina.",
+                        tipo = TipoAvisoPremium.INFO
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
 
                 bloques.forEachIndexed { indice, bloque ->
                     TarjetaBloqueEditable(
@@ -262,46 +322,47 @@ fun DialogoEditorRutina(
                     Text("Añadir ejercicio")
                 }
 
-                if (!error.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer
-                        )
-                    ) {
-                        Text(
-                            text = error,
-                            modifier = Modifier.padding(12.dp),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                    }
-                }
             }
         },
         confirmButton = {
             Button(
                 onClick = {
-                    onGuardar(
-                        Rutina(
-                            id = rutinaInicial?.id ?: "",
-                            nombre = nombre,
-                            descripcion = descripcion.ifBlank { null },
-                            diasSemana = diasSeleccionados.toList(),
-                            bloques = bloques.map { it.aBloqueRutina() }
+                    intentoGuardar = true
+                    val motivo = motivoNoGuardar()
+                    if (motivo != null) {
+                        errorLocal = motivo
+                        alcance.launch { estadoScroll.animateScrollTo(0) }
+                    } else {
+                        errorLocal = null
+                        onGuardar(
+                            Rutina(
+                                id = rutinaInicial?.id ?: "",
+                                nombre = nombre,
+                                descripcion = descripcion.ifBlank { null },
+                                diasSemana = diasSeleccionados.toList(),
+                                bloques = bloques.map { it.aBloqueRutina() }
+                            )
                         )
-                    )
+                    }
                 },
                 enabled = !guardando,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
-                Text("Guardar rutina", color = MaterialTheme.colorScheme.onPrimary)
+                if (guardando) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(modifier = Modifier.size(8.dp))
+                    Text("Guardando…", color = MaterialTheme.colorScheme.onPrimary)
+                } else {
+                    Text("Guardar rutina", color = MaterialTheme.colorScheme.onPrimary)
+                }
             }
         },
         dismissButton = {
-            TextButton(onClick = onCancelar) {
+            TextButton(onClick = onCancelar, enabled = !guardando) {
                 Text("Cancelar", color = MaterialTheme.colorScheme.secondary)
             }
         }
@@ -328,15 +389,17 @@ private fun TarjetaBloqueEditable(
     var creandoEjercicio by remember { mutableStateOf(ejercicios.isEmpty()) }
     var nombreNuevo by remember { mutableStateOf("") }
     var grupoNuevo by remember { mutableStateOf("") }
+    // Respuesta visible al crear: antes, si fallaba, no pasaba nada en pantalla.
+    var creandoEnCurso by remember { mutableStateOf(false) }
+    var errorCreacion by remember { mutableStateOf<String?>(null) }
 
     val ejercicioSeleccionado = ejercicios.firstOrNull { it.id == bloque.ejercicioId }
 
-    Card(
+    TarjetaPremium(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        relleno = PaddingValues(12.dp)
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column {
             if (creandoEjercicio) {
                 OutlinedTextField(
                     value = nombreNuevo,
@@ -355,30 +418,56 @@ private fun TarjetaBloqueEditable(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (nombreNuevo.isBlank()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Escribe el nombre del ejercicio para poder crearlo.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                errorCreacion?.let { mensaje ->
+                    Spacer(modifier = Modifier.height(8.dp))
+                    AvisoPremium(texto = mensaje, tipo = TipoAvisoPremium.ERROR)
+                }
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Button(
                         onClick = {
+                            creandoEnCurso = true
+                            errorCreacion = null
                             onCrearEjercicio(nombreNuevo, grupoNuevo) { ejercicio ->
+                                creandoEnCurso = false
                                 if (ejercicio != null) {
                                     bloque.ejercicioId = ejercicio.id
                                     creandoEjercicio = false
+                                } else {
+                                    errorCreacion = "No se pudo crear el " +
+                                        "ejercicio. Revisa el nombre e inténtalo " +
+                                        "de nuevo."
                                 }
                             }
                         },
-                        enabled = nombreNuevo.isNotBlank(),
+                        enabled = nombreNuevo.isNotBlank() && !creandoEnCurso,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary
                         ),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Crear y elegir", color = MaterialTheme.colorScheme.onPrimary)
+                        Text(
+                            text = if (creandoEnCurso) "Creando…" else "Crear y elegir",
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
                     }
                     if (ejercicios.isNotEmpty()) {
-                        TextButton(onClick = { creandoEjercicio = false }) {
+                        TextButton(
+                            onClick = { creandoEjercicio = false },
+                            enabled = !creandoEnCurso
+                        ) {
                             Text("Elegir del catálogo", color = MaterialTheme.colorScheme.secondary)
                         }
                     }

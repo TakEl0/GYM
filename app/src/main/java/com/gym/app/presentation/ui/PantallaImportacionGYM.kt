@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -33,26 +32,20 @@ import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,7 +63,7 @@ import com.gym.app.presentation.viewmodel.TipoDocumentoNaturvitia
  * Ofrece una tarjeta por cada [TipoDocumentoNaturvitia] con su botón de selección
  * de PDF. Cuando un documento está seleccionado se muestra su nombre de archivo
  * y la opción de eliminarlo. El botón inferior "Importar documentos" ejecuta la
- * importación y muestra el resultado mediante Snackbar.
+ * importación y muestra el resultado como aviso dentro de la pantalla.
  *
  * @param contenedor Contenedor de dependencias de la aplicación.
  * @param alVolver Acción de navegación de retroceso (opcional).
@@ -82,7 +75,6 @@ fun PantallaImportacionGYM(
 ) {
     val viewModel: ImportacionViewModel = viewModel { ImportacionViewModel(contenedor) }
     val estado by viewModel.estado.collectAsStateWithLifecycle()
-    val snackbarHost = remember { SnackbarHostState() }
     val contexto = LocalContext.current
 
     // Tipo de documento al que se aplicará la próxima selección de PDF.
@@ -99,20 +91,8 @@ fun PantallaImportacionGYM(
         }
     }
 
-    LaunchedEffect(estado.mensajeExito, estado.error) {
-        estado.mensajeExito?.let {
-            snackbarHost.showSnackbar(it)
-            viewModel.limpiarMensajes()
-        }
-        estado.error?.let {
-            snackbarHost.showSnackbar(it)
-            viewModel.limpiarMensajes()
-        }
-    }
-
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbarHost) }
+        containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -124,7 +104,7 @@ fun PantallaImportacionGYM(
             Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Top
             ) {
                 IconButton(onClick = alVolver) {
                     Icon(
@@ -133,21 +113,46 @@ fun PantallaImportacionGYM(
                         tint = MaterialTheme.colorScheme.onBackground
                     )
                 }
-                Column {
-                    Text(
-                        text = "Importar documentos",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = "Carga los PDF de Naturvitia (dieta, entrenamiento e InBody)",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                Column(modifier = Modifier.weight(1f)) {
+                    EncabezadoPantallaPremium(
+                        titulo = "Importar documentos",
+                        subtitulo = "Carga los PDF de Naturvitia (dieta, " +
+                            "entrenamiento e InBody). Puedes importar uno, " +
+                            "dos o los tres."
                     )
                 }
             }
             Spacer(modifier = Modifier.height(20.dp))
+
+            // Éxito o error dentro de la pantalla, arriba del todo: antes
+            // era un mensaje fugaz que podía pasar desapercibido. El
+            // ViewModel limpia estos mensajes al elegir otro documento o
+            // al volver a importar, así que el aviso no se queda viejo.
+            estado.mensajeExito?.let { mensaje ->
+                AvisoPremium(texto = mensaje, tipo = TipoAvisoPremium.EXITO)
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+            estado.error?.let { error ->
+                AvisoPremium(
+                    texto = "$error Revisa los PDF elegidos y vuelve a " +
+                        "pulsar «Importar documentos».",
+                    tipo = TipoAvisoPremium.ERROR
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+
+            TituloSeccionPremium(texto = "Documentos de Naturvitia")
+            Spacer(modifier = Modifier.height(8.dp))
+            ChipPremium(
+                texto = "${estado.uris.size} de " +
+                    "${TipoDocumentoNaturvitia.entries.size} seleccionados"
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            BarraProgresoPremium(
+                progreso = estado.uris.size.toFloat() /
+                    TipoDocumentoNaturvitia.entries.size.toFloat()
+            )
+            Spacer(modifier = Modifier.height(16.dp))
 
             TipoDocumentoNaturvitia.entries.forEach { tipo ->
                 TarjetaSeleccionDocumento(
@@ -199,12 +204,8 @@ private fun TarjetaSeleccionDocumento(
     onSeleccionar: () -> Unit,
     onEliminar: () -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
+        Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
@@ -236,7 +237,7 @@ private fun TarjetaSeleccionDocumento(
                         style = MaterialTheme.typography.bodySmall,
                         color = if (uriSeleccionada != null) MaterialTheme.colorScheme.tertiary
                         else MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -245,14 +246,21 @@ private fun TarjetaSeleccionDocumento(
             if (uriSeleccionada != null) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    OutlinedButton(onClick = onEliminar) {
+                    OutlinedButton(
+                        onClick = onEliminar,
+                        modifier = Modifier.height(48.dp)
+                    ) {
                         Text("Quitar", color = MaterialTheme.colorScheme.error)
                     }
                     Spacer(modifier = Modifier.size(8.dp))
                     Button(
                         onClick = onSeleccionar,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                     ) {
                         Icon(
@@ -268,7 +276,9 @@ private fun TarjetaSeleccionDocumento(
             } else {
                 Button(
                     onClick = onSeleccionar,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
                     Text("Seleccionar PDF", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.SemiBold)
@@ -329,20 +339,11 @@ private fun BotonImportar(
     }
     if (!habilitado && !importando) {
         Spacer(modifier = Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = Icons.Filled.WarningAmber,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(14.dp)
-            )
-            Spacer(modifier = Modifier.size(6.dp))
-            Text(
-                text = "Selecciona al menos un documento para importar.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        AvisoPremium(
+            texto = "El botón se activa en cuanto selecciones al menos " +
+                "un documento PDF.",
+            tipo = TipoAvisoPremium.INFO
+        )
     }
 }
 
@@ -357,12 +358,8 @@ private fun BotonImportar(
  */
 @Composable
 private fun TarjetaResultadoRutina(resultado: ResultadoImportacionRutina) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
+        Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
@@ -462,44 +459,18 @@ private fun SeccionEjerciciosSinMapear(ejercicios: List<String>) {
 }
 
 /**
- * @brief Tarjeta informativa no bloqueante cuando la rutina no se pudo importar
+ * @brief Aviso no bloqueante cuando la rutina no se pudo importar
  * (p. ej. gimnasio sin maquinaria configurada). El resto de documentos ya
  * importados conservan su éxito.
  * @param aviso Mensaje de aviso con el motivo del fallo.
  */
 @Composable
 private fun TarjetaAvisoRutina(aviso: String) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.Filled.WarningAmber,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(modifier = Modifier.size(12.dp))
-            Column {
-                Text(
-                    text = "Rutina no importada",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = aviso,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
+    AvisoPremium(
+        texto = "Rutina no importada: $aviso El resto de documentos " +
+            "elegidos sí se han importado.",
+        tipo = TipoAvisoPremium.INFO
+    )
 }
 
 /** Número máximo de ejercicios sin mapear mostrados en la tarjeta de resultado. */

@@ -29,8 +29,6 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Yard
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -53,19 +51,10 @@ import com.gym.app.domain.model.Maquina
  */
 @Composable
 internal fun CabeceraGimnasio() {
-    Column {
-        Text(
-            text = "Gimnasio",
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            fontWeight = FontWeight.SemiBold
-        )
-        Text(
-            text = "Configura tu centro y su maquinaria",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+    EncabezadoPantallaPremium(
+        titulo = "Gimnasio",
+        subtitulo = "Tu centro, su maquinaria y el material que tenéis de verdad"
+    )
 }
 
 /**
@@ -77,14 +66,13 @@ internal fun FormularioGuardarGimnasio(onGuardar: (String, String?) -> Unit) {
     var nombre by remember { mutableStateOf("") }
     var direccion by remember { mutableStateOf("") }
 
-    Card(
+    TarjetaPremium(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        relleno = PaddingValues(20.dp)
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
+        Column {
             Box(
                 modifier = Modifier
                     .size(56.dp)
@@ -117,6 +105,12 @@ internal fun FormularioGuardarGimnasio(onGuardar: (String, String?) -> Unit) {
                 value = nombre,
                 onValueChange = { nombre = it },
                 label = { Text("Nombre del gimnasio") },
+                placeholder = { Text("Ej.: Fitness Park Elche - Aljub") },
+                supportingText = {
+                    if (nombre.isBlank()) {
+                        Text("Escribe el nombre para poder guardar tu gimnasio.")
+                    }
+                },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -154,19 +148,17 @@ internal fun FormularioGuardarGimnasio(onGuardar: (String, String?) -> Unit) {
  */
 @Composable
 internal fun TarjetaInfoGimnasio(gimnasio: Gimnasio) {
-    Card(
+    TarjetaPremium(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            .padding(horizontal = 16.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column {
             Text(
                 text = gimnasio.nombre,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Bold
             )
             gimnasio.direccion?.takeIf { it.isNotBlank() }?.let { direccion ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -180,15 +172,21 @@ internal fun TarjetaInfoGimnasio(gimnasio: Gimnasio) {
                     Text(
                         text = direccion,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "${gimnasio.maquinas.size} máquinas registradas",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.secondary
+            Spacer(modifier = Modifier.height(8.dp))
+            ChipPremium(
+                texto = if (gimnasio.maquinas.isEmpty()) {
+                    "Sin máquinas todavía"
+                } else {
+                    "${gimnasio.maquinas.size} máquinas y material en tu parque"
+                },
+                colorFondo = MaterialTheme.colorScheme.tertiaryContainer,
+                colorTexto = MaterialTheme.colorScheme.onTertiaryContainer,
+                icono = Icons.Filled.FitnessCenter
             )
         }
     }
@@ -243,14 +241,12 @@ private fun FilaMaquina(
     onConsultarAlternativas: (String) -> Unit,
     onVerGuia: (Maquina) -> Unit
 ) {
-    Card(
+    TarjetaPremium(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            .padding(horizontal = 16.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -311,18 +307,17 @@ private fun FilaMaquina(
  */
 @Composable
 private fun IndicadorDisponibilidad(disponible: Boolean) {
-    val color = if (disponible) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            modifier = Modifier
-                .size(10.dp)
-                .background(color, CircleShape)
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = if (disponible) "Disponible" else "No disponible",
-            style = MaterialTheme.typography.labelSmall,
-            color = color
-        )
-    }
+    ChipPremium(
+        texto = if (disponible) "Disponible" else "No disponible",
+        colorFondo = if (disponible) {
+            MaterialTheme.colorScheme.tertiaryContainer
+        } else {
+            MaterialTheme.colorScheme.errorContainer
+        },
+        colorTexto = if (disponible) {
+            MaterialTheme.colorScheme.onTertiaryContainer
+        } else {
+            MaterialTheme.colorScheme.onErrorContainer
+        }
+    )
 }

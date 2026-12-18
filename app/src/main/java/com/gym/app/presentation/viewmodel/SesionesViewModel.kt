@@ -35,6 +35,8 @@ import kotlinx.coroutines.launch
  * @property registrando Indica si el registro de una sesión está en curso.
  * @property cargando Indica si los datos están en proceso de carga.
  * @property error Mensaje de error si alguna operación falló (null en caso normal).
+ * @property mensajeGuardado Confirmación visible de la última sesión registrada
+ * (null si aún no se ha registrado ninguna o si el último registro falló).
  */
 data class EstadoSesiones(
     val sesiones: List<SesionEntrenamiento> = emptyList(),
@@ -45,7 +47,8 @@ data class EstadoSesiones(
         .plusDays(6),
     val registrando: Boolean = false,
     val cargando: Boolean = true,
-    val error: String? = null
+    val error: String? = null,
+    val mensajeGuardado: String? = null
 ) {
     /**
      * @brief Número de sesiones completadas en la semana observada.
@@ -143,7 +146,7 @@ class SesionesViewModel(
         completo: Boolean
     ) {
         viewModelScope.launch {
-            _estado.update { it.copy(registrando = true, error = null) }
+            _estado.update { it.copy(registrando = true, error = null, mensajeGuardado = null) }
             val sesion = SesionEntrenamiento(
                 id = UUID.randomUUID().toString(),
                 // Si no hay sesión activa (modo desarrollo con fakes) se usa un
@@ -157,12 +160,20 @@ class SesionesViewModel(
             )
             registrarSesionEntrenamientoCasoUso.ejecutar(sesion)
                 .onSuccess {
-                    _estado.update { it.copy(registrando = false) }
+                    _estado.update {
+                        it.copy(
+                            registrando = false,
+                            error = null,
+                            mensajeGuardado = "Sesión registrada: ${sesion.nombreRutina} " +
+                                "(${sesion.serieRealizadas} series · ${sesion.duracionMinutos} min)."
+                        )
+                    }
                 }
                 .onFailure { excepcion ->
                     _estado.update {
                         it.copy(
                             registrando = false,
+                            mensajeGuardado = null,
                             error = excepcion.message ?: "No se pudo registrar la sesión."
                         )
                     }
@@ -171,10 +182,10 @@ class SesionesViewModel(
     }
 
     /**
-     * @brief Descarta el mensaje de error mostrado en la pantalla.
+     * @brief Descarta los avisos (error y confirmación) mostrados en la pantalla.
      */
     fun limpiarError() {
-        _estado.update { it.copy(error = null) }
+        _estado.update { it.copy(error = null, mensajeGuardado = null) }
     }
 
     companion object {

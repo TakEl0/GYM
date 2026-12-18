@@ -22,14 +22,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddShoppingCart
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -40,10 +38,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -88,11 +89,30 @@ fun PantallaListaCompraGYM(contenedor: ContenedorDependencias) {
     val viewModel: ListaCompraViewModel = viewModel { ListaCompraViewModel(contenedor) }
     val estado by viewModel.estado.collectAsStateWithLifecycle()
 
+    // Confirmación visible al terminar de generar (antes solo giraba el
+    // botón flotante y, si la lista salía igual, parecía no hacer nada) y
+    // aviso si compartir falla.
+    var pidioGenerar by remember { mutableStateOf(false) }
+    var mostrarGenerada by remember { mutableStateOf(false) }
+    var errorCompartir by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(estado.generando) {
+        if (pidioGenerar && !estado.generando) {
+            pidioGenerar = false
+            mostrarGenerada = estado.error.isNullOrBlank()
+        }
+    }
+    val generarLista = {
+        mostrarGenerada = false
+        errorCompartir = null
+        pidioGenerar = true
+        viewModel.generarListaSemanal()
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
             FloatingActionButton(
-                onClick = viewModel::generarListaSemanal,
+                onClick = generarLista,
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
@@ -122,33 +142,75 @@ fun PantallaListaCompraGYM(contenedor: ContenedorDependencias) {
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
-            val lista = estado.listaMasReciente
-            if (lista == null) {
-                if (!estado.cargando) {
-                    EstadoVacioLista()
+            // Avisos arriba, antes de la lista: antes el error iba
+            // después del LazyColumn a pantalla completa y quedaba
+            // fuera de la vista, como si no hubiera pasado nada.
+            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                if (estado.generando) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(modifier = Modifier.size(10.dp))
+                        Text(
+                            text = "Generando tu lista de la semana…",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
                 }
-            } else {
-                CabeceraSemana(lista = lista)
-                ListaPorSupermercados(lista = lista, onMarcar = viewModel::marcarItem)
+                if (mostrarGenerada && !estado.generando) {
+                    AvisoPremium(
+                        texto = "Lista semanal generada desde tus planes " +
+                            "de comidas. Marca cada producto al comprarlo.",
+                        tipo = TipoAvisoPremium.EXITO
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+                estado.error?.takeIf { it.isNotBlank() }?.let { error ->
+                    AvisoPremium(texto = error, tipo = TipoAvisoPremium.ERROR)
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+                errorCompartir?.let { error ->
+                    AvisoPremium(texto = error, tipo = TipoAvisoPremium.ERROR)
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
             }
 
-            if (!estado.error.isNullOrBlank()) {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
-                    )
-                ) {
-                    Text(
-                        text = estado.error!!,
-                        modifier = Modifier.padding(16.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onErrorContainer
+            val lista = estado.listaMasReciente
+            if (lista == null) {
+                if (estado.cargando) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        AvisoPremium(
+                            texto = "Cargando tu lista de la compra…",
+                            tipo = TipoAvisoPremium.INFO
+                        )
+                    }
+                } else {
+                    EstadoVacioLista(
+                        generando = estado.generando,
+                        onGenerar = generarLista
                     )
                 }
+            } else {
+                CabeceraSemana(
+                    lista = lista,
+                    onErrorCompartir = { errorCompartir = it }
+                )
+                if (lista.items.isEmpty()) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        AvisoPremium(
+                            texto = "Esta lista está vacía. Si aún no " +
+                                "tienes planes de comida esta semana, " +
+                                "créalos en Nutrición y vuelve a " +
+                                "generarla con el botón de abajo.",
+                            tipo = TipoAvisoPremium.INFO
+                        )
+                    }
+                }
+                ListaPorSupermercados(lista = lista, onMarcar = viewModel::marcarItem)
             }
         }
     }
@@ -159,37 +221,26 @@ fun PantallaListaCompraGYM(contenedor: ContenedorDependencias) {
  */
 @Composable
 private fun CabeceraListaCompra() {
-    Column {
-        Text(
-            text = "Lista de la compra",
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            fontWeight = FontWeight.SemiBold
-        )
-        Text(
-            text = "Tu compra semanal consolidada por supermercado",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+    EncabezadoPantallaPremium(
+        titulo = "Lista de la compra",
+        subtitulo = "Tu compra semanal consolidada por supermercado, " +
+            "desde tus planes de comidas."
+    )
 }
 
 /**
  * @brief Estado vacío mostrado cuando aún no se ha generado ninguna lista.
  */
 @Composable
-private fun EstadoVacioLista() {
-    Card(
+private fun EstadoVacioLista(generando: Boolean, onGenerar: () -> Unit) {
+    TarjetaPremium(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        relleno = PaddingValues(24.dp)
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
@@ -214,11 +265,27 @@ private fun EstadoVacioLista() {
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Pulsa el botón + para generar la lista semanal a partir " +
-                    "de tus planes de comidas.",
+                text = "Genera la lista semanal a partir de tus planes " +
+                    "de comidas de esta semana.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Spacer(modifier = Modifier.height(16.dp))
+            Button(
+                onClick = onGenerar,
+                enabled = !generando,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+            ) {
+                Text(
+                    if (generando) {
+                        "Generando…"
+                    } else {
+                        "Generar lista semanal"
+                    }
+                )
+            }
         }
     }
 }
@@ -228,22 +295,22 @@ private fun EstadoVacioLista() {
  * @param lista Lista de la compra a representar.
  */
 @Composable
-private fun CabeceraSemana(lista: ListaCompra) {
-    Card(
+private fun CabeceraSemana(
+    lista: ListaCompra,
+    onErrorCompartir: (String) -> Unit
+) {
+    TarjetaPremium(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            .padding(horizontal = 16.dp)
     ) {
+      Column {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Semana del ${formatearSemana(lista)}",
                     style = MaterialTheme.typography.titleMedium,
@@ -265,14 +332,22 @@ private fun CabeceraSemana(lista: ListaCompra) {
                 )
                 val contexto = LocalContext.current
                 IconButton(onClick = {
-                    val texto = FormatearListaCompraTexto().ejecutar(lista)
-                    val envio = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(android.content.Intent.EXTRA_TEXT, texto)
+                    val compartido = runCatching {
+                        val texto = FormatearListaCompraTexto().ejecutar(lista)
+                        val envio = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(android.content.Intent.EXTRA_TEXT, texto)
+                        }
+                        contexto.startActivity(
+                            android.content.Intent.createChooser(envio, "Compartir lista de la compra")
+                        )
+                    }.isSuccess
+                    if (!compartido) {
+                        onErrorCompartir(
+                            "No se ha podido abrir el menú de compartir " +
+                                "en este móvil. La lista sigue guardada aquí."
+                        )
                     }
-                    contexto.startActivity(
-                        android.content.Intent.createChooser(envio, "Compartir lista de la compra")
-                    )
                 }) {
                     Icon(
                         imageVector = Icons.Filled.Share,
@@ -282,6 +357,33 @@ private fun CabeceraSemana(lista: ListaCompra) {
                 }
             }
         }
+        if (lista.items.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(12.dp))
+            BarraProgresoPremium(
+                progreso = (lista.items.size - lista.totalItemsPendientes)
+                    .toFloat() / lista.items.size.toFloat(),
+                color = MaterialTheme.colorScheme.tertiary
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            ChipPremium(
+                texto = if (lista.totalItemsPendientes == 0) {
+                    "Compra completada"
+                } else {
+                    "Quedan ${lista.totalItemsPendientes} por comprar"
+                },
+                colorFondo = if (lista.totalItemsPendientes == 0) {
+                    MaterialTheme.colorScheme.tertiaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant
+                },
+                colorTexto = if (lista.totalItemsPendientes == 0) {
+                    MaterialTheme.colorScheme.onTertiaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            )
+        }
+      }
     }
 }
 
@@ -354,17 +456,14 @@ private fun FilaItemCompra(
     item: ItemListaCompra,
     onMarcar: (listaId: String, itemId: String, comprado: Boolean) -> Unit
 ) {
-    Card(
+    TarjetaPremium(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        relleno = PaddingValues(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Checkbox(

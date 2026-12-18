@@ -29,19 +29,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -160,31 +155,14 @@ fun PantallaCopiaSeguridadGYM(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = Icons.Filled.Backup,
-                contentDescription = "Copia de seguridad",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(28.dp)
-            )
-            Spacer(modifier = Modifier.size(10.dp))
-            Text(
-                text = "Copia de seguridad",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontWeight = FontWeight.Bold
-            )
-        }
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = "Todos tus datos de MMG Performance en un único archivo tuyo: " +
-                "perfil, rutinas, sesiones y series, comidas y planes, " +
-                "agua, peso y medidas, gimnasio y máquinas, lista de la " +
-                "compra y análisis de técnica. Sin cuenta y sin " +
-                "servidor: el archivo no se sube a ningún sitio, lo " +
-                "guardas tú donde quieras.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        EncabezadoPantallaPremium(
+            titulo = "Copia de seguridad",
+            subtitulo = "Todos tus datos de MMG Performance en un único " +
+                "archivo tuyo: perfil, rutinas, sesiones y series, " +
+                "comidas y planes, agua, peso y medidas, gimnasio y " +
+                "máquinas, lista de la compra y análisis de técnica. " +
+                "Sin cuenta y sin servidor: el archivo no se sube a " +
+                "ningún sitio, lo guardas tú donde quieras."
         )
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -208,28 +186,15 @@ fun PantallaCopiaSeguridadGYM(
         }
 
         estado.mensaje?.let { mensaje ->
-            TarjetaAviso(
-                icono = Icons.Filled.CheckCircle,
-                texto = mensaje,
-                esError = false
-            )
+            AvisoPremium(texto = mensaje, tipo = TipoAvisoPremium.EXITO)
             Spacer(modifier = Modifier.height(16.dp))
         }
         estado.error?.let { error ->
-            TarjetaAviso(
-                icono = Icons.Filled.WarningAmber,
-                texto = error,
-                esError = true
-            )
+            AvisoPremium(texto = error, tipo = TipoAvisoPremium.ERROR)
             Spacer(modifier = Modifier.height(16.dp))
         }
 
-        Text(
-            text = "Crear copia",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            fontWeight = FontWeight.SemiBold
-        )
+        TituloSeccionPremium(texto = "Crear copia")
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = "Se crea un archivo JSON con la fecha de hoy. Guárdalo " +
@@ -248,7 +213,9 @@ fun PantallaCopiaSeguridadGYM(
                 }
             },
             enabled = !estado.trabajando,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
         ) {
             Icon(
                 imageVector = Icons.Filled.Save,
@@ -281,7 +248,9 @@ fun PantallaCopiaSeguridadGYM(
                 }
             },
             enabled = !estado.trabajando,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
         ) {
             Icon(
                 imageVector = Icons.Filled.Share,
@@ -293,12 +262,7 @@ fun PantallaCopiaSeguridadGYM(
         }
 
         Spacer(modifier = Modifier.height(24.dp))
-        Text(
-            text = "Restaurar una copia",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            fontWeight = FontWeight.SemiBold
-        )
+        TituloSeccionPremium(texto = "Restaurar una copia")
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = "Elige un archivo de copia creado por MMG Performance. Primero se " +
@@ -311,7 +275,9 @@ fun PantallaCopiaSeguridadGYM(
         OutlinedButton(
             onClick = { lanzadorImportar.launch(arrayOf("*/*")) },
             enabled = !estado.trabajando,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
         ) {
             Icon(
                 imageVector = Icons.Filled.FolderOpen,
@@ -329,7 +295,9 @@ fun PantallaCopiaSeguridadGYM(
             Button(
                 onClick = { mostrarConfirmacion = true },
                 enabled = !estado.trabajando,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
             ) {
                 Text("Restaurar esta copia")
             }
@@ -337,16 +305,24 @@ fun PantallaCopiaSeguridadGYM(
             OutlinedButton(
                 onClick = { viewModel.cancelarImportacion() },
                 enabled = !estado.trabajando,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
             ) {
                 Text("Cancelar, no tocar nada")
             }
         }
 
         Spacer(modifier = Modifier.height(24.dp))
-        OutlinedButton(onClick = alVolver) {
+        OutlinedButton(
+            onClick = alVolver,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+        ) {
             Text("Volver")
         }
+        Spacer(modifier = Modifier.height(16.dp))
     }
 
     val resumenPendiente = estado.resumenPendiente
@@ -394,14 +370,8 @@ fun PantallaCopiaSeguridadGYM(
 /** Aviso honesto sobre las fotos: solo metadatos, sin la imagen. */
 @Composable
 private fun TarjetaAvisoFotos() {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        )
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
+        Column {
             Text(
                 text = "Ojo con las fotos de evolución",
                 style = MaterialTheme.typography.titleMedium,
@@ -424,70 +394,13 @@ private fun TarjetaAvisoFotos() {
 }
 
 /**
- * Tarjeta de mensaje de éxito o error.
- * @param icono Icono del aviso.
- * @param texto Mensaje en lenguaje llano.
- * @param esError True si es un error (color de error).
- */
-@Composable
-private fun TarjetaAviso(
-    icono: androidx.compose.ui.graphics.vector.ImageVector,
-    texto: String,
-    esError: Boolean
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (esError) {
-                MaterialTheme.colorScheme.errorContainer
-            } else {
-                MaterialTheme.colorScheme.primaryContainer
-            }
-        )
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = icono,
-                contentDescription = null,
-                tint = if (esError) {
-                    MaterialTheme.colorScheme.onErrorContainer
-                } else {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                },
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.size(10.dp))
-            Text(
-                text = texto,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (esError) {
-                    MaterialTheme.colorScheme.onErrorContainer
-                } else {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                }
-            )
-        }
-    }
-}
-
-/**
  * Resumen de la copia leída: fecha, total y conteos por tipo de dato.
  * @param resumen Resumen ya validado de la copia pendiente.
  */
 @Composable
 private fun TarjetaResumenCopia(resumen: ResumenCopiaSeguridad) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        )
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
+        Column {
             Text(
                 text = "Copia del " +
                     formatearFecha(resumen.fechaExportacionEpochMs),

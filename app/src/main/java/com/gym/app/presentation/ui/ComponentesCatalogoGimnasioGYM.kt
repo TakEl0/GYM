@@ -9,6 +9,7 @@
  */
 package com.gym.app.presentation.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FitnessCenter
@@ -84,6 +86,8 @@ internal fun DialogoImportarCatalogo(
 
     AlertDialog(
         onDismissRequest = onCancelar,
+        shape = RoundedCornerShape(RadioTarjetaPremium),
+        containerColor = MaterialTheme.colorScheme.surface,
         title = {
             Text(
                 text = "Importar maquinaria",
@@ -116,6 +120,14 @@ internal fun DialogoImportarCatalogo(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(12.dp))
+                if (filtradas.isEmpty()) {
+                    AvisoPremium(
+                        texto = "Ninguna máquina coincide con «${busqueda.trim()}». " +
+                            "Prueba con otra palabra o borra la búsqueda.",
+                        tipo = TipoAvisoPremium.INFO
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
                 LazyColumn(
                     modifier = Modifier.height(320.dp),
                     contentPadding = PaddingValues(vertical = 4.dp)
@@ -175,7 +187,16 @@ internal fun DialogoImportarCatalogo(
             }
         },
         dismissButton = {
-            TextButton(onClick = onCancelar) { Text("Cancelar", color = MaterialTheme.colorScheme.secondary) }
+            Column(horizontalAlignment = Alignment.End) {
+                if (seleccionadas.value.isEmpty()) {
+                    Text(
+                        text = "Marca al menos una máquina para importar",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                TextButton(onClick = onCancelar) { Text("Cancelar", color = MaterialTheme.colorScheme.secondary) }
+            }
         }
     )
 }
@@ -200,6 +221,7 @@ private fun FilaCatalogo(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable(enabled = !yaImportada) { onSeleccion(!seleccionada) }
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -238,10 +260,11 @@ private fun FilaCatalogo(
             )
         }
         if (yaImportada) {
-            Text(
-                text = "Importada",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.tertiary
+            ChipPremium(
+                texto = "Importada",
+                colorFondo = MaterialTheme.colorScheme.tertiaryContainer,
+                colorTexto = MaterialTheme.colorScheme.onTertiaryContainer,
+                icono = Icons.Filled.Check
             )
         }
     }
@@ -261,7 +284,15 @@ internal fun DialogoAlternativas(
 ) {
     AlertDialog(
         onDismissRequest = onCerrar,
-        title = { Text("Ejercicios alternativos") },
+        shape = RoundedCornerShape(RadioTarjetaPremium),
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = {
+            Text(
+                text = "Ejercicios alternativos",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+        },
         text = {
             if (consultando) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -274,8 +305,11 @@ internal fun DialogoAlternativas(
                     Text("Consultando alternativas...")
                 }
             } else if (alternativas.isEmpty()) {
-                Text(
-                    "No se encontraron ejercicios alternativos para esta máquina."
+                AvisoPremium(
+                    texto = "No se encontraron ejercicios alternativos para esta máquina " +
+                        "con el material de tu parque. Marca más máquinas o material " +
+                        "en Gimnasio y vuelve a intentarlo.",
+                    tipo = TipoAvisoPremium.INFO
                 )
             } else {
                 Column {
@@ -291,7 +325,7 @@ internal fun DialogoAlternativas(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.size(8.dp))
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = ejercicio.nombre,
                                     style = MaterialTheme.typography.bodyMedium,

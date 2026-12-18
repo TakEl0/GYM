@@ -22,19 +22,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -122,27 +117,11 @@ fun PantallaPrivacidadDatosGYM(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = Icons.Filled.PrivacyTip,
-                contentDescription = "Tus datos y privacidad",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(28.dp)
-            )
-            Spacer(modifier = Modifier.size(10.dp))
-            Text(
-                text = "Tus datos y privacidad",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontWeight = FontWeight.Bold
-            )
-        }
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = "Sin letra pequeña: qué guarda MMG Performance, dónde, qué sale " +
-                "del móvil y cómo llevártelo o borrarlo todo.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        EncabezadoPantallaPremium(
+            titulo = "Tus datos y privacidad",
+            subtitulo = "Sin letra pequeña: qué guarda MMG Performance, " +
+                "dónde, qué sale del móvil y cómo llevártelo o " +
+                "borrarlo todo."
         )
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -162,23 +141,17 @@ fun PantallaPrivacidadDatosGYM(
             Spacer(modifier = Modifier.height(16.dp))
         }
         estado.mensaje?.let { mensaje ->
-            TarjetaAvisoPrivacidad(texto = mensaje, esError = false)
+            AvisoPremium(texto = mensaje, tipo = TipoAvisoPremium.EXITO)
             Spacer(modifier = Modifier.height(16.dp))
         }
         estado.error?.let { error ->
-            TarjetaAvisoPrivacidad(texto = error, esError = true)
+            AvisoPremium(texto = error, tipo = TipoAvisoPremium.ERROR)
             Spacer(modifier = Modifier.height(16.dp))
         }
 
         DatosLocalesGYM.apartadosPrivacidad.forEach { apartado ->
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+            TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
+                Column {
                     Text(
                         text = apartado.titulo,
                         style = MaterialTheme.typography.titleMedium,
@@ -197,31 +170,26 @@ fun PantallaPrivacidadDatosGYM(
         }
 
         Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = "Lo que hay guardado ahora mismo",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            fontWeight = FontWeight.SemiBold
-        )
+        TituloSeccionPremium(texto = "Lo que hay guardado ahora mismo")
         Spacer(modifier = Modifier.height(8.dp))
         val resumen = estado.resumen
         if (resumen == null) {
-            Text(
-                text = "Contando tus registros…",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            AvisoPremium(
+                texto = if (estado.trabajando) {
+                    "Contando tus registros en el móvil…"
+                } else {
+                    "Todavía no se ha podido contar lo que hay guardado. " +
+                        "Sal de esta pantalla y vuelve a entrar para " +
+                        "reintentarlo; no se ha tocado ningún dato."
+                },
+                tipo = TipoAvisoPremium.INFO
             )
         } else {
             TarjetaConteosDatos(resumen = resumen)
         }
         Spacer(modifier = Modifier.height(16.dp))
 
-        Text(
-            text = "Llevarte tus datos en un archivo legible",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            fontWeight = FontWeight.SemiBold
-        )
+        TituloSeccionPremium(texto = "Llevarte tus datos en un archivo legible")
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = "Un CSV que se abre en Excel o LibreOffice: peso, " +
@@ -241,7 +209,9 @@ fun PantallaPrivacidadDatosGYM(
                 }
             },
             enabled = !estado.trabajando,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
         ) {
             Icon(
                 imageVector = Icons.Filled.Save,
@@ -255,9 +225,9 @@ fun PantallaPrivacidadDatosGYM(
         Spacer(modifier = Modifier.height(24.dp))
         Text(
             text = "Borrar todo lo de este móvil",
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.error,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.Bold
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
@@ -281,7 +251,9 @@ fun PantallaPrivacidadDatosGYM(
                 containerColor = MaterialTheme.colorScheme.error,
                 contentColor = MaterialTheme.colorScheme.onError
             ),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
         ) {
             Icon(
                 imageVector = Icons.Filled.DeleteForever,
@@ -293,7 +265,12 @@ fun PantallaPrivacidadDatosGYM(
         }
 
         Spacer(modifier = Modifier.height(24.dp))
-        OutlinedButton(onClick = alVolver) {
+        OutlinedButton(
+            onClick = alVolver,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+        ) {
             Text("Volver")
         }
         Spacer(modifier = Modifier.height(16.dp))
@@ -325,6 +302,13 @@ fun PantallaPrivacidadDatosGYM(
                         value = confirmacion,
                         onValueChange = { confirmacion = it },
                         label = { Text("Escribe $PALABRA_CONFIRMACION_BORRADO") },
+                        supportingText = {
+                            Text(
+                                "El botón «Sí, borrar todo» se activa " +
+                                    "cuando escribas " +
+                                    "$PALABRA_CONFIRMACION_BORRADO tal cual."
+                            )
+                        },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -356,14 +340,8 @@ fun PantallaPrivacidadDatosGYM(
 /** Conteos reales por tipo de dato, solo los que tienen registros. */
 @Composable
 private fun TarjetaConteosDatos(resumen: ResumenCopiaSeguridad) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        )
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
+        Column {
             Text(
                 text = "${resumen.totalRegistros} registros en este móvil",
                 style = MaterialTheme.typography.titleMedium,
@@ -398,52 +376,6 @@ private fun TarjetaConteosDatos(resumen: ResumenCopiaSeguridad) {
                     Spacer(modifier = Modifier.height(4.dp))
                 }
             }
-        }
-    }
-}
-
-/** Tarjeta de mensaje de éxito o error. */
-@Composable
-private fun TarjetaAvisoPrivacidad(texto: String, esError: Boolean) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (esError) {
-                MaterialTheme.colorScheme.errorContainer
-            } else {
-                MaterialTheme.colorScheme.primaryContainer
-            }
-        )
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = if (esError) {
-                    Icons.Filled.WarningAmber
-                } else {
-                    Icons.Filled.CheckCircle
-                },
-                contentDescription = null,
-                tint = if (esError) {
-                    MaterialTheme.colorScheme.onErrorContainer
-                } else {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                },
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.size(10.dp))
-            Text(
-                text = texto,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (esError) {
-                    MaterialTheme.colorScheme.onErrorContainer
-                } else {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                }
-            )
         }
     }
 }

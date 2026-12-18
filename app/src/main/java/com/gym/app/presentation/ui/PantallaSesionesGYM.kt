@@ -20,8 +20,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
@@ -30,8 +30,6 @@ import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -49,8 +47,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -83,7 +81,7 @@ fun PantallaSesionesGYM(contenedor: ContenedorDependencias) {
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
             FloatingActionButton(
-                onClick = { mostrarDialogoRegistro = true },
+                onClick = { if (!estado.registrando) mostrarDialogoRegistro = true },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
@@ -117,30 +115,64 @@ fun PantallaSesionesGYM(contenedor: ContenedorDependencias) {
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
-            if (estado.sesiones.isEmpty()) {
-                if (!estado.cargando) {
-                    EstadoVacioSesiones()
-                }
-            } else {
-                ListaSesiones(sesiones = estado.sesiones)
-            }
-
-            if (!estado.error.isNullOrBlank()) {
-                Card(
+            // Avisos siempre visibles: antes el error iba tras la lista a
+            // pantalla completa y quedaba fuera de la vista.
+            estado.mensajeGuardado?.takeIf { it.isNotBlank() }?.let { mensaje ->
+                AvisoPremium(
+                    texto = mensaje,
+                    tipo = TipoAvisoPremium.EXITO,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
-                    )
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.End
                 ) {
-                    Text(
-                        text = estado.error!!,
-                        modifier = Modifier.padding(16.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onErrorContainer
-                    )
+                    TextButton(onClick = viewModel::limpiarError) { Text("Entendido") }
+                }
+            }
+            estado.error?.takeIf { it.isNotBlank() }?.let { error ->
+                AvisoPremium(
+                    texto = "$error Puedes intentarlo de nuevo con el botón +.",
+                    tipo = TipoAvisoPremium.ERROR,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = viewModel::limpiarError) { Text("Entendido") }
+                }
+            }
+
+            if (estado.cargando && estado.sesiones.isEmpty()) {
+                TarjetaPremium(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            color = MaterialTheme.colorScheme.primary,
+                            strokeWidth = 2.5.dp
+                        )
+                        Spacer(modifier = Modifier.size(12.dp))
+                        Text(
+                            text = "Cargando tus sesiones de la semana…",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            } else if (estado.sesiones.isEmpty()) {
+                EstadoVacioSesiones(alRegistrar = { mostrarDialogoRegistro = true })
+            } else {
+                Box(modifier = Modifier.weight(1f)) {
+                    ListaSesiones(sesiones = estado.sesiones)
                 }
             }
         }
@@ -162,19 +194,10 @@ fun PantallaSesionesGYM(contenedor: ContenedorDependencias) {
  */
 @Composable
 private fun CabeceraSesiones() {
-    Column {
-        Text(
-            text = "Sesiones",
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            fontWeight = FontWeight.SemiBold
-        )
-        Text(
-            text = "Tu historial de entrenos de la semana",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+    EncabezadoPantallaPremium(
+        titulo = "Sesiones",
+        subtitulo = "Tu historial de entrenos de la semana"
+    )
 }
 
 /**
@@ -191,19 +214,13 @@ private fun ContadorSemanal(
     inicioSemana: java.time.LocalDate,
     finSemana: java.time.LocalDate
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
+    TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Semana del ${formatearFechaCorta(inicioSemana)} al " +
                         formatearFechaCorta(finSemana),
@@ -222,18 +239,30 @@ private fun ContadorSemanal(
                     fontWeight = FontWeight.SemiBold
                 )
             }
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
-                contentAlignment = Alignment.Center
+            Spacer(modifier = Modifier.size(12.dp))
+            AnilloProgresoPremium(
+                progreso = if (totalSesiones == 0) {
+                    0f
+                } else {
+                    completadas.toFloat() / totalSesiones.toFloat()
+                },
+                modifier = Modifier.size(64.dp),
+                grosor = 7.dp,
+                color = MaterialTheme.colorScheme.tertiary
             ) {
-                Text(
-                    text = completadas.toString(),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.tertiary,
-                    fontWeight = FontWeight.Bold
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = completadas.toString(),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "hechas",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }
@@ -243,49 +272,16 @@ private fun ContadorSemanal(
  * @brief Estado vacío mostrado cuando no hay sesiones en la semana.
  */
 @Composable
-private fun EstadoVacioSesiones() {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.FitnessCenter,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(28.dp)
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = "No hay sesiones esta semana",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.SemiBold
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Registra tu primer entreno con el botón + para hacer " +
-                    "seguimiento de tu volumen semanal.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
+private fun EstadoVacioSesiones(alRegistrar: () -> Unit) {
+    EstadoVacioGYM(
+        icono = Icons.Filled.FitnessCenter,
+        titulo = "No hay sesiones esta semana",
+        mensaje = "Registra tu primer entreno para hacer seguimiento de tu " +
+            "volumen semanal. También puedes registrarlo con el botón +.",
+        textoAccion = "Registrar sesión",
+        alPulsarAccion = alRegistrar,
+        modifier = Modifier.padding(horizontal = 16.dp)
+    )
 }
 
 /**
@@ -311,17 +307,13 @@ private fun ListaSesiones(sesiones: List<SesionEntrenamiento>) {
  */
 @Composable
 private fun FilaSesion(sesion: SesionEntrenamiento) {
-    Card(
+    TarjetaPremium(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            .padding(horizontal = 16.dp)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -378,11 +370,19 @@ private fun FilaSesion(sesion: SesionEntrenamiento) {
                     )
                 }
             }
-            Text(
-                text = if (sesion.completo) "Completa" else "Incompleta",
-                style = MaterialTheme.typography.labelMedium,
-                color = if (sesion.completo) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error,
-                fontWeight = FontWeight.SemiBold
+            ChipPremium(
+                texto = if (sesion.completo) "Completa" else "Incompleta",
+                colorFondo = if (sesion.completo) {
+                    MaterialTheme.colorScheme.tertiaryContainer
+                } else {
+                    MaterialTheme.colorScheme.errorContainer
+                },
+                colorTexto = if (sesion.completo) {
+                    MaterialTheme.colorScheme.onTertiaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onErrorContainer
+                },
+                icono = if (sesion.completo) Icons.Filled.CheckCircle else null
             )
         }
     }
@@ -405,13 +405,27 @@ private fun DialogoRegistrarSesion(
 
     AlertDialog(
         onDismissRequest = onCancelar,
-        title = { Text("Registrar sesión") },
+        shape = RoundedCornerShape(RadioTarjetaPremium),
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = {
+            Text(
+                text = "Registrar sesión",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+        },
         text = {
             Column {
                 OutlinedTextField(
                     value = nombre,
                     onValueChange = { nombre = it },
                     label = { Text("Nombre de la rutina") },
+                    placeholder = { Text("Ej.: Pierna completa") },
+                    supportingText = {
+                        if (nombre.isBlank()) {
+                            Text("Escribe el nombre para poder guardar la sesión.")
+                        }
+                    },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -420,6 +434,10 @@ private fun DialogoRegistrarSesion(
                     value = series,
                     onValueChange = { series = it.filter { caracter -> caracter.isDigit() } },
                     label = { Text("Series realizadas") },
+                    supportingText = {
+                        if (series.isBlank()) Text("Si lo dejas vacío se guarda como 0 series.")
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -428,6 +446,10 @@ private fun DialogoRegistrarSesion(
                     value = duracion,
                     onValueChange = { duracion = it.filter { caracter -> caracter.isDigit() } },
                     label = { Text("Duración (minutos)") },
+                    supportingText = {
+                        if (duracion.isBlank()) Text("Si lo dejas vacío se guarda como 0 minutos.")
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )

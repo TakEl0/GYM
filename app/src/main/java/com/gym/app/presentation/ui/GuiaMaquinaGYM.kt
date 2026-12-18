@@ -11,11 +11,16 @@ package com.gym.app.presentation.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -32,10 +37,13 @@ import com.gym.app.domain.model.GuiaMaquina
  * @param guia Guía a mostrar.
  * @param onCerrar Acción de cierre del diálogo.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DialogoGuiaMaquina(guia: GuiaMaquina, onCerrar: () -> Unit) {
     AlertDialog(
         onDismissRequest = onCerrar,
+        shape = RoundedCornerShape(RadioTarjetaPremium),
+        containerColor = MaterialTheme.colorScheme.surface,
         title = {
             Column {
                 Text(
@@ -44,10 +52,25 @@ fun DialogoGuiaMaquina(guia: GuiaMaquina, onCerrar: () -> Unit) {
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = "Guía sin conexión · ${guia.musculos.joinToString(" · ")}",
+                    text = "Guía sin conexión",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.secondary
                 )
+                if (guia.musculos.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        guia.musculos.forEach { musculo ->
+                            ChipPremium(
+                                texto = musculo,
+                                colorFondo = MaterialTheme.colorScheme.tertiaryContainer,
+                                colorTexto = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                        }
+                    }
+                }
             }
         },
         text = {
@@ -61,17 +84,10 @@ fun DialogoGuiaMaquina(guia: GuiaMaquina, onCerrar: () -> Unit) {
                 SeccionGuia(titulo = "Ajustes antes de empezar", puntos = guia.ajustes)
                 SeccionGuia(titulo = "Técnica", puntos = guia.tecnica)
                 SeccionGuia(titulo = "Errores típicos", puntos = guia.errores)
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Seguridad",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.secondary,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = guia.seguridad,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                Spacer(modifier = Modifier.height(12.dp))
+                AvisoPremium(
+                    texto = "Seguridad: ${guia.seguridad}",
+                    tipo = TipoAvisoPremium.INFO
                 )
             }
         },
@@ -99,10 +115,21 @@ private fun SeccionGuia(titulo: String, puntos: List<String>) {
         fontWeight = FontWeight.Bold
     )
     puntos.forEach { punto ->
-        Text(
-            text = "•  $punto",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+        Row {
+            Text(
+                text = "•",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.tertiary,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = punto,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 8.dp)
+            )
+        }
     }
 }

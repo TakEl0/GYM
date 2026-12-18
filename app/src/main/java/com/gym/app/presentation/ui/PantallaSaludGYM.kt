@@ -26,17 +26,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -72,165 +75,224 @@ fun PantallaSaludGYM(
         viewModel.refrescar()
     }
 
+    // Resultado visible de acciones que antes podían fallar en silencio
+    // (abrir Play Store o el navegador de Huawei, desvincular).
+    var avisoAccion by remember { mutableStateOf<Pair<String, TipoAvisoPremium>?>(null) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        Text(
-            text = "Salud",
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = "Tu sueño, pasos, pulsaciones, peso y entrenamientos desde " +
-                "Health Connect, el almacén de salud de tu móvil. Tú decides " +
-                "qué compartes, dato a dato.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        EncabezadoPantallaPremium(
+            titulo = "Salud",
+            subtitulo = "Tu sueño, pasos, pulsaciones, peso y " +
+                "entrenamientos desde Health Connect, el almacén de " +
+                "salud de tu móvil. Tú decides qué compartes, dato a dato."
         )
         Spacer(modifier = Modifier.height(16.dp))
 
-        when (estado.estadoHealthConnect) {
-            EstadoHealthConnect.NO_DISPONIBLE -> TarjetaAvisoSalud(
-                titulo = "Health Connect no está disponible en este móvil",
-                texto = "Necesita Android 8 o superior con la app Health Connect " +
-                    "(en Android 14 ya viene integrada). MMG Performance funciona igual sin " +
-                    "él: tus entrenos, dieta y peso se guardan en el móvil."
-            )
-
-            EstadoHealthConnect.ACTUALIZACION_NECESARIA -> {
-                TarjetaAvisoSalud(
-                    titulo = "Health Connect necesita actualizarse",
-                    texto = "Instala o actualiza Health Connect desde Play Store y " +
-                        "vuelve aquí para conectar. Mientras tanto, MMG Performance funciona " +
-                        "igual sin él."
+        avisoAccion?.let { (texto, tipo) ->
+            AvisoPremium(texto = texto, tipo = tipo)
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+        if (estado.cargando) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp)
                 )
-                Spacer(modifier = Modifier.height(12.dp))
-                Button(
-                    onClick = {
-                        runCatching {
-                            contexto.startActivity(
-                                Intent(
-                                    Intent.ACTION_VIEW,
-                                    Uri.parse(
-                                        "market://details?id=com.google.android.apps.healthdata"
-                                    )
-                                )
-                            )
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Abrir Health Connect en Play Store")
-                }
+                Spacer(modifier = Modifier.size(10.dp))
+                Text(
+                    text = "Leyendo tu salud en el móvil…",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
 
-            EstadoHealthConnect.DISPONIBLE -> {
-                if (estado.permisosConcedidos.isEmpty()) {
+        // Mientras lee no se enseña el estado anterior (el inicial
+        // dice «no disponible» aunque Health Connect esté bien).
+        if (!estado.cargando) {
+            when (estado.estadoHealthConnect) {
+                EstadoHealthConnect.NO_DISPONIBLE -> TarjetaAvisoSalud(
+                    titulo = "Health Connect no está disponible en este móvil",
+                    texto = "Necesita Android 8 o superior con la app Health Connect " +
+                        "(en Android 14 ya viene integrada). MMG Performance funciona igual sin " +
+                        "él: tus entrenos, dieta y peso se guardan en el móvil."
+                )
+
+                EstadoHealthConnect.ACTUALIZACION_NECESARIA -> {
                     TarjetaAvisoSalud(
-                        titulo = "Conecta tu salud",
-                        texto = "Al conectar, Android te enseñará qué datos pide MMG Performance " +
-                            "(sueño, pasos, pulsaciones, peso y entrenamientos) y " +
-                            "podrás aceptar solo los que quieras. Tus sesiones de " +
-                            "MMG Performance se escribirán en Health Connect para que aparezcan " +
-                            "en tu sistema de salud."
+                        titulo = "Health Connect necesita actualizarse",
+                        texto = "Instala o actualiza Health Connect desde Play Store y " +
+                            "vuelve aquí para conectar. Mientras tanto, MMG Performance funciona " +
+                            "igual sin él."
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Button(
-                        onClick = { lanzadorPermisos.launch(viewModel.permisosAPedir) },
-                        modifier = Modifier.fillMaxWidth()
+                        onClick = {
+                            val abierto = runCatching {
+                                contexto.startActivity(
+                                    Intent(
+                                        Intent.ACTION_VIEW,
+                                        Uri.parse(
+                                            "market://details?id=com.google.android.apps.healthdata"
+                                        )
+                                    )
+                                )
+                            }.isSuccess
+                            avisoAccion = if (abierto) {
+                                null
+                            } else {
+                                "No se ha podido abrir Play Store en este " +
+                                    "móvil. Busca «Health Connect» en Play " +
+                                    "Store, actualízalo y vuelve aquí." to
+                                    TipoAvisoPremium.ERROR
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
                     ) {
-                        Text("Conectar con Health Connect")
+                        Text("Abrir Health Connect en Play Store")
                     }
-                } else {
-                    Text(
-                        text = "Conectado · ${estado.permisosConcedidos.size} de " +
-                            "${estado.totalPermisos} permisos concedidos",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.secondary,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    TarjetaResumenSalud(estado.resumen)
-                    Spacer(modifier = Modifier.height(12.dp))
-                    OutlinedButton(
-                        onClick = { lanzadorPermisos.launch(viewModel.permisosAPedir) },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Revisar permisos")
+                }
+
+                EstadoHealthConnect.DISPONIBLE -> {
+                    if (estado.permisosConcedidos.isEmpty()) {
+                        TarjetaAvisoSalud(
+                            titulo = "Conecta tu salud",
+                            texto = "Al conectar, Android te enseñará qué datos pide MMG Performance " +
+                                "(sueño, pasos, pulsaciones, peso y entrenamientos) y " +
+                                "podrás aceptar solo los que quieras. Tus sesiones de " +
+                                "MMG Performance se escribirán en Health Connect para que aparezcan " +
+                                "en tu sistema de salud."
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Button(
+                            onClick = { lanzadorPermisos.launch(viewModel.permisosAPedir) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp)
+                        ) {
+                            Text("Conectar con Health Connect")
+                        }
+                    } else {
+                        ChipPremium(
+                            texto = "Health Connect conectado · " +
+                                "${estado.permisosConcedidos.size} de " +
+                                "${estado.totalPermisos} permisos",
+                            colorFondo = MaterialTheme.colorScheme.tertiaryContainer,
+                            colorTexto = MaterialTheme.colorScheme.onTertiaryContainer
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        TarjetaResumenSalud(estado.resumen)
+                        Spacer(modifier = Modifier.height(12.dp))
+                        OutlinedButton(
+                            onClick = { lanzadorPermisos.launch(viewModel.permisosAPedir) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp)
+                        ) {
+                            Text("Revisar permisos")
+                        }
                     }
                 }
             }
-        }
 
-        Spacer(modifier = Modifier.height(16.dp))
-        when (estado.estadoHuawei) {
-            EstadoHuawei.SIN_CREDENCIALES -> TarjetaAvisoSalud(
-                titulo = "Reloj Huawei: conector en preparación",
-                texto = "MMG Performance ya trae el conector oficial Huawei Health Service " +
-                    "Kit para leer pasos, calorías, distancia, pulso, SpO2, " +
-                    "estrés, peso y sueño de tu reloj sin puentes de pago. " +
-                    "Falta la aprobación de Huawei a la solicitud de la app: " +
-                    "en cuanto llegue, aquí aparecerá el botón para vincular " +
-                    "tu cuenta. Mientras tanto, la vía que funciona hoy es un " +
-                    "puente de terceros, por ejemplo Health Sync: Huawei " +
-                    "Health -> Health Sync -> Health Connect -> MMG Performance. Es de " +
-                    "pago tras la prueba y es decisión tuya."
-            )
-
-            EstadoHuawei.SIN_CONECTAR -> {
-                TarjetaAvisoSalud(
-                    titulo = "Conecta tu reloj Huawei",
-                    texto = "Vincula tu cuenta HUAWEI ID y MMG Performance leerá pasos, " +
-                        "calorías, distancia, pulso, SpO2, estrés, peso y " +
-                        "sueño de Huawei Health, solo lectura. En claro: " +
-                        "Huawei solo comparte los datos generados después de " +
-                        "vincular la cuenta, sin historial anterior."
+            Spacer(modifier = Modifier.height(16.dp))
+            when (estado.estadoHuawei) {
+                EstadoHuawei.SIN_CREDENCIALES -> TarjetaAvisoSalud(
+                    titulo = "Reloj Huawei: conector en preparación",
+                    texto = "MMG Performance ya trae el conector oficial Huawei Health Service " +
+                        "Kit para leer pasos, calorías, distancia, pulso, SpO2, " +
+                        "estrés, peso y sueño de tu reloj sin puentes de pago. " +
+                        "Falta la aprobación de Huawei a la solicitud de la app: " +
+                        "en cuanto llegue, aquí aparecerá el botón para vincular " +
+                        "tu cuenta. Mientras tanto, la vía que funciona hoy es un " +
+                        "puente de terceros, por ejemplo Health Sync: Huawei " +
+                        "Health -> Health Sync -> Health Connect -> MMG Performance. Es de " +
+                        "pago tras la prueba y es decisión tuya."
                 )
-                Spacer(modifier = Modifier.height(12.dp))
-                Button(
-                    onClick = {
-                        viewModel.urlConectarHuawei()?.let { url ->
-                            runCatching {
+
+                EstadoHuawei.SIN_CONECTAR -> {
+                    TarjetaAvisoSalud(
+                        titulo = "Conecta tu reloj Huawei",
+                        texto = "Vincula tu cuenta HUAWEI ID y MMG Performance leerá pasos, " +
+                            "calorías, distancia, pulso, SpO2, estrés, peso y " +
+                            "sueño de Huawei Health, solo lectura. En claro: " +
+                            "Huawei solo comparte los datos generados después de " +
+                            "vincular la cuenta, sin historial anterior."
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Button(
+                        onClick = {
+                            val url = viewModel.urlConectarHuawei()
+                            val abierto = url != null && runCatching {
                                 contexto.startActivity(
                                     Intent(Intent.ACTION_VIEW, Uri.parse(url))
                                 )
+                            }.isSuccess
+                            avisoAccion = if (abierto) {
+                                "Se ha abierto el navegador para vincular tu " +
+                                    "cuenta Huawei. Al terminar, vuelve a esta " +
+                                    "pantalla: tus datos aparecerán aquí." to
+                                    TipoAvisoPremium.INFO
+                            } else {
+                                "No se ha podido abrir la vinculación de " +
+                                    "Huawei en este móvil. Inténtalo de nuevo " +
+                                    "en un rato; tus datos no se han tocado." to
+                                    TipoAvisoPremium.ERROR
                             }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Vincular cuenta Huawei")
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                    ) {
+                        Text("Vincular cuenta Huawei")
+                    }
                 }
-            }
 
-            EstadoHuawei.CONECTADO -> {
-                TarjetaAvisoSalud(
-                    titulo = "Huawei conectado",
-                    texto = "Tu reloj Huawei alimenta la tarjeta de salud y al " +
-                        "entrenador IA. Recuerda: solo hay datos desde que " +
-                        "vinculaste la cuenta, Huawei no comparte el historial " +
-                        "anterior."
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                if (estado.permisosConcedidos.isEmpty()) {
-                    TarjetaResumenSalud(estado.resumen)
+                EstadoHuawei.CONECTADO -> {
+                    TarjetaAvisoSalud(
+                        titulo = "Huawei conectado",
+                        texto = "Tu reloj Huawei alimenta la tarjeta de salud y al " +
+                            "entrenador IA. Recuerda: solo hay datos desde que " +
+                            "vinculaste la cuenta, Huawei no comparte el historial " +
+                            "anterior."
+                    )
                     Spacer(modifier = Modifier.height(12.dp))
-                }
-                OutlinedButton(
-                    onClick = { viewModel.desconectarHuawei() },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Desvincular Huawei")
+                    if (estado.permisosConcedidos.isEmpty()) {
+                        TarjetaResumenSalud(estado.resumen)
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            viewModel.desconectarHuawei()
+                            avisoAccion = "Huawei desvinculado. MMG Performance " +
+                                "ya no lee datos de tu reloj; lo registrado " +
+                                "en la app sigue guardado." to
+                                TipoAvisoPremium.EXITO
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                    ) {
+                        Text("Desvincular Huawei")
+                    }
                 }
             }
         }
         Spacer(modifier = Modifier.height(12.dp))
-        OutlinedButton(onClick = alVolver, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(
+            onClick = alVolver,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+        ) {
             Text("Volver")
         }
         Spacer(modifier = Modifier.height(24.dp))
@@ -243,18 +305,9 @@ fun PantallaSaludGYM(
  */
 @Composable
 fun TarjetaResumenSalud(resumen: ResumenSalud) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = "Tu salud",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.SemiBold
-            )
+    TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
+        Column {
+            TituloSeccionPremium(texto = "Tu salud")
             Spacer(modifier = Modifier.height(8.dp))
             if (resumen.vacio) {
                 Text(
@@ -332,7 +385,8 @@ private fun FilaDatoSalud(etiqueta: String, valor: String?) {
         Text(
             text = etiqueta,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
         )
         Text(
             text = valor,
@@ -350,12 +404,8 @@ private fun FilaDatoSalud(etiqueta: String, valor: String?) {
  */
 @Composable
 private fun TarjetaAvisoSalud(titulo: String, texto: String) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
+        Column {
             Text(
                 text = titulo,
                 style = MaterialTheme.typography.titleMedium,
