@@ -89,6 +89,18 @@ Cada módulo se prueba en el gimnasio real antes de pasar al siguiente.
 - Onboarding corto: objetivo, nivel, equipamiento, pauta o sin pauta.
   (Hecho el 2026-12-16: tres preguntas de un toque, saltable, solo para
   quien empieza de cero; con rutinas o sesiones ya guardadas nunca bloquea.)
+- Primera impresión premium: acceso, carga y onboarding.
+  (Hecho el 2026-12-18 por la noche: las tres pantallas que se ven al
+  abrir la app por primera vez —carga, acceso/registro y onboarding—
+  con el sistema premium del resto: degradado de la paleta y tarjeta de
+  marca en carga, formulario de acceso en tarjeta premium con avisos
+  visibles de error y éxito y aviso honesto de que los datos se guardan
+  en el móvil, y onboarding con cabecera de marca, barra de progreso
+  «X de 3 respondidas», tarjetas por pregunta, opciones grandes con la
+  elegida marcada y resumen de lo elegido al completar las tres. Sin
+  cambiar textos que buscan los tests de punta a punta ni el
+  comportamiento: saltar sigue siendo posible y quien ya tiene datos
+  nunca ve el onboarding. Tests unitarios del progreso.)
 - Pantallas monolíticas troceadas en componentes reutilizables.
   (Avance 2026-12-17: las tres pantallas más grandes —Evolución
   1.245 líneas, Nutrición 1.241 y Entrenamiento en vivo 945— troceadas

@@ -83,26 +83,36 @@ fun PantallaAutenticacionGYM(
                 .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(48.dp))
+            Spacer(modifier = Modifier.height(40.dp))
             CabeceraMarca()
-            Spacer(modifier = Modifier.height(32.dp))
-            SelectorModo(
-                modoActual = estado.modo,
-                onModoCambiado = viewModel::cambiarModo
-            )
-            Spacer(modifier = Modifier.height(24.dp))
-            FormularioAutenticacion(
-                estado = estado,
-                onEmailChanged = viewModel::actualizarEmail,
-                onPasswordChanged = viewModel::actualizarPassword,
-                onNombreChanged = viewModel::actualizarNombre,
-                onAccionPrincipal = {
-                    if (estado.modo == ModoAutenticacion.REGISTRO) {
-                        viewModel.registrar()
-                    } else {
-                        viewModel.iniciarSesion()
-                    }
+            Spacer(modifier = Modifier.height(28.dp))
+            TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
+                Column {
+                    SelectorModo(
+                        modoActual = estado.modo,
+                        onModoCambiado = viewModel::cambiarModo
+                    )
+                    Spacer(modifier = Modifier.height(20.dp))
+                    FormularioAutenticacion(
+                        estado = estado,
+                        onEmailChanged = viewModel::actualizarEmail,
+                        onPasswordChanged = viewModel::actualizarPassword,
+                        onNombreChanged = viewModel::actualizarNombre,
+                        onAccionPrincipal = {
+                            if (estado.modo == ModoAutenticacion.REGISTRO) {
+                                viewModel.registrar()
+                            } else {
+                                viewModel.iniciarSesion()
+                            }
+                        }
+                    )
                 }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            AvisoPremium(
+                texto = "Tus entrenos, tu peso y tus comidas se guardan " +
+                    "en tu móvil.",
+                tipo = TipoAvisoPremium.INFO
             )
             Spacer(modifier = Modifier.height(24.dp))
         }
@@ -284,21 +294,17 @@ private fun FormularioAutenticacion(
     Spacer(modifier = Modifier.height(16.dp))
 
     estado.error?.let { mensajeError ->
-        Text(
-            text = mensajeError,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.fillMaxWidth()
+        AvisoPremium(
+            texto = mensajeError,
+            tipo = TipoAvisoPremium.ERROR
         )
         Spacer(modifier = Modifier.height(12.dp))
     }
 
     if (estado.exitoLogin) {
-        Text(
-            text = "Operación completada correctamente.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.secondary,
-            modifier = Modifier.fillMaxWidth()
+        AvisoPremium(
+            texto = "Operación completada correctamente.",
+            tipo = TipoAvisoPremium.EXITO
         )
         Spacer(modifier = Modifier.height(12.dp))
     }
@@ -309,9 +315,9 @@ private fun FormularioAutenticacion(
         enabled = !estado.cargando,
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp),
+            .height(56.dp),
         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-        shape = RoundedCornerShape(12.dp)
+        shape = RoundedCornerShape(16.dp)
     ) {
         if (estado.cargando) {
             CircularProgressIndicator(
