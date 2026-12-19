@@ -13,6 +13,9 @@ import androidx.lifecycle.viewModelScope
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.RangoSemanaSesiones
 import com.gym.app.domain.model.SesionEntrenamiento
+import com.gym.app.domain.model.instanteRegistroSesionManual
+import com.gym.app.domain.model.referenciaFechaSesionManual
+import com.gym.app.domain.model.validarRegistroSesionManual
 import com.gym.app.domain.repository.RepositorioEjercicio
 import com.gym.app.domain.repository.RepositorioSerieRealizada
 import com.gym.app.domain.repository.RepositorioSesionEntrenamiento
@@ -358,24 +361,41 @@ class SesionesViewModel(
     }
 
     /**
-     * @brief Registra una sesión de entrenamiento realizada.
+     * @brief Registra una sesión manual en el día elegido (hoy o pasado).
      *
-     * Protegido contra el doble toque. Si se estaba mirando una semana pasada,
-     * al guardar se vuelve a la semana actual para que la sesión recién
-     * registrada se vea donde ha caído, no parezca que se ha perdido.
+     * Protegido contra el doble toque y validado antes de guardar: fecha
+     * futura o cifras imposibles se rechazan enseñando el motivo, sin
+     * guardar nada a medias. Al guardar se navega a la semana del día
+     * elegido para que la sesión se vea donde ha caído, no parezca que se
+     * ha perdido ni falsee la semana actual.
      *
      * @param nombreRutina Nombre de la rutina ejecutada.
      * @param serieRealizadas Series totales realizadas en la sesión.
      * @param duracionMinutos Duración de la sesión en minutos.
      * @param completo Indica si la sesión se finalizó por completo.
+     * @param fecha Día del entreno (hoy por defecto, nunca futuro).
      */
     fun registrarSesion(
         nombreRutina: String,
         serieRealizadas: Int,
         duracionMinutos: Int,
-        completo: Boolean
+        completo: Boolean,
+        fecha: LocalDate = LocalDate.now()
     ) {
         if (_estado.value.registrando) return
+        val hoy = LocalDate.now()
+        val errorValidacion = validarRegistroSesionManual(
+            serieRealizadas = serieRealizadas,
+            duracionMinutos = duracionMinutos,
+            fecha = fecha,
+            hoy = hoy
+        )
+        if (errorValidacion != null) {
+            _estado.update {
+                it.copy(error = errorValidacion, mensajeGuardado = null)
+            }
+            return
+        }
         viewModelScope.launch {
             _estado.update { it.copy(registrando = true, error = null, mensajeGuardado = null) }
             val sesion = SesionEntrenamiento(
@@ -383,26 +403,32 @@ class SesionesViewModel(
                 // Si no hay sesión activa (modo desarrollo con fakes) se usa un
                 // identificador genérico para no bloquear el registro.
                 userId = userId ?: USUARIO_SIN_SESION,
-                fecha = System.currentTimeMillis(),
-                nombreRutina = nombreRutina.trim(),
+                fecha = instanteRegistroSesionManual(
+                    fecha = fecha,
+                    hoy = hoy,
+                    ahoraMillis = System.currentTimeMillis()
+                ),
+                nombreRutina = nombreRutina.trim().ifBlank { "Entreno manual" },
                 serieRealizadas = serieRealizadas,
                 duracionMinutos = duracionMinutos,
                 completo = completo
             )
             registrarSesionEntrenamientoCasoUso.ejecutar(sesion)
                 .onSuccess {
-                    val estabaEnSemanaPasada = !_estado.value.esSemanaActual
+                    val semanaDestino = RangoSemanaSesiones.inicioSemana(fecha)
+                    val mensaje = "Sesión registrada " +
+                        "${referenciaFechaSesionManual(fecha, hoy)}: " +
+                        "${sesion.nombreRutina} " +
+                        "(${sesion.serieRealizadas} series · ${sesion.duracionMinutos} min)."
                     _estado.update {
                         it.copy(
                             registrando = false,
                             error = null,
-                            mensajeGuardado = "Sesión registrada: ${sesion.nombreRutina} " +
-                                "(${sesion.serieRealizadas} series · ${sesion.duracionMinutos} min)."
+                            mensajeGuardado = mensaje
                         )
                     }
-                    if (estabaEnSemanaPasada) {
-                        val mensaje = _estado.value.mensajeGuardado
-                        irSemanaActual()
+                    if (_estado.value.inicioSemana != semanaDestino) {
+                        aplicarSemana(semanaDestino)
                         _estado.update { it.copy(mensajeGuardado = mensaje) }
                     }
                 }

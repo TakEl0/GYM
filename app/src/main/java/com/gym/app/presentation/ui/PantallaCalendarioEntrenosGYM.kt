@@ -35,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -202,12 +203,33 @@ fun PantallaCalendarioEntrenosGYM(
                         "sus entrenamientos."
                 )
             } else if (!agendaDia.tieneActividad) {
+                val puedeRegistrar = !dia.isAfter(LocalDate.now())
                 EstadoVacioGYM(
                     icono = Icons.Filled.FitnessCenter,
                     titulo = "Día de descanso",
                     mensaje = "No hay sesión hecha ni rutina prevista para " +
                         "este día. Los días con entreno llevan un punto " +
-                        "verde en el calendario."
+                        "verde en el calendario." +
+                        if (puedeRegistrar) {
+                            " Si entrenaste y se te olvidó anotarlo, " +
+                                "regístralo en este día."
+                        } else {
+                            ""
+                        },
+                    textoAccion = if (puedeRegistrar) {
+                        "Registrar entreno de este día"
+                    } else {
+                        null
+                    },
+                    alPulsarAccion = if (puedeRegistrar) {
+                        {
+                            alNavegar(
+                                "${RutasSegundoNivelGYM.SESIONES}?fecha=$dia"
+                            )
+                        }
+                    } else {
+                        null
+                    }
                 )
             } else {
                 // Primero lo hecho de verdad, después lo previsto sin
@@ -245,6 +267,16 @@ fun PantallaCalendarioEntrenosGYM(
                             {
                                 alNavegar(
                                     "${RutasSegundoNivelGYM.SESION_ACTIVA}/${rutina.id}"
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                        alRegistrarPasado = if (esPasado) {
+                            {
+                                alNavegar(
+                                    "${RutasSegundoNivelGYM.SESIONES}?fecha=$dia" +
+                                        "&nombre=${Uri.encode(rutina.nombre)}"
                                 )
                             }
                         } else {
@@ -450,7 +482,8 @@ private fun TarjetaEntrenoDelDia(
     completo: Boolean,
     progreso: Int,
     etiqueta: String? = null,
-    alEntrenar: (() -> Unit)? = null
+    alEntrenar: (() -> Unit)? = null,
+    alRegistrarPasado: (() -> Unit)? = null
 ) {
     TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -505,6 +538,15 @@ private fun TarjetaEntrenoDelDia(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Entrenar ahora")
+                    }
+                }
+                if (alRegistrarPasado != null) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Button(
+                        onClick = alRegistrarPasado,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Registrar entreno de ese día")
                     }
                 }
             }

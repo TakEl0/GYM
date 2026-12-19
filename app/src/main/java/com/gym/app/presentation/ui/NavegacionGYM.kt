@@ -39,7 +39,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
+import androidx.navigation.NavType
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.gym.app.di.ContenedorDependencias
@@ -323,8 +325,30 @@ private fun ContenidoAutenticado(contenedor: ContenedorDependencias) {
                     alNavegar = { ruta -> controlador.navigate(ruta) }
                 )
             }
-            composable(RutasSegundoNivelGYM.SESIONES) {
-                PantallaSesionesGYM(contenedor = contenedor)
+            composable(
+                route = "${RutasSegundoNivelGYM.SESIONES}" +
+                    "?fecha={fecha}&nombre={nombre}",
+                arguments = listOf(
+                    navArgument("fecha") {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    },
+                    navArgument("nombre") {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    }
+                )
+            ) { entrada ->
+                // Desde la Agenda: registrar un entreno olvidado en su día,
+                // con la fecha y el nombre ya puestos en el diálogo.
+                val fechaInicial = entrada.arguments?.getString("fecha")
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { texto -> runCatching { LocalDate.parse(texto) }.getOrNull() }
+                PantallaSesionesGYM(
+                    contenedor = contenedor,
+                    fechaInicial = fechaInicial,
+                    nombreInicial = entrada.arguments?.getString("nombre").orEmpty()
+                )
             }
             composable(RutasSegundoNivelGYM.IMPORTAR) {
                 PantallaImportacionGYM(

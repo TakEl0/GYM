@@ -62,10 +62,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.SerieRealizada
+import com.gym.app.domain.model.DURACION_MAXIMA_SESION_MANUAL_MINUTOS
+import com.gym.app.domain.model.SERIES_MAXIMAS_SESION_MANUAL
 import com.gym.app.domain.model.SesionEntrenamiento
+import com.gym.app.domain.model.etiquetaFechaSesionManual
+import com.gym.app.domain.model.moverFechaSesionManual
 import com.gym.app.domain.usecase.entrenamiento.DetalleSesion
 import com.gym.app.presentation.viewmodel.SesionesViewModel
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -79,13 +84,20 @@ import java.util.Locale
  * El botón flotante abre el diálogo de registro manual de una sesión.
  *
  * @param contenedor Contenedor de dependencias de la aplicación.
+ * @param fechaInicial Día preseleccionado al llegar desde la Agenda para
+ * registrar un entreno olvidado (abre el diálogo directamente), o null.
+ * @param nombreInicial Nombre preseleccionado de la rutina, o vacío.
  */
 @Composable
-fun PantallaSesionesGYM(contenedor: ContenedorDependencias) {
+fun PantallaSesionesGYM(
+    contenedor: ContenedorDependencias,
+    fechaInicial: LocalDate? = null,
+    nombreInicial: String = ""
+) {
     val viewModel: SesionesViewModel = viewModel { SesionesViewModel(contenedor) }
     val estado by viewModel.estado.collectAsStateWithLifecycle()
 
-    var mostrarDialogoRegistro by remember { mutableStateOf(false) }
+    var mostrarDialogoRegistro by remember { mutableStateOf(fechaInicial != null) }
     var sesionAEliminar by remember { mutableStateOf<SesionEntrenamiento?>(null) }
 
     Scaffold(
@@ -186,8 +198,7 @@ fun PantallaSesionesGYM(contenedor: ContenedorDependencias) {
             } else if (estado.sesiones.isEmpty()) {
                 EstadoVacioSesiones(
                     esSemanaActual = estado.esSemanaActual,
-                    alRegistrar = { mostrarDialogoRegistro = true },
-                    alSemanaActual = viewModel::irSemanaActual
+                    alRegistrar = { mostrarDialogoRegistro = true }
                 )
             } else {
                 Box(modifier = Modifier.weight(1f)) {
@@ -250,8 +261,11 @@ fun PantallaSesionesGYM(contenedor: ContenedorDependencias) {
 
     if (mostrarDialogoRegistro) {
         DialogoRegistrarSesion(
-            onConfirmar = { nombre, series, duracion, completo ->
-                viewModel.registrarSesion(nombre, series, duracion, completo)
+            fechaInicial = fechaInicial
+                ?: if (estado.esSemanaActual) LocalDate.now() else estado.finSemana,
+            nombreInicial = nombreInicial,
+            onConfirmar = { nombre, series, duracion, completo, fecha ->
+                viewModel.registrarSesion(nombre, series, duracion, completo, fecha)
                 mostrarDialogoRegistro = false
             },
             onCancelar = { mostrarDialogoRegistro = false }
@@ -399,14 +413,13 @@ private fun ContadorSemanal(
 
 /**
  * @brief Estado vacío mostrado cuando no hay sesiones en la semana observada.
- * En una semana pasada la acción útil es volver a la actual, no registrar
- * (el registro manual siempre cae en hoy).
+ * Registrar también en una semana pasada: el diálogo abre en el domingo
+ * de esa semana y el entreno olvidado cae en su día, no en hoy.
  */
 @Composable
 private fun EstadoVacioSesiones(
     esSemanaActual: Boolean,
-    alRegistrar: () -> Unit,
-    alSemanaActual: () -> Unit
+    alRegistrar: () -> Unit
 ) {
     EstadoVacioGYM(
         icono = Icons.Filled.FitnessCenter,
@@ -418,13 +431,17 @@ private fun EstadoVacioSesiones(
         mensaje = if (esSemanaActual) {
             "Cuando termines un entreno aparecerá aquí, y tocándolo verás " +
                 "sus series ejercicio a ejercicio. También puedes registrar " +
-                "una sesión a mano con el botón +."
+                "una sesión a mano con el botón +, hoy o en un día pasado."
         } else {
-            "Esa semana no quedó ningún entreno registrado. Con las flechas " +
-                "de arriba puedes seguir mirando semanas anteriores."
+            "Esa semana no quedó ningún entreno registrado. Si entrenaste " +
+                "y se te olvidó anotarlo, regístralo en su día sin falsear hoy."
         },
-        textoAccion = if (esSemanaActual) "Registrar sesión" else "Volver a esta semana",
-        alPulsarAccion = if (esSemanaActual) alRegistrar else alSemanaActual,
+        textoAccion = if (esSemanaActual) {
+            "Registrar sesión"
+        } else {
+            "Registrar entreno de esa semana"
+        },
+        alPulsarAccion = alRegistrar,
         modifier = Modifier.padding(horizontal = 16.dp)
     )
 }
@@ -789,19 +806,45 @@ private fun formatearKgHistorial(valor: Double): String {
 }
 
 /**
- * @brief Diálogo de registro manual de una sesión de entrenamiento.
- * @param onConfirmar Acción de confirmación con los datos de la sesión.
+ * @brief Diálogo de registro manual de una sesión, con fecha de verdad.
+ *
+ * El día se elige con botones grandes de día y semana y nunca pasa de
+ * hoy: un entreno olvidado se anota en su día, no falseando hoy. Series
+ * y duración imposibles se explican en el campo y apagan Guardar, en vez
+ * de guardarse como un cero de más.
+ *
+ * @param fechaInicial Día preseleccionado (hoy, el domingo de la semana
+ * mirada o el día traído desde la Agenda).
+ * @param nombreInicial Nombre preseleccionado de la rutina.
+ * @param onConfirmar Acción de confirmación con los datos y la fecha.
  * @param onCancelar Acción de cancelación del diálogo.
  */
 @Composable
 private fun DialogoRegistrarSesion(
-    onConfirmar: (nombre: String, series: Int, duracion: Int, completo: Boolean) -> Unit,
+    fechaInicial: LocalDate,
+    nombreInicial: String,
+    onConfirmar: (
+        nombre: String,
+        series: Int,
+        duracion: Int,
+        completo: Boolean,
+        fecha: LocalDate
+    ) -> Unit,
     onCancelar: () -> Unit
 ) {
-    var nombre by remember { mutableStateOf("") }
+    val hoy = LocalDate.now()
+    var nombre by remember { mutableStateOf(nombreInicial) }
     var series by remember { mutableStateOf("") }
     var duracion by remember { mutableStateOf("") }
     var completo by remember { mutableStateOf(true) }
+    var fecha by remember {
+        mutableStateOf(if (fechaInicial.isAfter(hoy)) hoy else fechaInicial)
+    }
+    val seriesNumero = series.toIntOrNull() ?: 0
+    val duracionNumero = duracion.toIntOrNull() ?: 0
+    val seriesInvalidas = seriesNumero > SERIES_MAXIMAS_SESION_MANUAL
+    val duracionInvalida = duracionNumero > DURACION_MAXIMA_SESION_MANUAL_MINUTOS
+    val puedeGuardar = nombre.isNotBlank() && !seriesInvalidas && !duracionInvalida
 
     AlertDialog(
         onDismissRequest = onCancelar,
@@ -816,6 +859,62 @@ private fun DialogoRegistrarSesion(
         },
         text = {
             Column {
+                Text(
+                    text = "Día del entreno",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = etiquetaFechaSesionManual(fecha, hoy),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = if (fecha == hoy) {
+                        "Caerá hoy, con la hora de ahora."
+                    } else {
+                        "Caerá en ese día y en su semana, sin falsear hoy."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(
+                        onClick = { fecha = moverFechaSesionManual(fecha, -7, hoy) },
+                        modifier = Modifier.height(48.dp)
+                    ) { Text("−7 días") }
+                    TextButton(
+                        onClick = { fecha = moverFechaSesionManual(fecha, -1, hoy) },
+                        modifier = Modifier.height(48.dp)
+                    ) { Text("−1 día") }
+                    TextButton(
+                        onClick = { fecha = moverFechaSesionManual(fecha, 1, hoy) },
+                        enabled = fecha.isBefore(hoy),
+                        modifier = Modifier.height(48.dp)
+                    ) { Text("+1 día") }
+                    TextButton(
+                        onClick = { fecha = moverFechaSesionManual(fecha, 7, hoy) },
+                        enabled = fecha.isBefore(hoy),
+                        modifier = Modifier.height(48.dp)
+                    ) { Text("+7 días") }
+                }
+                if (fecha.isBefore(hoy)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(onClick = { fecha = hoy }) { Text("Hoy") }
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
                     value = nombre,
                     onValueChange = { nombre = it },
@@ -832,10 +931,20 @@ private fun DialogoRegistrarSesion(
                 Spacer(modifier = Modifier.height(12.dp))
                 OutlinedTextField(
                     value = series,
-                    onValueChange = { series = it.filter { caracter -> caracter.isDigit() } },
+                    onValueChange = {
+                        series = it.filter { caracter -> caracter.isDigit() }.take(4)
+                    },
                     label = { Text("Series realizadas") },
+                    isError = seriesInvalidas,
                     supportingText = {
-                        if (series.isBlank()) Text("Si lo dejas vacío se guarda como 0 series.")
+                        when {
+                            seriesInvalidas -> Text(
+                                "Máximo $SERIES_MAXIMAS_SESION_MANUAL series. " +
+                                    "Revisa si se te ha colado un cero de más."
+                            )
+                            series.isBlank() ->
+                                Text("Si lo dejas vacío se guarda como 0 series.")
+                        }
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
@@ -844,10 +953,20 @@ private fun DialogoRegistrarSesion(
                 Spacer(modifier = Modifier.height(12.dp))
                 OutlinedTextField(
                     value = duracion,
-                    onValueChange = { duracion = it.filter { caracter -> caracter.isDigit() } },
+                    onValueChange = {
+                        duracion = it.filter { caracter -> caracter.isDigit() }.take(4)
+                    },
                     label = { Text("Duración (minutos)") },
+                    isError = duracionInvalida,
                     supportingText = {
-                        if (duracion.isBlank()) Text("Si lo dejas vacío se guarda como 0 minutos.")
+                        when {
+                            duracionInvalida -> Text(
+                                "Máximo $DURACION_MAXIMA_SESION_MANUAL_MINUTOS " +
+                                    "minutos (12 horas)."
+                            )
+                            duracion.isBlank() ->
+                                Text("Si lo dejas vacío se guarda como 0 minutos.")
+                        }
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
@@ -877,14 +996,9 @@ private fun DialogoRegistrarSesion(
         confirmButton = {
             Button(
                 onClick = {
-                    onConfirmar(
-                        nombre,
-                        series.toIntOrNull() ?: 0,
-                        duracion.toIntOrNull() ?: 0,
-                        completo
-                    )
+                    onConfirmar(nombre, seriesNumero, duracionNumero, completo, fecha)
                 },
-                enabled = nombre.isNotBlank(),
+                enabled = puedeGuardar,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
                 Text("Guardar", color = MaterialTheme.colorScheme.onPrimary)

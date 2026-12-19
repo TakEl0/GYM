@@ -1049,3 +1049,36 @@ rebalanceo solo hoy). Sin debilitar ningún test existente. La
 verificación es la CI de GitHub (en local no compila); compila +
 unitarios no es prueba en el móvil de Manu: eso lo decide su prueba del
 lunes en Fitness Park Aljub.
+
+## Sesión manual con fecha de verdad (2026-12-19, noche)
+
+Bloque «Siguiente» para la prueba del lunes 2026-12-21 en Fitness Park
+Aljub y el APK del domingo 20. El hueco: el registro manual de sesiones
+estaba fijado a hoy, así que un entreno olvidado solo podía anotarse
+falseando hoy, su semana y la Agenda; y series o duración con un cero
+de más se guardaban tal cual.
+
+- **Diálogo con día elegible**: hoy por defecto, botones grandes de
+  −7/−1/+1/+7 días y botón «Hoy»; nunca pasa de hoy (lógica pura
+  `RegistroSesionManual` con tests). La pantalla dice en claro en qué
+  día y semana caerá. Mirando una semana pasada, el diálogo abre en su
+  domingo y el estado vacío ofrece «Registrar entreno de esa semana».
+- **Desde la Agenda**: una rutina prevista pasada sin registrar y un
+  día de descanso pasado o de hoy llevan botón «Registrar entreno de
+  ese día», que abre Sesiones con la fecha y el nombre ya puestos.
+- **Guardado en su día**: hoy conserva la hora real; un día pasado se
+  anota a mediodía de ese día, sin inventar una hora. Al guardar se
+  navega a la semana del día elegido y la confirmación dice «ayer» o
+  «el 12 dic», para que la sesión se vea donde ha caído.
+- **Validación en claro**: fecha futura, más de 300 series o más de
+  720 minutos se rechazan enseñando el motivo, en el diálogo y en el
+  ViewModel; nada se guarda a medias. Nombre vacío se guarda como
+  «Entreno manual» en vez de perder el registro.
+
+Tests unitarios nuevos: `SesionManualFechaTest` (mover la fecha nunca
+pasa de hoy, validación de futuro y cifras imposibles, mediodía en día
+pasado y hora real hoy, registrar ayer y hace diez días navegando a su
+semana, futuro y series imposibles sin guardar). Sin debilitar ningún
+test existente. La verificación es la CI de GitHub (en local no
+compila); compila + unitarios no es prueba en el móvil de Manu: eso lo
+decide su prueba del lunes en Fitness Park Aljub.
