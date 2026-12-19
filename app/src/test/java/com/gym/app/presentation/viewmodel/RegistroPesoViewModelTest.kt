@@ -79,6 +79,6 @@ class RegistroPesoViewModelTest {
 
         viewModel.guardarRegistro()
 
-        assertEquals("El peso debe ser mayor que cero.", viewModel.estado.value.error)
+        assertEquals("Ese peso no parece correcto: debe estar entre 20 y 400 kg.", viewModel.estado.value.error)
     }
 }

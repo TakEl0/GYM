@@ -978,3 +978,38 @@ test existente. La verificación es la CI de GitHub (en local no
 compila); compila + unitarios no es prueba en el móvil de Manu: eso
 lo decide su prueba del lunes en Fitness Park Aljub. Siguiente hueco
 natural: peso y medidas con fecha en Evolución.
+
+## Peso y medidas con fecha de verdad (2026-12-19)
+
+Bloque autorizado por Manu para la prueba del lunes 2026-12-21 en
+Fitness Park Aljub. El hueco: peso y medidas solo se podían guardar
+con fecha de hoy, sin poder anotar un control pasado, corregir ni
+borrar; y cada guardado de peso creaba un id nuevo, así que corregir
+un día duplicaba el registro en vez de sustituirlo.
+
+- **Selector de fecha del control** en Peso: hoy por defecto, flechas
+  de día y de semana para anotar un día pasado y botón «Hoy»; nunca
+  deja pasar de hoy. Peso y medidas se guardan en la fecha elegida.
+- **Un registro por día**: el peso se guarda con id estable por
+  usuario y fecha y borrando antes lo que hubiera ese día (incluidos
+  duplicados antiguos); las medidas ya usaban id por fecha. Guardar
+  otra vez un día lo corrige y la pantalla lo dice antes de guardar.
+- **Validación pura** en `ControlCorporal`: fecha no futura, peso
+  20-400 kg, grasa 1-75 %, medidas 10-300 cm y coma decimal («81,5»
+  es 81.5, nunca 815). Nada se guarda a medias y el motivo se dice en
+  lenguaje llano.
+- **Borrado con confirmación en dos toques** de registros de peso y
+  de controles de medidas, recalculando tendencia y cambios.
+- **Historial de medidas completo** con fecha y valores por control
+  y cambio de todas las medidas (cintura, pecho, brazo, muslo y
+  cadera), no solo de cintura. Pesos y grasa con coma decimal.
+
+Tests unitarios nuevos: `PesoMedidasFechaTest` (coma decimal, fecha
+futura y rangos, id estable, anotar ayer y corregir sin duplicar,
+fecha sin pasar de hoy, borrado de peso y de medidas, medida no
+numérica sin guardar a medias y cambios de todas las medidas). Sin
+debilitar ningún test existente; solo se actualizó el mensaje de
+error de peso cero al nuevo mensaje de rango, más claro. La
+verificación es la CI de GitHub (en local no compila); compila +
+unitarios no es prueba en el móvil de Manu: eso lo decide su prueba
+del lunes en Fitness Park Aljub.

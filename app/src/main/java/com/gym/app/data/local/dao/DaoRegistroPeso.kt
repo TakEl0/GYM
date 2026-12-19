@@ -36,6 +36,9 @@ interface DaoRegistroPeso {
     @Query("SELECT * FROM registros_peso WHERE sincronizado = 0")
     suspend fun obtenerPendientesSincronizar(): List<EntidadRegistroPeso>
 
+    @Query("DELETE FROM registros_peso WHERE userId = :userId AND fecha = :fecha")
+    suspend fun eliminarEnFecha(userId: String, fecha: Long)
+
     @Query("UPDATE registros_peso SET sincronizado = 1 WHERE id = :id")
     suspend fun marcarSincronizado(id: String)
 }

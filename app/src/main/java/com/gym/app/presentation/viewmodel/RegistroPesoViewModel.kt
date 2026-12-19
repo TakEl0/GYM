@@ -13,6 +13,9 @@ import com.gym.app.domain.model.RegistroPeso
 import com.gym.app.domain.model.TendenciaPeso
 import com.gym.app.domain.model.calcularTendenciaPeso
 import com.gym.app.domain.model.RegistroMedidas
+import com.gym.app.domain.model.leerDecimalControl
+import com.gym.app.domain.model.validarRegistroMedidas
+import com.gym.app.domain.model.validarRegistroPeso
 import com.gym.app.domain.repository.RepositorioMedidas
 import com.gym.app.domain.repository.RepositorioPeso
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,6 +53,9 @@ data class EstadoRegistroPeso(
     val musloActual: String = "",
     val caderaActual: String = "",
     val cargando: Boolean = false,
+    /** Fecha del control que se está anotando: hoy o un día pasado. */
+    val fechaSeleccionada: LocalDate = LocalDate.now(),
+    val guardando: Boolean = false,
     val mensajeGuardado: String? = null,
     val error: String? = null
 )
@@ -149,22 +155,34 @@ class RegistroPesoViewModel(
      */
     fun guardarRegistro() {
         val estadoActual = _estado.value
-        val peso = estadoActual.pesoActual.trim().replace(',', '.').toDoubleOrNull()
-        if (peso == null) {
-            _estado.update { it.copy(error = "Introduce un peso válido en kilogramos.") }
+        if (estadoActual.guardando) return
+        val peso = leerDecimalControl(estadoActual.pesoActual)
+        val grasaEscrita = estadoActual.grasaActual.isNotBlank()
+        val grasa = if (grasaEscrita) {
+            leerDecimalControl(estadoActual.grasaActual)
+        } else {
+            null
+        }
+        val fecha = estadoActual.fechaSeleccionada
+        val motivo = validarRegistroPeso(
+            fecha = fecha,
+            pesoKg = peso,
+            grasaPorcentaje = grasa,
+            grasaEscrita = grasaEscrita
+        )
+        if (motivo != null || peso == null) {
+            _estado.update {
+                it.copy(error = motivo ?: "Introduce un peso válido en kilogramos.")
+            }
             return
         }
-        if (peso <= 0.0) {
-            _estado.update { it.copy(error = "El peso debe ser mayor que cero.") }
-            return
-        }
-        val grasa = estadoActual.grasaActual.trim().replace(',', '.').toDoubleOrNull()
-
+        val corregia = estadoActual.historial.any { it.fecha == fecha }
+        _estado.update { it.copy(guardando = true, error = null) }
         viewModelScope.launch {
             try {
                 repositorioPeso.guardarRegistro(
                     RegistroPeso(
-                        fecha = LocalDate.now(),
+                        fecha = fecha,
                         pesoKg = peso,
                         grasaCorporalPorcentaje = grasa,
                         notaComentario = null
@@ -179,12 +197,58 @@ class RegistroPesoViewModel(
                         tendencia = calcularTendenciaPeso(historial),
                         pesoActual = "",
                         grasaActual = "",
-                        mensajeGuardado = "Registro guardado correctamente.",
+                        guardando = false,
+                        mensajeGuardado = if (corregia) {
+                            "Peso del ${formatearFecha(fecha)} corregido: " +
+                                "sustituye al que había ese día."
+                        } else {
+                            "Peso del ${formatearFecha(fecha)} guardado."
+                        },
                         error = null
                     )
                 }
             } catch (excepcion: Exception) {
-                _estado.update { it.copy(error = "No se pudo guardar el registro de peso.") }
+                _estado.update {
+                    it.copy(
+                        guardando = false,
+                        error = "No se pudo guardar el registro de peso."
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * @brief Elimina el registro de peso de una fecha y recalcula la
+     * tendencia con lo que queda.
+     * @param registro Registro a eliminar.
+     */
+    fun eliminarRegistroPeso(registro: RegistroPeso) {
+        if (_estado.value.guardando) return
+        _estado.update { it.copy(guardando = true, error = null) }
+        viewModelScope.launch {
+            try {
+                repositorioPeso.eliminarRegistro(registro.fecha)
+                val historial = repositorioPeso.obtenerHistorial()
+                val ultimo = repositorioPeso.obtenerUltimoRegistro()
+                _estado.update {
+                    it.copy(
+                        historial = historial,
+                        ultimoRegistro = ultimo,
+                        tendencia = calcularTendenciaPeso(historial),
+                        guardando = false,
+                        mensajeGuardado = "Peso del " +
+                            "${formatearFecha(registro.fecha)} eliminado.",
+                        error = null
+                    )
+                }
+            } catch (excepcion: Exception) {
+                _estado.update {
+                    it.copy(
+                        guardando = false,
+                        error = "No se pudo eliminar el registro de peso."
+                    )
+                }
             }
         }
     }
@@ -195,6 +259,44 @@ class RegistroPesoViewModel(
      * @return Cadena de texto formateada.
      */
     fun formatearFecha(fecha: LocalDate): String = fecha.format(formatoFecha)
+
+    /**
+     * @brief Mueve la fecha del control atrás o adelante sin pasar de
+     * hoy: un control se anota el día que se tomó, nunca en el futuro.
+     * @param dias Días a mover (negativo hacia atrás).
+     */
+    fun moverFecha(dias: Long) {
+        _estado.update { estado ->
+            val destino = estado.fechaSeleccionada.plusDays(dias)
+            val hoy = LocalDate.now()
+            estado.copy(
+                fechaSeleccionada = if (destino.isAfter(hoy)) hoy else destino,
+                mensajeGuardado = null,
+                error = null
+            )
+        }
+    }
+
+    /** @brief Vuelve la fecha del control a hoy. */
+    fun fechaHoy() {
+        _estado.update {
+            it.copy(
+                fechaSeleccionada = LocalDate.now(),
+                mensajeGuardado = null,
+                error = null
+            )
+        }
+    }
+
+    /** @brief Verdadero si ya hay un registro de peso en la fecha elegida. */
+    fun hayPesoEnFechaSeleccionada(): Boolean =
+        _estado.value.historial.any { it.fecha == _estado.value.fechaSeleccionada }
+
+    /** @brief Verdadero si ya hay un control de medidas en la fecha elegida. */
+    fun hayMedidasEnFechaSeleccionada(): Boolean =
+        _estado.value.historialMedidas.any {
+            it.fecha == _estado.value.fechaSeleccionada
+        }
 
     /** Actualiza un campo de medida corporal escrito por el usuario. */
     fun actualizarMedida(campo: String, valor: String) {
@@ -210,24 +312,49 @@ class RegistroPesoViewModel(
         }
     }
 
-    /** Guarda el control de medidas de hoy con los campos informados. */
+    /**
+     * Guarda el control de medidas en la fecha elegida con los campos
+     * informados. Un único control por día: guardar otra vez ese día
+     * lo corrige, no lo duplica. Nada se guarda a medias.
+     */
     fun guardarMedidas() {
         val repo = repositorioMedidas ?: return
         val e = _estado.value
+        if (e.guardando) return
         fun parse(texto: String): Double? =
-            texto.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }
+            if (texto.isBlank()) null else leerDecimalControl(texto)
         val registro = RegistroMedidas(
-            fecha = LocalDate.now(),
+            fecha = e.fechaSeleccionada,
             cinturaCm = parse(e.cinturaActual),
             pechoCm = parse(e.pechoActual),
             brazoCm = parse(e.brazoActual),
             musloCm = parse(e.musloActual),
             caderaCm = parse(e.caderaActual)
         )
-        if (!registro.tieneAlgunaMedida) {
-            _estado.update { it.copy(error = "Informa al menos una medida en centímetros.") }
+        val textos = listOf(
+            e.cinturaActual, e.pechoActual, e.brazoActual,
+            e.musloActual, e.caderaActual
+        )
+        val valores = listOf(
+            registro.cinturaCm, registro.pechoCm, registro.brazoCm,
+            registro.musloCm, registro.caderaCm
+        )
+        if (textos.zip(valores).any { (texto, valor) ->
+                texto.isNotBlank() && valor == null
+            }
+        ) {
+            _estado.update {
+                it.copy(error = "Alguna medida no es un número válido.")
+            }
             return
         }
+        val motivo = validarRegistroMedidas(registro)
+        if (motivo != null) {
+            _estado.update { it.copy(error = motivo) }
+            return
+        }
+        val corregia = e.historialMedidas.any { it.fecha == registro.fecha }
+        _estado.update { it.copy(guardando = true, error = null) }
         viewModelScope.launch {
             try {
                 repo.guardar(registro)
@@ -235,12 +362,51 @@ class RegistroPesoViewModel(
                     it.copy(
                         cinturaActual = "", pechoActual = "", brazoActual = "",
                         musloActual = "", caderaActual = "",
-                        mensajeGuardado = "Medidas guardadas correctamente.",
+                        guardando = false,
+                        mensajeGuardado = if (corregia) {
+                            "Medidas del ${formatearFecha(registro.fecha)} " +
+                                "corregidas: sustituyen a las de ese día."
+                        } else {
+                            "Medidas del ${formatearFecha(registro.fecha)} " +
+                                "guardadas."
+                        },
                         error = null
                     )
                 }
             } catch (excepcion: Exception) {
-                _estado.update { it.copy(error = "No se pudieron guardar las medidas.") }
+                _estado.update {
+                    it.copy(
+                        guardando = false,
+                        error = "No se pudieron guardar las medidas."
+                    )
+                }
+            }
+        }
+    }
+
+    /** Elimina el control de medidas de una fecha. */
+    fun eliminarMedidas(fecha: LocalDate) {
+        val repo = repositorioMedidas ?: return
+        if (_estado.value.guardando) return
+        _estado.update { it.copy(guardando = true, error = null) }
+        viewModelScope.launch {
+            try {
+                repo.eliminar(fecha)
+                _estado.update {
+                    it.copy(
+                        guardando = false,
+                        mensajeGuardado = "Medidas del " +
+                            "${formatearFecha(fecha)} eliminadas.",
+                        error = null
+                    )
+                }
+            } catch (excepcion: Exception) {
+                _estado.update {
+                    it.copy(
+                        guardando = false,
+                        error = "No se pudieron eliminar las medidas."
+                    )
+                }
             }
         }
     }

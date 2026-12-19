@@ -49,4 +49,10 @@ interface RepositorioPeso {
      * @return Registro de peso de la fecha indicada, o null si no existe.
      */
     suspend fun obtenerPesoEnFecha(fecha: LocalDate): RegistroPeso?
+
+    /**
+     * @brief Elimina el registro de peso de una fecha (si existe).
+     * @param fecha Fecha del registro a eliminar.
+     */
+    suspend fun eliminarRegistro(fecha: LocalDate)
 }

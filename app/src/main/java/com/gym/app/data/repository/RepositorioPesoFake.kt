@@ -58,4 +58,8 @@ class RepositorioPesoFake : RepositorioPeso {
 
     override suspend fun obtenerPesoEnFecha(fecha: LocalDate): RegistroPeso? =
         registros.firstOrNull { it.fecha == fecha }
+
+    override suspend fun eliminarRegistro(fecha: LocalDate) {
+        registros.removeAll { it.fecha == fecha }
+    }
 }

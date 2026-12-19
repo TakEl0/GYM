@@ -31,6 +31,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -38,6 +39,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -51,9 +55,10 @@ import com.gym.app.di.ContenedorDependencias
 import com.gym.app.domain.model.DireccionTendenciaPeso
 import com.gym.app.domain.model.RegistroMedidas
 import com.gym.app.domain.model.RegistroPeso
-import com.gym.app.domain.model.cambioMedida
+import com.gym.app.domain.model.cambiosMedidas
 import com.gym.app.domain.model.TendenciaPeso
 import com.gym.app.presentation.viewmodel.RegistroPesoViewModel
+import java.time.LocalDate
 
 /**
  * @brief Pantalla de registro de peso de GYM.
@@ -91,9 +96,19 @@ fun PantallaRegistroPesoGYM(contenedor: ContenedorDependencias) {
             Spacer(modifier = Modifier.height(20.dp))
             TarjetaTendenciaPeso(tendencia = estado.tendencia)
             Spacer(modifier = Modifier.height(20.dp))
+            SelectorFechaControl(
+                fecha = estado.fechaSeleccionada,
+                formatearFecha = viewModel::formatearFecha,
+                onMover = viewModel::moverFecha,
+                onHoy = viewModel::fechaHoy
+            )
+            Spacer(modifier = Modifier.height(20.dp))
             TarjetaNuevoRegistro(
                 pesoActual = estado.pesoActual,
                 grasaActual = estado.grasaActual,
+                fechaTexto = viewModel.formatearFecha(estado.fechaSeleccionada),
+                yaHayEseDia = viewModel.hayPesoEnFechaSeleccionada(),
+                guardando = estado.guardando,
                 onPesoChanged = viewModel::actualizarPeso,
                 onGrasaChanged = viewModel::actualizarGrasa,
                 onGuardar = viewModel::guardarRegistro
@@ -109,6 +124,11 @@ fun PantallaRegistroPesoGYM(contenedor: ContenedorDependencias) {
             Spacer(modifier = Modifier.height(20.dp))
             TarjetaMedidas(
                 historial = estado.historialMedidas,
+                fechaTexto = viewModel.formatearFecha(estado.fechaSeleccionada),
+                yaHayEseDia = viewModel.hayMedidasEnFechaSeleccionada(),
+                guardando = estado.guardando,
+                formatearFecha = viewModel::formatearFecha,
+                onEliminar = viewModel::eliminarMedidas,
                 cintura = estado.cinturaActual,
                 pecho = estado.pechoActual,
                 brazo = estado.brazoActual,
@@ -122,7 +142,8 @@ fun PantallaRegistroPesoGYM(contenedor: ContenedorDependencias) {
             Spacer(modifier = Modifier.height(12.dp))
             ListaHistorial(
                 historial = estado.historial,
-                formatearFecha = viewModel::formatearFecha
+                formatearFecha = viewModel::formatearFecha,
+                onEliminar = viewModel::eliminarRegistroPeso
             )
             Spacer(modifier = Modifier.height(24.dp))
         }
@@ -196,6 +217,9 @@ private fun TarjetaPesoActual(ultimoRegistro: RegistroPeso?) {
 private fun TarjetaNuevoRegistro(
     pesoActual: String,
     grasaActual: String,
+    fechaTexto: String,
+    yaHayEseDia: Boolean,
+    guardando: Boolean,
     onPesoChanged: (String) -> Unit,
     onGrasaChanged: (String) -> Unit,
     onGuardar: () -> Unit
@@ -203,11 +227,20 @@ private fun TarjetaNuevoRegistro(
     TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
         Column {
             Text(
-                text = "Nuevo registro",
+                text = "Peso del $fechaTexto",
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.SemiBold
             )
+            if (yaHayEseDia) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Ya hay un peso ese día: guardar lo corrige, " +
+                        "no crea otro registro.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             Spacer(modifier = Modifier.height(16.dp))
             OutlinedTextField(
                 value = pesoActual,
@@ -235,6 +268,7 @@ private fun TarjetaNuevoRegistro(
             Spacer(modifier = Modifier.height(16.dp))
             Button(
                 onClick = onGuardar,
+                enabled = !guardando,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                 shape = RoundedCornerShape(12.dp)
@@ -246,7 +280,11 @@ private fun TarjetaNuevoRegistro(
                 )
                 Spacer(modifier = Modifier.size(8.dp))
                 Text(
-                    text = "Guardar registro",
+                    text = if (yaHayEseDia) {
+                        "Corregir peso del $fechaTexto"
+                    } else {
+                        "Guardar peso del $fechaTexto"
+                    },
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onPrimary,
                     fontWeight = FontWeight.SemiBold
@@ -281,7 +319,8 @@ private fun coloresCampoTexto(): androidx.compose.material3.TextFieldColors =
 @Composable
 private fun ListaHistorial(
     historial: List<RegistroPeso>,
-    formatearFecha: (java.time.LocalDate) -> String
+    formatearFecha: (java.time.LocalDate) -> String,
+    onEliminar: (RegistroPeso) -> Unit
 ) {
     if (historial.isEmpty()) {
         EstadoVacioGYM(
@@ -294,7 +333,7 @@ private fun ListaHistorial(
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         historial.forEach { registro ->
-            FilaHistorial(registro = registro, formatearFecha = formatearFecha)
+            FilaHistorial(registro = registro, formatearFecha = formatearFecha, onEliminar = onEliminar)
         }
     }
 }
@@ -307,8 +346,10 @@ private fun ListaHistorial(
 @Composable
 private fun FilaHistorial(
     registro: RegistroPeso,
-    formatearFecha: (java.time.LocalDate) -> String
+    formatearFecha: (java.time.LocalDate) -> String,
+    onEliminar: (RegistroPeso) -> Unit
 ) {
+    var confirmarBorrado by remember(registro.fecha) { mutableStateOf(false) }
     TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -317,7 +358,7 @@ private fun FilaHistorial(
         ) {
             Column {
                 Text(
-                    text = "${registro.pesoKg} kg",
+                    text = formatearKg(registro.pesoKg),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.SemiBold
@@ -338,11 +379,87 @@ private fun FilaHistorial(
                     )
                     Spacer(modifier = Modifier.size(4.dp))
                     Text(
-                        text = "$grasa% grasa",
+                        text = formatearGrasa(grasa),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.secondary
                     )
                 }
+            }
+            OutlinedButton(
+                onClick = {
+                    if (confirmarBorrado) {
+                        onEliminar(registro)
+                    } else {
+                        confirmarBorrado = true
+                    }
+                }
+            ) {
+                Text(if (confirmarBorrado) "¿Seguro? Eliminar" else "Eliminar")
+            }
+        }
+    }
+}
+
+/** @brief Formatea la grasa corporal con un decimal y coma. */
+private fun formatearGrasa(grasa: Double): String =
+    String.format(java.util.Locale("es", "ES"), "%.1f%% grasa", grasa)
+
+/**
+ * @brief Selector de fecha del control: hoy por defecto, flechas para
+ * anotar un día pasado que se te olvidó y botón para volver a hoy.
+ * Nunca deja pasar de hoy.
+ */
+@Composable
+private fun SelectorFechaControl(
+    fecha: LocalDate,
+    formatearFecha: (LocalDate) -> String,
+    onMover: (Long) -> Unit,
+    onHoy: () -> Unit
+) {
+    val esHoy = fecha == LocalDate.now()
+    TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
+        Column {
+            Text(
+                text = "Fecha del control",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = if (esHoy) {
+                    "Hoy, ${formatearFecha(fecha)}. Con las flechas puedes " +
+                        "anotar el peso o las medidas de un día pasado."
+                } else {
+                    formatearFecha(fecha) + ". El peso y las medidas que " +
+                        "guardes irán a ese día."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = { onMover(-7) },
+                    modifier = Modifier.weight(1f)
+                ) { Text("-7 días") }
+                OutlinedButton(
+                    onClick = { onMover(-1) },
+                    modifier = Modifier.weight(1f)
+                ) { Text("Día anterior") }
+                OutlinedButton(
+                    onClick = { onMover(1) },
+                    enabled = !esHoy,
+                    modifier = Modifier.weight(1f)
+                ) { Text("Día siguiente") }
+                Button(
+                    onClick = onHoy,
+                    enabled = !esHoy,
+                    modifier = Modifier.weight(1f)
+                ) { Text("Hoy") }
             }
         }
     }
@@ -560,6 +677,11 @@ private fun formatearCambioKg(cambioKg: Double?): String =
 @Composable
 private fun TarjetaMedidas(
     historial: List<RegistroMedidas>,
+    fechaTexto: String,
+    yaHayEseDia: Boolean,
+    guardando: Boolean,
+    formatearFecha: (LocalDate) -> String,
+    onEliminar: (LocalDate) -> Unit,
     cintura: String,
     pecho: String,
     brazo: String,
@@ -571,11 +693,20 @@ private fun TarjetaMedidas(
     TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
         Column {
             Text(
-                text = "Medidas corporales (cm)",
+                text = "Medidas del $fechaTexto (cm)",
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.SemiBold
             )
+            if (yaHayEseDia) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Ya hay medidas ese día: guardar las corrige, " +
+                        "no crea otro control.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             Spacer(modifier = Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CampoMedida("Cintura", cintura, Modifier.weight(1f)) {
@@ -598,36 +729,105 @@ private fun TarjetaMedidas(
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
-            Button(onClick = onGuardar, modifier = Modifier.fillMaxWidth()) {
-                Text("Guardar medidas de hoy")
+            Button(
+                onClick = onGuardar,
+                enabled = !guardando,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    if (yaHayEseDia) {
+                        "Corregir medidas del $fechaTexto"
+                    } else {
+                        "Guardar medidas del $fechaTexto"
+                    }
+                )
             }
             if (historial.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(12.dp))
                 val ultimo = historial.first()
                 Text(
-                    text = "Último control: " + listOfNotNull(
-                        ultimo.cinturaCm?.let { "cintura ${formatearCm(it)}" },
-                        ultimo.pechoCm?.let { "pecho ${formatearCm(it)}" },
-                        ultimo.brazoCm?.let { "brazo ${formatearCm(it)}" },
-                        ultimo.musloCm?.let { "muslo ${formatearCm(it)}" },
-                        ultimo.caderaCm?.let { "cadera ${formatearCm(it)}" }
-                    ).joinToString(" · "),
+                    text = "Último control (${formatearFecha(ultimo.fecha)}): " +
+                        textoMedidas(ultimo),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                cambioMedida(historial) { it.cinturaCm }?.let { cambio ->
+                cambiosMedidas(historial).forEach { cambio ->
                     Text(
-                        text = "Cambio de cintura: ${formatearCambioCm(cambio)}",
+                        text = "Cambio de ${cambio.nombre.lowercase()}: " +
+                            formatearCambioCm(cambio.cambioCm),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.tertiary
                     )
                 }
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "${historial.size} controles guardados",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = "Controles guardados (${historial.size})",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.SemiBold
                 )
+                historial.forEach { control ->
+                    FilaControlMedidas(
+                        control = control,
+                        formatearFecha = formatearFecha,
+                        onEliminar = onEliminar
+                    )
+                }
             }
+        }
+    }
+}
+
+/** @brief Texto con las medidas informadas de un control, en cm. */
+private fun textoMedidas(control: RegistroMedidas): String =
+    listOfNotNull(
+        control.cinturaCm?.let { "cintura ${formatearCm(it)}" },
+        control.pechoCm?.let { "pecho ${formatearCm(it)}" },
+        control.brazoCm?.let { "brazo ${formatearCm(it)}" },
+        control.musloCm?.let { "muslo ${formatearCm(it)}" },
+        control.caderaCm?.let { "cadera ${formatearCm(it)}" }
+    ).joinToString(" · ")
+
+/**
+ * @brief Fila de un control de medidas con su fecha y borrado en dos
+ * toques, para que un control mal anotado no cuente en los cambios.
+ */
+@Composable
+private fun FilaControlMedidas(
+    control: RegistroMedidas,
+    formatearFecha: (LocalDate) -> String,
+    onEliminar: (LocalDate) -> Unit
+) {
+    var confirmarBorrado by remember(control.fecha) { mutableStateOf(false) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = formatearFecha(control.fecha),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = textoMedidas(control),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+        OutlinedButton(
+            onClick = {
+                if (confirmarBorrado) {
+                    onEliminar(control.fecha)
+                } else {
+                    confirmarBorrado = true
+                }
+            }
+        ) {
+            Text(if (confirmarBorrado) "¿Seguro? Eliminar" else "Eliminar")
         }
     }
 }

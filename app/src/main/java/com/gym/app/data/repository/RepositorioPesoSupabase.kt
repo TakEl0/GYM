@@ -12,6 +12,7 @@ import com.gym.app.data.mapper.aEntidad
 import com.gym.app.data.remote.ClienteSupabase
 import com.gym.app.data.remote.dto.DtoRegistroPesoRemoto
 import com.gym.app.domain.model.RegistroPeso
+import com.gym.app.domain.model.idRegistroPeso
 import com.gym.app.domain.repository.RepositorioPeso
 import io.github.jan.supabase.gotrue.auth
 import io.github.jan.supabase.postgrest.postgrest
@@ -50,9 +51,22 @@ class RepositorioPesoSupabase(private val context: Context) : RepositorioPeso {
 
     override suspend fun guardarRegistro(registro: RegistroPeso) {
         val userId = obtenerUserIdActual()
-        val entidad = registro.aEntidad(userId)
+        // Un único registro por día: se borra lo que hubiera en esa
+        // fecha (incluidos duplicados antiguos) y se guarda con id
+        // estable, así corregir un día sustituye, nunca duplica.
+        val epoch = registro.fecha.atStartOfDay(ZoneId.systemDefault())
+            .toInstant().toEpochMilli()
+        db.daoRegistroPeso().eliminarEnFecha(userId, epoch)
+        val entidad = registro.aEntidad(userId, idRegistroPeso(userId, registro.fecha))
         db.daoRegistroPeso().insertar(entidad)
         intentarSubirRemoto(entidad)
+    }
+
+    override suspend fun eliminarRegistro(fecha: LocalDate) {
+        val userId = obtenerUserIdActual()
+        val epoch = fecha.atStartOfDay(ZoneId.systemDefault())
+            .toInstant().toEpochMilli()
+        db.daoRegistroPeso().eliminarEnFecha(userId, epoch)
     }
 
     override suspend fun obtenerUltimoRegistro(): RegistroPeso? {
