@@ -176,6 +176,17 @@ fun PantallaNutricionGYM(
             )
             Spacer(modifier = Modifier.height(16.dp))
 
+            SeccionComidaReal(
+                ingestasHoy = estado.ingestasHoy,
+                totales = estado.totalesComidaReal,
+                guardando = estado.guardandoComida,
+                mensaje = estado.mensajeComida,
+                onRegistrar = viewModel::registrarComidaReal,
+                onEliminar = viewModel::eliminarComidaReal,
+                onLimpiarMensaje = viewModel::limpiarMensajeComida
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+
             TarjetaResumenSemanalAdherencia(resumen = estado.resumenSemanalAdherencia)
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -224,6 +235,9 @@ fun PantallaNutricionGYM(
                         adherencia = estado.adherenciaHoy[toma.tipoIngesta],
                         onMarcarAdherencia = { estadoAdherencia ->
                             viewModel.marcarAdherencia(toma.tipoIngesta, estadoAdherencia)
+                        },
+                        onRegistrarComoComida = {
+                            viewModel.registrarTomaPlanComoComida(toma.tipoIngesta)
                         }
                     )
                     Spacer(modifier = Modifier.height(12.dp))

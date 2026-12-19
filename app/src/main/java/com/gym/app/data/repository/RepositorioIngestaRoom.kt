@@ -46,7 +46,10 @@ class RepositorioIngestaRoom(private val context: Context) : RepositorioIngesta 
     }
 
     override suspend fun registrarIngesta(ingesta: IngestaRegistrada) {
-        val entidad = ingesta.aEntidad()
+        // Se sella con el usuario actual (o el local sin cuenta): la
+        // lectura del día filtra por ese id y, si la comida se guardara
+        // con otro, desaparecería de la pantalla nada más registrarla.
+        val entidad = ingesta.aEntidad().copy(userId = obtenerUserIdActual())
         db.daoIngesta().insertar(entidad)
         intentarSubirRemoto(entidad)
     }

@@ -90,7 +90,8 @@ internal fun TarjetaToma(
     toma: Toma,
     consumida: Boolean,
     adherencia: EstadoAdherencia?,
-    onMarcarAdherencia: (EstadoAdherencia) -> Unit
+    onMarcarAdherencia: (EstadoAdherencia) -> Unit,
+    onRegistrarComoComida: (() -> Unit)? = null
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -158,6 +159,16 @@ internal fun TarjetaToma(
             Spacer(modifier = Modifier.height(12.dp))
             toma.ingredientes.forEach { ingrediente ->
                 FilaIngrediente(ingrediente = ingrediente)
+            }
+            if (!consumida && onRegistrarComoComida != null) {
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = onRegistrarComoComida,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("He comido esto: registrar como comida")
+                }
             }
             Spacer(modifier = Modifier.height(12.dp))
             Text(

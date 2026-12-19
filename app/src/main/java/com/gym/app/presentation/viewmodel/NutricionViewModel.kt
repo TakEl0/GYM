@@ -22,6 +22,11 @@ import com.gym.app.domain.model.IngestaRegistrada
 import com.gym.app.domain.model.PlanComida
 import com.gym.app.domain.model.ResumenNutricional
 import com.gym.app.domain.model.ResumenSemanalAdherencia
+import com.gym.app.domain.model.TotalesComidaReal
+import com.gym.app.domain.model.momentoDiaComidaReal
+import com.gym.app.domain.model.nombreTomaComidaReal
+import com.gym.app.domain.model.totalesComidaReal
+import com.gym.app.domain.model.validarComidaReal
 import com.gym.app.domain.model.calcularResumenSemanalAdherencia
 import com.gym.app.domain.model.rangoSemanaLunesDomingo
 import com.gym.app.domain.repository.RepositorioAdherencia
@@ -32,6 +37,8 @@ import com.gym.app.domain.usecase.importacion.ImportarDietaGenericaCasoUso
 import com.gym.app.domain.usecase.nutricion.CalcularResumenNutricionalAvanzadoCasoUso
 import com.gym.app.domain.usecase.nutricion.RebalancearComidasPendientesCasoUso
 import java.time.LocalDate
+import java.time.LocalTime
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -77,7 +84,13 @@ data class EstadoNutricion(
     /** Importación/guardado de la dieta genérica en curso. */
     val importandoDieta: Boolean = false,
     /** Mensaje de éxito de la importación de dieta (null en reposo). */
-    val mensajeDieta: String? = null
+    val mensajeDieta: String? = null,
+    /** Totales de lo realmente comido hoy (también sin plan importado). */
+    val totalesComidaReal: TotalesComidaReal = TotalesComidaReal(),
+    /** Guardado o borrado de una comida real en curso (anti doble toque). */
+    val guardandoComida: Boolean = false,
+    /** Confirmación visible de la última comida registrada o borrada. */
+    val mensajeComida: String? = null
 )
 
 /**
@@ -227,6 +240,7 @@ class NutricionViewModel(
                         estado.copy(
                             planHoy = plan,
                             ingestasHoy = ingestas,
+                            totalesComidaReal = totalesComidaReal(ingestas),
                             resumen = resumen,
                             cargando = false,
                             error = null
@@ -377,6 +391,171 @@ class NutricionViewModel(
                 }
             }
         }
+    }
+
+
+    /**
+     * @brief Registra una comida realmente consumida hoy, escrita a mano.
+     * Valida antes de guardar (coma decimal admitida): si algo no cuadra
+     * se dice en pantalla y no se guarda nada a medias. Al guardar, la
+     * lista y los totales se actualizan solos por el flujo reactivo y el
+     * resumen planificado frente a consumido deja de trabajar con cero.
+     * @return true si la comida validó y se mandó guardar (la interfaz
+     * puede limpiar el formulario); false si hay que corregir algo.
+     */
+    fun registrarComidaReal(
+        nombre: String,
+        tipoIngesta: String,
+        kcalTexto: String,
+        proteinasTexto: String,
+        carbohidratosTexto: String,
+        grasasTexto: String
+    ): Boolean {
+        if (_estado.value.guardandoComida) return false
+        val validada = validarComidaReal(
+            nombre, tipoIngesta, kcalTexto,
+            proteinasTexto, carbohidratosTexto, grasasTexto
+        ).getOrElse { excepcion ->
+            _estado.update {
+                it.copy(error = excepcion.message ?: "Revisa los datos de la comida.")
+            }
+            return false
+        }
+        guardarComidaReal(
+            IngestaRegistrada(
+                id = UUID.randomUUID().toString(),
+                userId = "local_user",
+                nombre = validada.nombre,
+                kcal = validada.kcal,
+                proteinasG = validada.proteinasG,
+                carbohidratosG = validada.carbohidratosG,
+                grasasG = validada.grasasG,
+                tipoIngesta = validada.tipoIngesta,
+                fecha = fechaHoy,
+                momentoDia = momentoDiaComidaReal(LocalTime.now()),
+                origen = IngestaRegistrada.ORIGEN_MANUAL
+            ),
+            mensaje = "Comida registrada: ${validada.nombre}."
+        )
+        return true
+    }
+
+    /**
+     * @brief Registra como comida real la toma del plan de hoy tal cual
+     * está pautada (un toque cuando se ha comido lo del plan). Si esa
+     * toma ya está registrada no se duplica en silencio: se avisa y, si
+     * fue un error, se borra desde «Lo que has comido hoy».
+     */
+    fun registrarTomaPlanComoComida(tipoIngesta: String) {
+        if (_estado.value.guardandoComida) return
+        val toma = _estado.value.planHoy?.tomaPorTipo(tipoIngesta)
+        if (toma == null) {
+            _estado.update {
+                it.copy(
+                    error = "Esa toma no está en el plan de hoy; " +
+                        "registra la comida a mano."
+                )
+            }
+            return
+        }
+        if (_estado.value.ingestasHoy.any { it.tipoIngesta == tipoIngesta }) {
+            _estado.update {
+                it.copy(
+                    error = "${nombreTomaComidaReal(tipoIngesta)} ya está " +
+                        "registrada hoy. Si fue un error, bórrala en " +
+                        "«Lo que has comido hoy» y vuelve a registrarla."
+                )
+            }
+            return
+        }
+        if (toma.kcal <= 0.0) {
+            _estado.update {
+                it.copy(
+                    error = "La toma del plan no trae kcal calculadas; " +
+                        "registra la comida a mano con sus kcal."
+                )
+            }
+            return
+        }
+        guardarComidaReal(
+            IngestaRegistrada(
+                id = UUID.randomUUID().toString(),
+                userId = "local_user",
+                nombre = nombreTomaComidaReal(tipoIngesta) + " del plan",
+                kcal = toma.kcal,
+                proteinasG = toma.proteinasG,
+                carbohidratosG = toma.carbohidratosG,
+                grasasG = toma.grasasG,
+                tipoIngesta = tipoIngesta,
+                fecha = fechaHoy,
+                momentoDia = momentoDiaComidaReal(LocalTime.now()),
+                origen = IngestaRegistrada.ORIGEN_IMPORTADA
+            ),
+            mensaje = "${nombreTomaComidaReal(tipoIngesta)} del plan " +
+                "registrada como comida."
+        )
+    }
+
+    /** Guarda una comida real con anti doble toque y error visible. */
+    private fun guardarComidaReal(ingesta: IngestaRegistrada, mensaje: String) {
+        _estado.update { it.copy(guardandoComida = true, error = null) }
+        viewModelScope.launch {
+            runCatching { repositorioIngesta.registrarIngesta(ingesta) }
+                .onSuccess {
+                    _estado.update {
+                        it.copy(guardandoComida = false, mensajeComida = mensaje)
+                    }
+                }
+                .onFailure { excepcion ->
+                    _estado.update {
+                        it.copy(
+                            guardandoComida = false,
+                            error = excepcion.message
+                                ?: "No se pudo guardar la comida."
+                        )
+                    }
+                }
+        }
+    }
+
+    /**
+     * @brief Borra una comida registrada hoy (error de registro o de
+     * cantidades). Los totales y el resumen se recalculan solos.
+     */
+    fun eliminarComidaReal(id: String) {
+        if (_estado.value.guardandoComida) return
+        val nombre = _estado.value.ingestasHoy
+            .firstOrNull { it.id == id }?.nombre
+        _estado.update { it.copy(guardandoComida = true, error = null) }
+        viewModelScope.launch {
+            runCatching { repositorioIngesta.eliminarIngesta(id) }
+                .onSuccess {
+                    _estado.update {
+                        it.copy(
+                            guardandoComida = false,
+                            mensajeComida = if (nombre != null) {
+                                "Comida borrada: $nombre."
+                            } else {
+                                "Comida borrada."
+                            }
+                        )
+                    }
+                }
+                .onFailure { excepcion ->
+                    _estado.update {
+                        it.copy(
+                            guardandoComida = false,
+                            error = excepcion.message
+                                ?: "No se pudo borrar la comida."
+                        )
+                    }
+                }
+        }
+    }
+
+    /** @brief Descarta la confirmación de comida registrada o borrada. */
+    fun limpiarMensajeComida() {
+        _estado.update { it.copy(mensajeComida = null) }
     }
 
     /**

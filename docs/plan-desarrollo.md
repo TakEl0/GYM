@@ -942,3 +942,39 @@ compila + unitarios no es prueba en el móvil de Manu: eso lo decide su
 prueba del lunes en Fitness Park Aljub. Siguiente hueco natural, turno de
 tarde: registrar la comida real en Nutrición (hoy solo adherencia; el
 backend de ingestas existe sin pantalla).
+
+## Comida real de verdad en Nutrición (2026-12-19)
+
+Bloque «Continua» para la prueba del lunes 2026-12-21 en Fitness Park
+Aljub. El hueco: Nutrición solo permitía marcar la adherencia
+(cumple/libre/no cumple); el repositorio de ingestas existía sin
+pantalla, así que el resumen planificado frente a consumido y el
+rebalanceo trabajaban siempre con cero consumido.
+
+- **Sección «Lo que has comido hoy»** siempre visible, también sin
+  dieta importada: totales del día (kcal y macros), lista de comidas
+  registradas y borrado con confirmación en dos toques que recalcula
+  totales y resumen.
+- **Registro manual**: toma con chips (desayuno, almuerzo, comida,
+  merienda, cena, post-entreno), nombre opcional, kcal obligatorias y
+  macros opcionales, teclado decimal y coma decimal admitida («62,5»
+  es 62.5, nunca 625). Validación pura en `RegistroComidaReal`:
+  nada se guarda a medias y el motivo se dice en lenguaje llano.
+- **Toma del plan con un toque**: «He comido esto: registrar como
+  comida» en cada toma no registrada, con sus kcal y macros del plan;
+  si esa toma ya está registrada no se duplica en silencio, se avisa.
+- **Sellado de usuario al guardar**: el repositorio Room sella la
+  ingesta con el usuario actual (o el local sin cuenta), porque la
+  lectura del día filtra por ese id y con otro desaparecería de la
+  pantalla nada más registrarla.
+- Confirmación visible al registrar o borrar, anti doble toque y
+  errores enseñados arriba, como el resto de la pantalla.
+
+Tests unitarios nuevos: `ComidaRealNutricionTest` (coma decimal,
+validación, momento del día, registro manual con totales sin plan,
+inválida no guardada, borrado recalcula, toma del plan suma al
+resumen y no se duplica, toma sin plan avisa). Sin debilitar ningún
+test existente. La verificación es la CI de GitHub (en local no
+compila); compila + unitarios no es prueba en el móvil de Manu: eso
+lo decide su prueba del lunes en Fitness Park Aljub. Siguiente hueco
+natural: peso y medidas con fecha en Evolución.
