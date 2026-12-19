@@ -39,4 +39,12 @@ interface RepositorioSesionEntrenamiento {
      * @return Número de sesiones marcadas como completas en esa semana.
      */
     suspend fun sesionesCompletadasSemana(fecha: LocalDate): Int
+
+    /**
+     * @brief Elimina una sesión del historial por su identificador.
+     * Las series de la sesión las borra el caso de uso correspondiente para
+     * que no queden huérfanas contando en récords y evolución.
+     * @param id Identificador de la sesión a eliminar.
+     */
+    suspend fun eliminarSesion(id: String)
 }

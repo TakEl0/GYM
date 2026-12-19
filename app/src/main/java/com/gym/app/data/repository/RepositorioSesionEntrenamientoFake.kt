@@ -44,4 +44,8 @@ class RepositorioSesionEntrenamientoFake : RepositorioSesionEntrenamiento {
             sesion.completo && !fechaSesion.isBefore(inicioSemana) && !fechaSesion.isAfter(finSemana)
         }
     }
+
+    override suspend fun eliminarSesion(id: String) {
+        sesiones.value = sesiones.value.filter { it.id != id }
+    }
 }

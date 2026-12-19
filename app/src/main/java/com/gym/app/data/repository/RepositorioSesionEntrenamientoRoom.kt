@@ -10,6 +10,7 @@ import com.gym.app.data.mapper.aDominio
 import com.gym.app.data.mapper.aEntidad
 import com.gym.app.data.remote.ClienteSupabase
 import com.gym.app.data.remote.dto.DtoEntrenamientoRemoto
+import com.gym.app.domain.model.RangoSemanaSesiones
 import com.gym.app.domain.model.SesionEntrenamiento
 import com.gym.app.domain.repository.RepositorioSesionEntrenamiento
 import io.github.jan.supabase.gotrue.auth
@@ -17,7 +18,6 @@ import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
-import java.time.ZoneId
 
 /**
  * @class RepositorioSesionEntrenamientoRoom
@@ -39,8 +39,9 @@ class RepositorioSesionEntrenamientoRoom(private val context: Context) : Reposit
 
     override fun observarSesiones(inicio: LocalDate, fin: LocalDate): Flow<List<SesionEntrenamiento>> {
         val userId = obtenerUserIdActual()
-        val inicioEpoch = inicio.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        val finEpoch = fin.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        // Rango inclusivo por días completos: antes el fin era el último día
+        // a las 00:00 y una sesión del domingo desaparecía del historial.
+        val (inicioEpoch, finEpoch) = RangoSemanaSesiones.limitesEpoch(inicio, fin)
         return db.daoSesionEntrenamiento().observarSesiones(userId, inicioEpoch, finEpoch)
             .map { lista -> lista.map { it.aDominio() } }
     }
@@ -53,11 +54,19 @@ class RepositorioSesionEntrenamientoRoom(private val context: Context) : Reposit
 
     override suspend fun sesionesCompletadasSemana(fecha: LocalDate): Int {
         val userId = obtenerUserIdActual()
-        val inicioSemana = fecha.minusDays((fecha.dayOfWeek.value - 1).toLong())
-            .atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        val finSemana = fecha.plusDays((7 - fecha.dayOfWeek.value).toLong())
-            .atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        return db.daoSesionEntrenamiento().contarCompletadasSemana(userId, inicioSemana, finSemana)
+        // Mismo rango inclusivo lunes-domingo completo que el historial,
+        // para que el domingo también cuente en el volumen semanal.
+        val lunes = RangoSemanaSesiones.inicioSemana(fecha)
+        val (inicioEpoch, finEpoch) = RangoSemanaSesiones.limitesEpoch(
+            lunes, RangoSemanaSesiones.finSemana(lunes)
+        )
+        return db.daoSesionEntrenamiento().contarCompletadasSemana(userId, inicioEpoch, finEpoch)
+    }
+
+    override suspend fun eliminarSesion(id: String) {
+        // Borrado local del historial. No hay descarga de sesiones que la
+        // resucite; la copia remota, si se subió, no se toca desde aquí.
+        db.daoSesionEntrenamiento().eliminar(id)
     }
 
     private suspend fun intentarSubirRemoto(entidad: com.gym.app.data.local.entidad.EntidadSesionEntrenamiento) {

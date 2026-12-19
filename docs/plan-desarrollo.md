@@ -864,3 +864,40 @@ Manu: eso lo decide su prueba del lunes en Fitness Park Aljub. Hasta
 que Manu cree el secreto `GYM_DEBUG_KEYSTORE_BASE64` y pegue el bloque
 `env`, instalar puede pedir desinstalar una vez más perdiendo datos
 locales, y sin el paso KVM el emulador seguirá rojo por timeout.
+
+## Historial de verdad: domingo, semanas, detalle y borrado (2026-12-19)
+
+Bloque de acabado/fiabilidad para la prueba del lunes 2026-12-21 en Fitness
+Park Aljub, tras auditar el flujo completo. El hueco de mayor valor estaba al
+final del flujo: el historial (Sesiones) solo enseñaba la semana actual, sin
+detalle por sesión y sin poder borrar, y escondía un fallo real.
+
+- **Fallo del domingo arreglado**: el repositorio Room convertía el día final
+  del rango a las 00:00, así que una sesión del domingo después de medianoche
+  desaparecía del historial y del contador de completadas (el fake de tests sí
+  la incluía, por eso no saltó). Ahora el rango es inclusivo por días completos
+  (`RangoSemanaSesiones.limitesEpoch`, cálculo puro con tests) y se usa igual
+  en historial y en volumen semanal.
+- **Semanas navegables**: flechas grandes (48 dp) para mirar semanas anteriores
+  y volver a la actual; nunca se entra en una semana futura. La sesión más
+  reciente va arriba y la fecha lleva la hora. Registrar a mano mirando una
+  semana pasada vuelve a la actual para ver dónde ha caído la sesión.
+- **Detalle por sesión**: tocar una sesión despliega sus series reales agrupadas
+  por ejercicio en orden de ejecución (peso × reps con coma decimal,
+  calentamiento marcado y fuera del volumen, RPE, mejor serie y volumen total).
+  Una sesión registrada a mano sin series lo explica en vez de enseñar un hueco;
+  si la lectura falla, el error se ve dentro de la fila y se reintenta tocando.
+- **Eliminar sesión**: con confirmación, borra la sesión y sus series para que
+  no queden huérfanas contando en récords y evolución; doble toque protegido,
+  confirmación visible y error enseñado si falla. El borrado es local (no hay
+  descarga de sesiones que la resucite; la copia remota no se toca).
+
+Tests unitarios nuevos: `HistorialSesionesTest` (domingo incluido hasta el
+último instante, no entrar en semana futura, detalle agrupado con volumen solo
+de efectivas/mejor serie/RPE, sesión manual sin series, borrado con series sin
+tocar otras sesiones, id vacío) y `SesionesHistorialViewModelTest` (orden
+reciente primero, navegación de semanas con tope, desplegar/replegar detalle,
+eliminar con confirmación, registrar desde semana pasada). Sin debilitar
+ningún test existente. La verificación es la CI de GitHub (en local no
+compila); compila + unitarios no es prueba en el móvil de Manu: eso lo decide
+su prueba del lunes en Fitness Park Aljub.

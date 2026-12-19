@@ -30,6 +30,9 @@ interface DaoSesionEntrenamiento {
     @Query("SELECT * FROM sesion_entrenamiento WHERE sincronizado = 0")
     suspend fun obtenerPendientesSincronizar(): List<EntidadSesionEntrenamiento>
 
+    @Query("DELETE FROM sesion_entrenamiento WHERE id = :id")
+    suspend fun eliminar(id: String)
+
     @Query("UPDATE sesion_entrenamiento SET sincronizado = 1 WHERE id = :id")
     suspend fun marcarSincronizado(id: String)
 }
