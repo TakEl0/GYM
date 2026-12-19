@@ -108,6 +108,12 @@ fun PantallaNutricionGYM(
             Spacer(modifier = Modifier.height(8.dp))
             CabeceraNutricion()
             Spacer(modifier = Modifier.height(12.dp))
+            SelectorFechaNutricion(
+                fecha = estado.fechaSeleccionada,
+                onMover = viewModel::cambiarFecha,
+                onHoy = viewModel::irAHoy
+            )
+            Spacer(modifier = Modifier.height(12.dp))
             OutlinedButton(
                 onClick = { selectorPdfDieta.launch(arrayOf("application/pdf")) },
                 enabled = !estado.importandoDieta,
@@ -169,6 +175,7 @@ fun PantallaNutricionGYM(
             Spacer(modifier = Modifier.height(20.dp))
 
             TarjetaAgua(
+                esHoy = estado.esHoy,
                 aguaHoyMl = estado.aguaHoyMl,
                 objetivoMl = estado.objetivoAguaMl,
                 onAnadir = viewModel::registrarAgua,
@@ -177,6 +184,7 @@ fun PantallaNutricionGYM(
             Spacer(modifier = Modifier.height(16.dp))
 
             SeccionComidaReal(
+                esHoy = estado.esHoy,
                 ingestasHoy = estado.ingestasHoy,
                 totales = estado.totalesComidaReal,
                 guardando = estado.guardandoComida,
@@ -187,13 +195,19 @@ fun PantallaNutricionGYM(
             )
             Spacer(modifier = Modifier.height(16.dp))
 
-            TarjetaResumenSemanalAdherencia(resumen = estado.resumenSemanalAdherencia)
+            TarjetaResumenSemanalAdherencia(
+                resumen = estado.resumenSemanalAdherencia,
+                esSemanaActual = estado.esSemanaActual
+            )
             Spacer(modifier = Modifier.height(16.dp))
 
             val plan = estado.planHoy
             if (plan == null) {
                 if (!estado.cargando) {
-                    EstadoVacioPlan(onImportarDieta = { alNavegar(RutasSegundoNivelGYM.IMPORTAR) })
+                    EstadoVacioPlan(
+                        esHoy = estado.esHoy,
+                        onImportarDieta = { alNavegar(RutasSegundoNivelGYM.IMPORTAR) }
+                    )
                     Spacer(modifier = Modifier.height(16.dp))
                     // Sin dieta importada también se puede marcar cómo ha ido
                     // cada toma fija del día; se guarda igual que con plan.

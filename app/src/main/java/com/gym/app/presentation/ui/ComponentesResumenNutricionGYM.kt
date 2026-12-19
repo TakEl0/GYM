@@ -83,7 +83,10 @@ import kotlin.math.round
  * @param resumen Conteos y porcentaje ya calculados por el ViewModel.
  */
 @Composable
-internal fun TarjetaResumenSemanalAdherencia(resumen: ResumenSemanalAdherencia) {
+internal fun TarjetaResumenSemanalAdherencia(
+    resumen: ResumenSemanalAdherencia,
+    esSemanaActual: Boolean = true
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(RadioTarjetaPremium),
@@ -98,7 +101,11 @@ internal fun TarjetaResumenSemanalAdherencia(resumen: ResumenSemanalAdherencia) 
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "De lunes a domingo · la comida libre no penaliza",
+                text = if (esSemanaActual) {
+                    "De lunes a domingo · la comida libre no penaliza"
+                } else {
+                    "Semana del día que estás mirando · de lunes a domingo"
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -108,9 +115,17 @@ internal fun TarjetaResumenSemanalAdherencia(resumen: ResumenSemanalAdherencia) 
             if (porcentaje == null) {
                 Text(
                     text = if (resumen.totalMarcas == 0) {
-                        "Aún no has marcado ninguna comida esta semana."
+                        if (esSemanaActual) {
+                            "Aún no has marcado ninguna comida esta semana."
+                        } else {
+                            "Aún no hay ninguna comida marcada esa semana."
+                        }
                     } else {
-                        "Solo hay comidas libres marcadas esta semana; " +
+                        (if (esSemanaActual) {
+                            "Solo hay comidas libres marcadas esta semana; "
+                        } else {
+                            "Solo hay comidas libres marcadas esa semana; "
+                        }) +
                             "todavía no hay porcentaje de cumplimiento."
                     },
                     style = MaterialTheme.typography.bodyMedium,
@@ -260,6 +275,7 @@ internal fun ConteoAdherencia(etiqueta: String, cantidad: Int, modifier: Modifie
 
 @Composable
 internal fun TarjetaAgua(
+    esHoy: Boolean = true,
     aguaHoyMl: Int,
     objetivoMl: Int,
     onAnadir: (Int) -> Unit,
@@ -297,7 +313,7 @@ internal fun TarjetaAgua(
                 Spacer(modifier = Modifier.size(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Agua de hoy",
+                        text = if (esHoy) "Agua de hoy" else "Agua de ese día",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.SemiBold

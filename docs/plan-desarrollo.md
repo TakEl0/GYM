@@ -1013,3 +1013,39 @@ error de peso cero al nuevo mensaje de rango, más claro. La
 verificación es la CI de GitHub (en local no compila); compila +
 unitarios no es prueba en el móvil de Manu: eso lo decide su prueba
 del lunes en Fitness Park Aljub.
+
+## Nutrición con fecha de verdad (2026-12-19, tarde)
+
+Bloque para la prueba del lunes 2026-12-21 en Fitness Park Aljub, en la
+misma línea que peso y medidas con fecha de esta mañana. El hueco:
+Nutrición estaba fijada a hoy, así que el agua, la adherencia o la comida
+que se te olvidaba anotar ayer ya no se podía corregir y la semana
+quedaba falseada.
+
+- **Selector de día** en Nutrición: hoy por defecto, flechas de día y de
+  semana para ir a un día pasado y botón «Hoy»; nunca deja pasar de hoy
+  (lógica pura `FechaNutricion` con tests). La pantalla dice en claro en
+  qué día caerá lo que anotes.
+- **Todo el día mirado, no solo una parte**: agua (con deshacer del último
+  vaso de ese día), adherencia por toma, plan importado de ese día,
+  comida real con sus totales y resumen planificado frente a consumido
+  pasan a ser los del día elegido; los títulos dejan de decir «de hoy»
+  cuando miras un día pasado. El resumen semanal es el de la semana del
+  día mirado, no siempre la actual.
+- **Agua por fecha sin migración**: cada registro ya guardaba su instante;
+  un día pasado se anota a mediodía de ese día y entra en su total sin
+  tocar el de hoy. Fecha futura rechazada en el repositorio.
+- **Rebalanceo solo hoy**: en un día pasado no hay tomas que queden, y la
+  pantalla lo dice en vez de proponer ajustes sin sentido. La importación
+  de dieta en PDF sigue anclada a hoy de verdad, como hasta ahora.
+- Cambiar de día cancela los colectores del día anterior antes de
+  relanzar: un día viejo no pisa los datos del nuevo ni se acumulan
+  colectores al navegar.
+
+Tests unitarios nuevos: `NutricionFechaTest` (mover la fecha nunca pasa
+de hoy, anotar ayer no toca hoy en agua/adherencia/comida y deshacer
+deshace lo de ayer, resumen semanal de la semana del día mirado y
+rebalanceo solo hoy). Sin debilitar ningún test existente. La
+verificación es la CI de GitHub (en local no compila); compila +
+unitarios no es prueba en el móvil de Manu: eso lo decide su prueba del
+lunes en Fitness Park Aljub.

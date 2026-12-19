@@ -63,6 +63,7 @@ import com.gym.app.domain.model.nombreTomaComidaReal
  */
 @Composable
 internal fun SeccionComidaReal(
+    esHoy: Boolean = true,
     ingestasHoy: List<IngestaRegistrada>,
     totales: TotalesComidaReal,
     guardando: Boolean,
@@ -80,15 +81,22 @@ internal fun SeccionComidaReal(
 ) {
     var formularioAbierto by remember { mutableStateOf(false) }
 
-    TituloSeccionPremium(texto = "Lo que has comido hoy")
+    TituloSeccionPremium(
+        texto = if (esHoy) "Lo que has comido hoy" else "Lo que comiste ese día"
+    )
     Spacer(modifier = Modifier.height(8.dp))
     TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
         Column {
             if (totales.numeroComidas == 0) {
                 Text(
-                    text = "Todavía no has registrado ninguna comida hoy. " +
-                        "Registra lo que comas y el resumen del día dejará " +
-                        "de salir a cero.",
+                    text = if (esHoy) {
+                        "Todavía no has registrado ninguna comida hoy. " +
+                            "Registra lo que comas y el resumen del día " +
+                            "dejará de salir a cero."
+                    } else {
+                        "Ese día no hay ninguna comida registrada. " +
+                            "Puedes anotarla ahora y caerá en ese día."
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

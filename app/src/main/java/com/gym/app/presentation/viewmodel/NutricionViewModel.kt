@@ -24,6 +24,8 @@ import com.gym.app.domain.model.ResumenNutricional
 import com.gym.app.domain.model.ResumenSemanalAdherencia
 import com.gym.app.domain.model.TotalesComidaReal
 import com.gym.app.domain.model.momentoDiaComidaReal
+import com.gym.app.domain.model.moverFechaNutricion
+import com.gym.app.domain.model.referenciaFechaNutricion
 import com.gym.app.domain.model.nombreTomaComidaReal
 import com.gym.app.domain.model.totalesComidaReal
 import com.gym.app.domain.model.validarComidaReal
@@ -40,6 +42,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -90,8 +93,23 @@ data class EstadoNutricion(
     /** Guardado o borrado de una comida real en curso (anti doble toque). */
     val guardandoComida: Boolean = false,
     /** Confirmación visible de la última comida registrada o borrada. */
-    val mensajeComida: String? = null
-)
+    val mensajeComida: String? = null,
+    /**
+     * Día que se está mirando y corrigiendo: hoy por defecto, se puede
+     * ir hacia atrás (agua, adherencia y comida de ayer se anotan en
+     * ayer) y nunca pasar de hoy.
+     */
+    val fechaSeleccionada: LocalDate = LocalDate.now()
+) {
+    /** True si el día mirado es hoy (el caso normal al abrir). */
+    val esHoy: Boolean
+        get() = fechaSeleccionada == LocalDate.now()
+
+    /** True si la semana del día mirado es la semana actual. */
+    val esSemanaActual: Boolean
+        get() = rangoSemanaLunesDomingo(fechaSeleccionada) ==
+            rangoSemanaLunesDomingo(LocalDate.now())
+}
 
 /**
  * @class NutricionViewModel
@@ -140,29 +158,77 @@ class NutricionViewModel(
     private val _estado = MutableStateFlow(EstadoNutricion())
     val estado: StateFlow<EstadoNutricion> = _estado.asStateFlow()
 
-    /** Fecha de referencia del día observado (hoy). */
+    /** Hoy de verdad: ancla de la importación de dieta y tope del selector. */
     private val fechaHoy: LocalDate = LocalDate.now()
+
+    /** Día mirado ahora mismo (hoy o pasado, nunca futuro). */
+    private val fechaDia: LocalDate
+        get() = _estado.value.fechaSeleccionada
+
+    /** Colectores del día mirado; al cambiar de día se cancelan y se relanzan. */
+    private val trabajosObservacion = mutableListOf<Job>()
 
     init {
         iniciarObservacion()
     }
 
     /**
-     * @brief Inicia la observación reactiva del plan de comidas y de las ingestas
-     * del día. Cada vez que cualquiera de los dos flujos emite un nuevo valor, se
-     * recalcula el resumen nutricional y se actualiza el estado.
+     * @brief Mueve el día mirado (negativo hacia atrás, día o semana)
+     * sin pasar nunca de hoy y relanza la observación de ese día: agua,
+     * adherencia, plan, comida real y resumen semanal pasan a ser los
+     * de ese día, y lo que se anote cae en ese día, no en hoy.
+     */
+    fun cambiarFecha(dias: Long) {
+        val destino = moverFechaNutricion(fechaDia, dias, LocalDate.now())
+        if (destino == fechaDia) return
+        _estado.update {
+            it.copy(
+                fechaSeleccionada = destino,
+                cargando = true,
+                ajustesRebalanceo = emptyList(),
+                error = null,
+                mensajeComida = null
+            )
+        }
+        iniciarObservacion()
+    }
+
+    /** @brief Vuelve al día de hoy desde un día pasado. */
+    fun irAHoy() {
+        if (fechaDia == LocalDate.now()) return
+        _estado.update {
+            it.copy(
+                fechaSeleccionada = LocalDate.now(),
+                cargando = true,
+                ajustesRebalanceo = emptyList(),
+                error = null,
+                mensajeComida = null
+            )
+        }
+        iniciarObservacion()
+    }
+
+    /**
+     * @brief Inicia la observación reactiva del día mirado: agua,
+     * adherencia del día y de su semana (lunes a domingo), plan e
+     * ingestas. Al cambiar de día los colectores anteriores se cancelan
+     * antes de relanzar, para que un día viejo no pise los datos del
+     * nuevo ni se acumulen colectores.
      */
     fun iniciarObservacion() {
+        val fecha = fechaDia
+        trabajosObservacion.forEach { it.cancel() }
+        trabajosObservacion.clear()
         // Cada flujo lleva su red: si una lectura local falla, se dice en
         // pantalla y la carga termina, en vez de morir en silencio y dejar
         // la pantalla «cargando» o con datos viejos sin explicación.
         repositorioAgua?.let { repo ->
-            viewModelScope.launch {
-                repo.observarTotalHoy()
+            trabajosObservacion += viewModelScope.launch {
+                repo.observarTotalEnFecha(fecha)
                     .catch { excepcion ->
                         if (excepcion is CancellationException) throw excepcion
                         _estado.update {
-                            it.copy(error = "No se pudo leer el agua de hoy.")
+                            it.copy(error = "No se pudo leer el agua de ese día.")
                         }
                     }
                     .collect { total ->
@@ -176,14 +242,14 @@ class NutricionViewModel(
             }
         }
         repositorioAdherencia?.let { repo ->
-            viewModelScope.launch {
-                repo.observarDia(fechaHoy)
+            trabajosObservacion += viewModelScope.launch {
+                repo.observarDia(fecha)
                     .catch { excepcion ->
                         if (excepcion is CancellationException) throw excepcion
                         _estado.update {
                             it.copy(
                                 error = "No se pudo leer cómo han ido " +
-                                    "tus comidas de hoy."
+                                    "tus comidas de ese día."
                             )
                         }
                     }
@@ -197,16 +263,17 @@ class NutricionViewModel(
                         }
                     }
             }
-            // Resumen semanal: marcas de lunes a domingo de la semana actual.
-            val (lunes, domingo) = rangoSemanaLunesDomingo(fechaHoy)
-            viewModelScope.launch {
+            // Resumen semanal: marcas de lunes a domingo de la semana
+            // del día mirado (mirando ayer de la semana pasada, su semana).
+            val (lunes, domingo) = rangoSemanaLunesDomingo(fecha)
+            trabajosObservacion += viewModelScope.launch {
                 repo.observarRango(lunes, domingo)
                     .catch { excepcion ->
                         if (excepcion is CancellationException) throw excepcion
                         _estado.update {
                             it.copy(
                                 error = "No se pudo leer la adherencia " +
-                                    "de esta semana."
+                                    "de esa semana."
                             )
                         }
                     }
@@ -220,9 +287,9 @@ class NutricionViewModel(
                     }
             }
         }
-        viewModelScope.launch {
-            repositorioPlanComida.observarPlanDeHoy(fechaHoy)
-                .combine(repositorioIngesta.observarIngestasDelDia(fechaHoy)) { plan, ingestas ->
+        trabajosObservacion += viewModelScope.launch {
+            repositorioPlanComida.observarPlanDeHoy(fecha)
+                .combine(repositorioIngesta.observarIngestasDelDia(fecha)) { plan, ingestas ->
                     plan to ingestas
                 }
                 .catch { excepcion ->
@@ -230,7 +297,7 @@ class NutricionViewModel(
                     _estado.update {
                         it.copy(
                             cargando = false,
-                            error = "No se pudo cargar tu plan de comidas de hoy."
+                            error = "No se pudo cargar tu plan de comidas de ese día."
                         )
                     }
                 }
@@ -257,6 +324,16 @@ class NutricionViewModel(
      */
     fun rebalancear() {
         if (_estado.value.rebalanceando) return
+        if (!_estado.value.esHoy) {
+            _estado.update {
+                it.copy(
+                    error = "El rebalanceo ajusta las tomas que quedan hoy; " +
+                        "en un día pasado no hay nada que rebalancear. " +
+                        "Vuelve a hoy para usarlo."
+                )
+            }
+            return
+        }
         val plan = _estado.value.planHoy
         if (plan == null) {
             _estado.update {
@@ -303,7 +380,8 @@ class NutricionViewModel(
         viewModelScope.launch {
             // Antes el fallo se tragaba en silencio: tocabas +250 ml y no
             // pasaba nada ni se decía por qué.
-            runCatching { repo.registrar(mililitros) }
+            val fecha = fechaDia
+            runCatching { repo.registrarEnFecha(fecha, mililitros) }
                 .onSuccess { _estado.update { it.copy(error = null) } }
                 .onFailure { excepcion ->
                     _estado.update {
@@ -329,14 +407,15 @@ class NutricionViewModel(
             return
         }
         viewModelScope.launch {
-            runCatching { repo.deshacerUltimoDeHoy() }
+            val fecha = fechaDia
+            runCatching { repo.deshacerUltimoEnFecha(fecha) }
                 .onSuccess { deshecho ->
                     _estado.update {
                         it.copy(
                             error = if (deshecho) {
                                 null
                             } else {
-                                "Hoy todavía no hay agua registrada que deshacer."
+                                "Ese día todavía no hay agua registrada que deshacer."
                             }
                         )
                     }
@@ -375,12 +454,13 @@ class NutricionViewModel(
             return
         }
         val yaMarcado = _estado.value.adherenciaHoy[tipoIngesta] == estadoAdherencia
+        val fecha = fechaDia
         viewModelScope.launch {
             runCatching {
                 if (yaMarcado) {
-                    repo.desmarcar(fechaHoy, tipoIngesta)
+                    repo.desmarcar(fecha, tipoIngesta)
                 } else {
-                    repo.marcar(fechaHoy, tipoIngesta, estadoAdherencia)
+                    repo.marcar(fecha, tipoIngesta, estadoAdherencia)
                 }
             }.onFailure { excepcion ->
                 _estado.update {
@@ -431,7 +511,7 @@ class NutricionViewModel(
                 carbohidratosG = validada.carbohidratosG,
                 grasasG = validada.grasasG,
                 tipoIngesta = validada.tipoIngesta,
-                fecha = fechaHoy,
+                fecha = fechaDia,
                 momentoDia = momentoDiaComidaReal(LocalTime.now()),
                 origen = IngestaRegistrada.ORIGEN_MANUAL
             ),
@@ -452,8 +532,9 @@ class NutricionViewModel(
         if (toma == null) {
             _estado.update {
                 it.copy(
-                    error = "Esa toma no está en el plan de hoy; " +
-                        "registra la comida a mano."
+                    error = "Esa toma no está en el plan de " +
+                        referenciaFechaNutricion(fechaDia, LocalDate.now()) +
+                        "; registra la comida a mano."
                 )
             }
             return
@@ -462,8 +543,10 @@ class NutricionViewModel(
             _estado.update {
                 it.copy(
                     error = "${nombreTomaComidaReal(tipoIngesta)} ya está " +
-                        "registrada hoy. Si fue un error, bórrala en " +
-                        "«Lo que has comido hoy» y vuelve a registrarla."
+                        "registrada " +
+                        referenciaFechaNutricion(fechaDia, LocalDate.now()) +
+                        ". Si fue un error, bórrala en la lista de comidas " +
+                        "de ese día y vuelve a registrarla."
                 )
             }
             return
@@ -487,7 +570,7 @@ class NutricionViewModel(
                 carbohidratosG = toma.carbohidratosG,
                 grasasG = toma.grasasG,
                 tipoIngesta = tipoIngesta,
-                fecha = fechaHoy,
+                fecha = fechaDia,
                 momentoDia = momentoDiaComidaReal(LocalTime.now()),
                 origen = IngestaRegistrada.ORIGEN_IMPORTADA
             ),

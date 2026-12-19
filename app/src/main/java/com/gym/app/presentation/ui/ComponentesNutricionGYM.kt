@@ -197,7 +197,7 @@ internal fun CabeceraNutricion() {
  * @param onImportarDieta Acción del botón "Importar dieta".
  */
 @Composable
-internal fun EstadoVacioPlan(onImportarDieta: () -> Unit) {
+internal fun EstadoVacioPlan(esHoy: Boolean = true, onImportarDieta: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(RadioTarjetaPremium),
@@ -224,14 +224,24 @@ internal fun EstadoVacioPlan(onImportarDieta: () -> Unit) {
             }
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "No hay plan de comidas para hoy",
+                text = if (esHoy) {
+                    "No hay plan de comidas para hoy"
+                } else {
+                    "No hay plan de comidas para ese día"
+                },
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.SemiBold
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Importa tu dieta (PDF) para comenzar el seguimiento del plan del día.",
+                text = if (esHoy) {
+                    "Importa tu dieta (PDF) para comenzar el seguimiento " +
+                        "del plan del día."
+                } else {
+                    "Ese día no tenía plan importado; aun así puedes " +
+                        "anotar el agua, las comidas y la adherencia."
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
