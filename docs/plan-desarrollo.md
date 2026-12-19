@@ -901,3 +901,44 @@ eliminar con confirmación, registrar desde semana pasada). Sin debilitar
 ningún test existente. La verificación es la CI de GitHub (en local no
 compila); compila + unitarios no es prueba en el móvil de Manu: eso lo decide
 su prueba del lunes en Fitness Park Aljub.
+
+## Agenda e Inicio de verdad: programación semanal real (2026-12-19)
+
+Bloque de la mañana para la prueba del lunes 2026-12-21 en Fitness Park
+Aljub. El hueco: las rutinas guardan sus días de semana en el editor, pero
+Inicio y Agenda leían solo la tabla de entrenamientos importados
+(Naturvitia). Sin importación, el lunes Inicio decía «Sin sesión», la
+Agenda «Día de descanso» y «Esta semana» contaba todos los entrenos
+completos de la historia sobre un total inventado.
+
+- **Lógica pura `AgendaEntrenos`** (dominio, sin migración): cruza sesiones
+  reales, rutinas previstas por día de semana (1 = lunes) y entrenamientos
+  importados sin duplicar una sesión real con el mismo nombre y día.
+  Semana lunes a domingo con el domingo incluido; sin rutinas previstas el
+  total es lo ya hecho, nunca un «3/0» ni un denominador inventado.
+- **Inicio**: «Hoy toca» sale de la rutina prevista hoy (o del importado
+  de hoy como respaldo), marcada «Hoy · hecha» si ya hay sesión suya, con
+  botón «Entrenar ahora» que lanza el entrenamiento en vivo de esa rutina.
+  «Esta semana» cuenta sesiones reales de la semana sobre previstas.
+- **Agenda**: puntos del mes para sesiones hechas, importados y previstas
+  desde hoy (una prevista pasada sin registrar no se pinta como entreno);
+  detalle del día con lo hecho primero (series y minutos reales), lo
+  previsto sin registrar después («Previsto hoy» con botón «Entrenar
+  ahora» solo hoy; en pasado, «sin registrar», sin afirmar que no entrenó)
+  y lo importado que no duplique. Contadores del mes reales. Cambiar de
+  mes o recargar Inicio ya no acumula colectores de meses viejos.
+- La tabla de entrenamientos importados no se toca: queda para
+  compatibilidad e importación. Sin Supabase y sin decisión nueva de Manu:
+  los días ya los elige él en el editor de rutinas.
+
+Tests unitarios nuevos: `AgendaEntrenosTest` (rutina del lunes como sesión
+de hoy, semana con domingo incluido y sesiones fuera de semana fuera, sin
+previstas sin denominador inventado, sesión de hoy marca hecha, día sin
+duplicar importado, puntos sin pintar previstas pasadas) y
+`AgendaInicioViewModelTest` (Inicio con rutina de hoy y semana real sin
+importados; Agenda con prevista y sesión de hoy). Sin debilitar ningún
+test existente. La verificación es la CI de GitHub (en local no compila);
+compila + unitarios no es prueba en el móvil de Manu: eso lo decide su
+prueba del lunes en Fitness Park Aljub. Siguiente hueco natural, turno de
+tarde: registrar la comida real en Nutrición (hoy solo adherencia; el
+backend de ingestas existe sin pantalla).

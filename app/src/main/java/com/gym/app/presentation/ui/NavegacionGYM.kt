@@ -286,7 +286,10 @@ private fun ContenidoAutenticado(contenedor: ContenedorDependencias) {
                 )
             }
             composable(DestinoGYM.CALENDARIO.ruta) {
-                PantallaCalendarioEntrenosGYM(contenedor = contenedor)
+                PantallaCalendarioEntrenosGYM(
+                    contenedor = contenedor,
+                    alNavegar = { ruta -> controlador.navigate(ruta) }
+                )
             }
             composable(DestinoGYM.NUTRICION.ruta) {
                 PantallaNutricionGYM(

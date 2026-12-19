@@ -111,7 +111,16 @@ fun PantallaDashboardGYM(
             AccesosAvanzados(onNavegar = alNavegar)
             Spacer(modifier = Modifier.height(16.dp))
             estado.entrenamientoDeHoy?.let { entrenamiento ->
-                TarjetaProximaRutina(entrenamiento)
+                TarjetaProximaRutina(
+                    entrenamiento = entrenamiento,
+                    alEntrenar = estado.rutinaHoyId?.let { rutinaId ->
+                        {
+                            alNavegar(
+                                "${RutasSegundoNivelGYM.SESION_ACTIVA}/$rutinaId"
+                            )
+                        }
+                    }
+                )
                 Spacer(modifier = Modifier.height(16.dp))
             }
             TarjetaProximasComidas()

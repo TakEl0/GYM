@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -327,7 +328,10 @@ private fun TarjetaAcceso(
  * @param entrenamiento Rutina de entrenamiento a mostrar.
  */
 @Composable
-internal fun TarjetaProximaRutina(entrenamiento: Entrenamiento) {
+internal fun TarjetaProximaRutina(
+    entrenamiento: Entrenamiento,
+    alEntrenar: (() -> Unit)? = null
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(RadioTarjetaPremium),
@@ -335,7 +339,7 @@ internal fun TarjetaProximaRutina(entrenamiento: Entrenamiento) {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Próxima rutina",
+                text = if (entrenamiento.completo) "Hoy · hecha" else "Hoy toca",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -346,23 +350,52 @@ internal fun TarjetaProximaRutina(entrenamiento: Entrenamiento) {
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.SemiBold
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = entrenamiento.grupoMuscular.joinToString(" · "),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            BarraProgresoPremium(
-                progreso = entrenamiento.progresoPorcentaje / 100f,
-                color = MaterialTheme.colorScheme.tertiary
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "${entrenamiento.ejerciciosRealizados}/${entrenamiento.totalEjercicios} ejercicios · ${entrenamiento.progresoPorcentaje}%",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            val detalle = entrenamiento.grupoMuscular
+                .filter { it.isNotBlank() }
+                .joinToString(" · ")
+            if (detalle.isNotBlank()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = detalle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (entrenamiento.totalEjercicios > 0) {
+                Spacer(modifier = Modifier.height(12.dp))
+                BarraProgresoPremium(
+                    progreso = entrenamiento.progresoPorcentaje / 100f,
+                    color = MaterialTheme.colorScheme.tertiary
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "${entrenamiento.ejerciciosRealizados}/${entrenamiento.totalEjercicios} ejercicios · ${entrenamiento.progresoPorcentaje}%",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else if (entrenamiento.seriesTotales > 0) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "${entrenamiento.seriesTotales} series previstas",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (alEntrenar != null) {
+                Spacer(modifier = Modifier.height(14.dp))
+                Button(
+                    onClick = alEntrenar,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        if (entrenamiento.completo) {
+                            "Entrenar otra vez"
+                        } else {
+                            "Entrenar ahora"
+                        }
+                    )
+                }
+            }
         }
     }
 }

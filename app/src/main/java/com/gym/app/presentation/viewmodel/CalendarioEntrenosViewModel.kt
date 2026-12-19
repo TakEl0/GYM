@@ -1,86 +1,131 @@
 /**
  * @file CalendarioEntrenosViewModel.kt
- * @brief ViewModel de la pantalla de calendario personal de entrenamientos.
- * Gestiona el mes visible, los entrenamientos programados en ese rango y el
- * día seleccionado, exponiendo el estado inmutable mediante StateFlow.
+ * @brief ViewModel de la Agenda: sesiones reales, rutinas previstas e importados.
+ *
+ * La agenda cruza las sesiones de verdad registradas, las rutinas previstas
+ * por día de semana y los entrenamientos importados, con la lógica pura de
+ * [AgendaEntrenos]. Antes solo leía los importados, así que entrenar en vivo
+ * no dejaba rastro en el calendario.
  */
 package com.gym.app.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gym.app.di.ContenedorDependencias
+import com.gym.app.domain.model.AgendaEntrenos
+import com.gym.app.domain.model.DiaAgenda
 import com.gym.app.domain.model.Entrenamiento
+import com.gym.app.domain.model.Rutina
+import com.gym.app.domain.model.SesionEntrenamiento
+import com.gym.app.domain.repository.RepositorioRutina
+import com.gym.app.domain.repository.RepositorioSesionEntrenamiento
 import com.gym.app.domain.usecase.entrenamiento.ObservarEntrenamientosCalendarioCasoUso
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /**
  * @data class EstadoCalendarioEntrenos
- * @brief Estado inmutable de la pantalla de calendario de entrenos.
+ * @brief Estado inmutable de la Agenda.
  * @property mesVisible Mes calendario que se está mostrando.
- * @property entrenamientos Entrenamientos comprendidos en el rango del mes visible.
- * @property diaSeleccionado Día del mes seleccionado por el usuario (o null).
+ * @property entrenamientos Entrenamientos importados del mes visible.
+ * @property sesiones Sesiones reales registradas en el mes visible.
+ * @property rutinas Rutinas del usuario (para las previstas por día).
+ * @property diaSeleccionado Día seleccionado por el usuario (o null).
  * @property cargando Indica si se están cargando los datos del mes.
  * @property error Mensaje de error si la carga falla (null en caso normal).
  */
 data class EstadoCalendarioEntrenos(
     val mesVisible: YearMonth = YearMonth.now(),
     val entrenamientos: List<Entrenamiento> = emptyList(),
+    val sesiones: List<SesionEntrenamiento> = emptyList(),
+    val rutinas: List<Rutina> = emptyList(),
     val diaSeleccionado: LocalDate? = null,
     val cargando: Boolean = false,
     val error: String? = null
-)
+) {
+    /** Sesiones reales hechas en el mes visible. */
+    val sesionesHechasMes: Int
+        get() = sesiones.count { it.completo }
+
+    /** Días del mes con punto: hechas, importados y previstas desde hoy. */
+    fun fechasConActividad(hoy: LocalDate = LocalDate.now()): Set<LocalDate> =
+        AgendaEntrenos.fechasConActividad(mesVisible, sesiones, rutinas, entrenamientos, hoy)
+
+    /** Todo lo que la agenda sabe de un día concreto. */
+    fun diaAgenda(fecha: LocalDate): DiaAgenda =
+        AgendaEntrenos.diaAgenda(fecha, sesiones, rutinas, entrenamientos)
+}
 
 /**
  * @class CalendarioEntrenosViewModel
- * @brief Gestiona el estado del calendario personal de entrenamientos.
- * Observa de forma reactiva los entrenamientos del mes visible y permite
- * navegar entre meses y seleccionar un día concreto para ver su detalle.
- * @param contenedor Contenedor de dependencias de la aplicación.
+ * @brief Gestiona la Agenda observando sesiones, rutinas e importados del mes.
+ * Cambiar de mes cancela la observación anterior: antes cada navegación
+ * dejaba un colector vivo acumulando emisiones de meses viejos.
  */
 class CalendarioEntrenosViewModel(
-    contenedor: ContenedorDependencias
+    private val observarEntrenamientosCalendario: ObservarEntrenamientosCalendarioCasoUso,
+    private val repositorioSesion: RepositorioSesionEntrenamiento,
+    private val repositorioRutina: RepositorioRutina
 ) : ViewModel() {
 
-    private val observarEntrenamientosCalendario: ObservarEntrenamientosCalendarioCasoUso =
-        contenedor.observarEntrenamientosCalendarioCasoUso
+    /** Constructor desde el contenedor de dependencias de la app. */
+    constructor(contenedor: ContenedorDependencias) : this(
+        contenedor.observarEntrenamientosCalendarioCasoUso,
+        contenedor.repositorioSesionEntrenamiento,
+        contenedor.repositorioRutina
+    )
 
     private val _estado = MutableStateFlow(
         EstadoCalendarioEntrenos(diaSeleccionado = LocalDate.now())
     )
     val estado: StateFlow<EstadoCalendarioEntrenos> = _estado.asStateFlow()
 
+    private var trabajoMes: Job? = null
+
     init {
         cargarMes(_estado.value.mesVisible)
     }
 
     /**
-     * @brief Carga y observa los entrenamientos del mes indicado.
-     * @param mes Mes calendario cuyos entrenamientos se desean observar.
+     * @brief Carga y observa sesiones, rutinas e importados del mes indicado.
+     * @param mes Mes calendario a mostrar.
      */
     fun cargarMes(mes: YearMonth) {
-        viewModelScope.launch {
-            _estado.update { it.copy(cargando = true, error = null) }
+        trabajoMes?.cancel()
+        trabajoMes = viewModelScope.launch {
+            _estado.update { it.copy(mesVisible = mes, cargando = true, error = null) }
             try {
-                val inicio = mes.atDay(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                val inicio = mes.atDay(1).atStartOfDay(ZoneId.systemDefault())
+                    .toInstant().toEpochMilli()
                 val fin = mes.atEndOfMonth().atTime(23, 59, 59)
                     .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-                observarEntrenamientosCalendario(inicio, fin).collect { lista ->
+                combine(
+                    observarEntrenamientosCalendario(inicio, fin),
+                    repositorioSesion.observarSesiones(mes.atDay(1), mes.atEndOfMonth()),
+                    repositorioRutina.observarRutinas()
+                ) { importados, sesiones, rutinas ->
+                    Triple(importados, sesiones, rutinas)
+                }.collect { (importados, sesiones, rutinas) ->
                     _estado.update {
                         it.copy(
                             mesVisible = mes,
-                            entrenamientos = lista,
+                            entrenamientos = importados,
+                            sesiones = sesiones,
+                            rutinas = rutinas,
                             cargando = false
                         )
                     }
                 }
             } catch (excepcion: Exception) {
+                if (excepcion is kotlinx.coroutines.CancellationException) throw excepcion
                 _estado.update {
                     it.copy(
                         cargando = false,
@@ -96,22 +141,18 @@ class CalendarioEntrenosViewModel(
      * @param desplazamiento Número de meses a desplazar (positivo = siguiente).
      */
     fun cambiarMes(desplazamiento: Int) {
-        val nuevoMes = _estado.value.mesVisible.plusMonths(desplazamiento.toLong())
-        cargarMes(nuevoMes)
+        cargarMes(_estado.value.mesVisible.plusMonths(desplazamiento.toLong()))
     }
 
     /**
-     * @brief Selecciona un día concreto del mes para ver sus entrenamientos.
+     * @brief Selecciona un día concreto del mes para ver su detalle.
      * @param fecha Día seleccionado por el usuario.
      */
     fun seleccionarDia(fecha: LocalDate) {
         _estado.update { it.copy(diaSeleccionado = fecha) }
     }
 
-    /**
-     * @brief Vuelve al mes actual y selecciona hoy, para no perderse
-     * navegando entre meses sin forma de regresar de un toque.
-     */
+    /** @brief Vuelve al mes actual y selecciona hoy de un toque. */
     fun irAHoy() {
         val hoy = LocalDate.now()
         _estado.update { it.copy(diaSeleccionado = hoy) }
@@ -119,15 +160,12 @@ class CalendarioEntrenosViewModel(
     }
 
     /**
-     * @brief Devuelve los entrenamientos programados en un día concreto.
+     * @brief Entrenamientos importados de un día (compatibilidad).
      * @param fecha Día a consultar.
-     * @return Lista de entrenamientos de ese día.
      */
-    fun entrenamientosDelDia(fecha: LocalDate): List<Entrenamiento> {
-        val epochInicio = fecha.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        val epochFin = fecha.atTime(23, 59, 59).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        return _estado.value.entrenamientos.filter {
-            it.fecha in epochInicio..epochFin && it.fecha != 0L
-        }
-    }
+    fun entrenamientosDelDia(fecha: LocalDate): List<Entrenamiento> =
+        _estado.value.diaAgenda(fecha).entrenosImportados
+
+    /** @brief Día completo de agenda: hechas, previstas e importados. */
+    fun diaAgenda(fecha: LocalDate): DiaAgenda = _estado.value.diaAgenda(fecha)
 }

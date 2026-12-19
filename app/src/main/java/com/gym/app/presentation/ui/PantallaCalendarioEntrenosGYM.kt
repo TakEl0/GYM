@@ -72,7 +72,10 @@ private val DIAS_SEMANA = listOf(
  * @param contenedor Contenedor de dependencias de la aplicación.
  */
 @Composable
-fun PantallaCalendarioEntrenosGYM(contenedor: ContenedorDependencias) {
+fun PantallaCalendarioEntrenosGYM(
+    contenedor: ContenedorDependencias,
+    alNavegar: (String) -> Unit = {}
+) {
     val viewModel: CalendarioEntrenosViewModel = viewModel { CalendarioEntrenosViewModel(contenedor) }
     val estado by viewModel.estado.collectAsStateWithLifecycle()
 
@@ -116,13 +119,13 @@ fun PantallaCalendarioEntrenosGYM(contenedor: ContenedorDependencias) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 ChipPremium(
-                    texto = "${estado.entrenamientos.size} este mes",
+                    texto = "${estado.sesionesHechasMes} hechas este mes",
                     colorFondo = MaterialTheme.colorScheme.primaryContainer,
                     colorTexto = MaterialTheme.colorScheme.onPrimaryContainer,
                     icono = Icons.Filled.FitnessCenter
                 )
                 ChipPremium(
-                    texto = "${estado.entrenamientos.count { it.completo }} hechos",
+                    texto = "${estado.rutinas.count { it.diasSemana.isNotEmpty() }} rutinas previstas",
                     colorFondo = MaterialTheme.colorScheme.tertiaryContainer,
                     colorTexto = MaterialTheme.colorScheme.onTertiaryContainer,
                     icono = Icons.Filled.CheckCircle
@@ -150,15 +153,7 @@ fun PantallaCalendarioEntrenosGYM(contenedor: ContenedorDependencias) {
                     RejillaDias(
                         mes = estado.mesVisible,
                         diaSeleccionado = estado.diaSeleccionado,
-                        fechasConEntreno = estado.entrenamientos
-                            .map { it.fecha }
-                            .filter { it > 0L }
-                            .map { epoch ->
-                                java.time.Instant.ofEpochMilli(epoch)
-                                    .atZone(java.time.ZoneId.systemDefault())
-                                    .toLocalDate()
-                            }
-                            .toSet(),
+                        fechasConEntreno = estado.fechasConActividad(),
                         onDiaSeleccionado = viewModel::seleccionarDia
                     )
                     Spacer(modifier = Modifier.height(12.dp))
@@ -167,7 +162,7 @@ fun PantallaCalendarioEntrenosGYM(contenedor: ContenedorDependencias) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         ChipPremium(
-                            texto = "Verde: hay entreno",
+                            texto = "Verde: hecho o previsto",
                             colorFondo = MaterialTheme.colorScheme.tertiaryContainer,
                             colorTexto = MaterialTheme.colorScheme.onTertiaryContainer
                         )
@@ -198,24 +193,67 @@ fun PantallaCalendarioEntrenosGYM(contenedor: ContenedorDependencias) {
             Spacer(modifier = Modifier.height(8.dp))
 
             val dia = estado.diaSeleccionado
-            val entrenosDelDia = dia?.let { viewModel.entrenamientosDelDia(it) }.orEmpty()
-            if (dia == null) {
+            val agendaDia = dia?.let { viewModel.diaAgenda(it) }
+            if (dia == null || agendaDia == null) {
                 EstadoVacioGYM(
                     icono = Icons.Filled.FitnessCenter,
                     titulo = "Elige un día",
                     mensaje = "Toca cualquier día del calendario para ver " +
                         "sus entrenamientos."
                 )
-            } else if (entrenosDelDia.isEmpty()) {
+            } else if (!agendaDia.tieneActividad) {
                 EstadoVacioGYM(
                     icono = Icons.Filled.FitnessCenter,
                     titulo = "Día de descanso",
-                    mensaje = "No hay entrenos programados para este día. " +
-                        "Los días con entreno llevan un punto verde en el " +
-                        "calendario."
+                    mensaje = "No hay sesión hecha ni rutina prevista para " +
+                        "este día. Los días con entreno llevan un punto " +
+                        "verde en el calendario."
                 )
             } else {
-                entrenosDelDia.forEach { entrenamiento ->
+                // Primero lo hecho de verdad, después lo previsto sin
+                // registrar y por último lo importado que no duplique.
+                agendaDia.sesionesHechas.forEach { sesion ->
+                    TarjetaEntrenoDelDia(
+                        nombre = sesion.nombreRutina,
+                        grupoMuscular = listOf(
+                            "${sesion.serieRealizadas} series",
+                            "${sesion.duracionMinutos} min"
+                        ).joinToString(" · "),
+                        completo = sesion.completo,
+                        progreso = if (sesion.completo) 100 else 0,
+                        etiqueta = if (sesion.completo) {
+                            "Hecha · registrada en la app"
+                        } else {
+                            "Registrada a medias"
+                        }
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+                agendaDia.previstasSinRegistrar.forEach { rutina ->
+                    val esPasado = dia.isBefore(LocalDate.now())
+                    TarjetaEntrenoDelDia(
+                        nombre = rutina.nombre,
+                        grupoMuscular = rutina.descripcion.orEmpty(),
+                        completo = false,
+                        progreso = 0,
+                        etiqueta = when {
+                            dia == LocalDate.now() -> "Previsto hoy"
+                            esPasado -> "Previsto · sin registrar"
+                            else -> "Previsto"
+                        },
+                        alEntrenar = if (dia == LocalDate.now()) {
+                            {
+                                alNavegar(
+                                    "${RutasSegundoNivelGYM.SESION_ACTIVA}/${rutina.id}"
+                                )
+                            }
+                        } else {
+                            null
+                        }
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+                agendaDia.entrenosImportados.forEach { entrenamiento ->
                     TarjetaEntrenoDelDia(
                         nombre = entrenamiento.nombre,
                         grupoMuscular = entrenamiento.grupoMuscular.joinToString(" · "),
@@ -410,7 +448,9 @@ private fun TarjetaEntrenoDelDia(
     nombre: String,
     grupoMuscular: String,
     completo: Boolean,
-    progreso: Int
+    progreso: Int,
+    etiqueta: String? = null,
+    alEntrenar: (() -> Unit)? = null
 ) {
     TarjetaPremium(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -454,10 +494,19 @@ private fun TarjetaEntrenoDelDia(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = if (completo) "Completada · 100%" else "En progreso · $progreso%",
+                    text = etiqueta ?: if (completo) "Completada · 100%" else "En progreso · $progreso%",
                     style = MaterialTheme.typography.labelMedium,
                     color = if (completo) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (alEntrenar != null) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Button(
+                        onClick = alEntrenar,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Entrenar ahora")
+                    }
+                }
             }
         }
     }
